@@ -142,8 +142,8 @@ uint32_t filamanStatusColor(int status_id);
 // below it off their baselines.
 #if UI_IS_HD
 #define INFO_ROW_LABEL_X 48
-#define INFO_ROW_VALUE_X 300
-#define INFO_ROW_VALUE_W 676
+#define INFO_ROW_VALUE_X 330
+#define INFO_ROW_VALUE_W 646
 #else
 #define INFO_ROW_LABEL_X UI_SX(28)
 #define INFO_ROW_VALUE_X UI_SX(172)

@@ -37,7 +37,7 @@ void buildConnectionScreen() {
   const int X1 = 28, X2 = 524;
   const int Y1 = 76, Y2 = 330;
   const int HALF_SUB_W = TILE_W - 36;
-  const int ICO_DY = -42, LBL_DY = 0, SUB_DY = 34;
+  const int ICO_DY = -50, LBL_DY = 2, SUB_DY = 44;
   const int SP_X = X1, SP_Y = Y2, SP_W = TILE_W;
   const int OPTS_X = X2, OPTS_Y = Y2, OPTS_W = TILE_W;
 #else

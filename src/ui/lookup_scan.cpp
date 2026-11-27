@@ -84,6 +84,9 @@ bool spoolHasAnyTag(JsonObjectConst spool);
 // else's list: the scan of a tag that was taken away, which can be the 51 s
 // of a BamBuddy library plus its archive, or the tags page's list.
 #define LOOKUP_SLOT_WAIT_MS      120000UL
+// Cooldown after backendJobStartList() refuses due to low heap, so the loop
+// does not retry and log on every pass.
+#define LOOKUP_RETRY_BACKOFF_MS  1000UL
 
 enum RunStage : uint8_t { RUN_NONE, RUN_ACTIVE, RUN_ARCHIVE };
 enum WantStage : uint8_t { WANT_NONE, WANT_ACTIVE, WANT_ARCHIVE };
@@ -102,6 +105,7 @@ static bool           s_pending = false;
 // It needs the worker, which was busy when it asked.
 static WantStage      s_want = WANT_NONE;
 static unsigned long  s_want_since = 0;
+static unsigned long  s_retry_after_ms = 0;
 // The worker was busy with an abandoned lookup's scan, which fills the uid
 // index: ask the index again before loading the same inventory once more.
 static bool           s_want_reask = false;
@@ -171,6 +175,7 @@ static void finishLookup() {
   const bool was_pending = s_pending;
   s_pending = false;
   s_want = WANT_NONE;
+  s_retry_after_ms = 0;
   if (!was_pending) return;
   lookupFollowUp(s_lk.origin, s_lk.tray);
   paintTagStatus();
@@ -180,6 +185,7 @@ void lookupAbandon() {
   if (!s_pending) return;
   s_pending = false;
   s_want = WANT_NONE;
+  s_retry_after_ms = 0;
   if (s_run != RUN_NONE) {
     s_run_live = false;
     logSD("Backend: lookup left before its verdict, the inventory still feeds cache and index");
@@ -199,6 +205,7 @@ static void tryStartActive() {
   }
   if (!backendJobStartList(false, &s_filter, SCAN_TIMEOUT_MS, SCAN_ATTEMPTS,
                            SPOOLMAN_RETRY_PAUSE_MS)) {
+    s_retry_after_ms = millis() + LOOKUP_RETRY_BACKOFF_MS;
     wantWorker(WANT_ACTIVE, false);
     return;
   }
@@ -208,6 +215,7 @@ static void tryStartActive() {
   s_run_stamp      = s_lk.stamp;
   s_want           = WANT_NONE;
   s_want_reask     = false;
+  s_retry_after_ms = 0;
 }
 
 static void tryStartArchive() {
@@ -216,12 +224,14 @@ static void tryStartArchive() {
     return;
   }
   if (!backendJobStartList(true, &s_filter2, ARCHIVE_TIMEOUT_MS, 1, 0, true)) {
+    s_retry_after_ms = millis() + LOOKUP_RETRY_BACKOFF_MS;
     wantWorker(WANT_ARCHIVE, false);
     return;
   }
   s_run      = RUN_ARCHIVE;
   s_run_live = true;
   s_want     = WANT_NONE;
+  s_retry_after_ms = 0;
 }
 
 // The filter of the archive pass: only what tells whether a spool answers to
@@ -354,6 +364,7 @@ void lookupScanTick() {
     return;
   }
   if (s_run != RUN_NONE || backendListBusy()) return;
+  if (s_retry_after_ms && (int32_t)(millis() - s_retry_after_ms) < 0) return;
 
   if (s_want == WANT_ARCHIVE) { tryStartArchive(); return; }
 

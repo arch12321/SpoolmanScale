@@ -3,6 +3,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifndef SPOOLMANSCALE_SIM
+#include "boards/board.h"
+#endif
+
 // LVGL's memory, taken from the system heap on demand (LV_MEM_CUSTOM in
 // lv_conf.h). lvMemAlloc(), lvMemFree() and lvMemRealloc() are declared in
 // lv_conf.h, because LVGL's own sources have to find them there.
@@ -37,9 +41,15 @@
 
 // Internal heap that has to stay free after an LVGL block. The worker tasks
 // refuse to start below 60000 bytes (WEB_JOB_MIN_HEAP and its siblings), so
-// LVGL stops short of that and leaves them some room on top.
+// LVGL stops short of that and leaves them some room on top. On boards with
+// fast octal PSRAM (BOARD_LIST_ROWS_IN_PSRAM), keep 80 kB free so WiFi, HTTP,
+// web server and wider panel bounce buffers cannot push free heap below 60 kB.
 #ifndef LVGL_MEM_INTERNAL_RESERVE
+#if defined(BOARD_LIST_ROWS_IN_PSRAM) && BOARD_LIST_ROWS_IN_PSRAM
+#define LVGL_MEM_INTERNAL_RESERVE (80u * 1024u)
+#else
 #define LVGL_MEM_INTERNAL_RESERVE (64u * 1024u)
+#endif
 #endif
 
 struct LvMemStats {

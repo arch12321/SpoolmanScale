@@ -30,11 +30,15 @@
 #define BOARD_NATIVE_W 1024
 #define BOARD_NATIVE_H 600
 
-// 8 MB of octal PSRAM, so list rows may be built there once internal RAM is
-// short. Keep the LVGL draw buffer at 12 lines (24.5 KB) in PSRAM so it fits
-// inside the 32 KB data cache without stealing internal heap from WiFi/TLS and
-// the 60 KB background-job heap reserve.
+// 8 MB of octal PSRAM, so list rows and LVGL objects live there instead of
+// internal RAM. At 1024x600 the two 10-line RGB bounce buffers take 40 KB of
+// internal DMA RAM (leaving ~149 KB before LVGL and WiFi); putting LVGL in
+// octal PSRAM from boot avoids pinning ~30 KB of buildUI() objects in internal
+// RAM before WiFi connects, keeping idle internal heap well above the 60 KB
+// background-job reserve. Keep the LVGL draw buffer at 12 lines (24.5 KB) in
+// PSRAM so it fits inside the 32 KB data cache.
 #define BOARD_LIST_ROWS_IN_PSRAM 1
+#define LVGL_MEM_INTERNAL_BUDGET 0
 #define BOARD_DRAW_BUF_LINES 12
 #define BOARD_DRAW_BUF_INTERNAL 0
 

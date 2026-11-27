@@ -111,12 +111,18 @@ bool backendJobStartList(bool allow_archived, const JsonDocument* filter,
                          uint32_t timeout_ms, uint8_t attempts,
                          uint32_t retry_pause_ms, bool archived_only) {
   if (backendListBusy() || s_state != BJS_IDLE) return false;
+  static unsigned long s_last_postpone_log_ms = 0;
   // Checked here rather than inside the task: the stack comes out of the
   // heap the moment the task is created.
   if (ESP.getFreeHeap() < BACKEND_JOB_MIN_HEAP) {
-    logSDf("Backend job: postponed, heap %u", (unsigned)ESP.getFreeHeap());
+    const unsigned long now = millis();
+    if (s_last_postpone_log_ms == 0 || now - s_last_postpone_log_ms >= 2000UL) {
+      s_last_postpone_log_ms = now ? now : 1;
+      logSDf("Backend job: postponed, heap %u", (unsigned)ESP.getFreeHeap());
+    }
     return false;
   }
+  s_last_postpone_log_ms = 0;
   s_doc.clear();
   s_filter.clear();
   s_has_filter = (filter != nullptr);

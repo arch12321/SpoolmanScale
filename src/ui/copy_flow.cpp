@@ -745,13 +745,20 @@ static void copyEntryShowIfAlone() {
     lv_obj_clear_flag(scr_copy_entry, LV_OBJ_FLAG_HIDDEN);
 }
 
+static unsigned long s_cf_retry_after_ms = 0;
+
 static void copyFetchTryStart() {
   if (s_cf_state != CF_WAIT_SLOT)
     return;
   if (backendListBusy() || backendJobState() != BJS_IDLE)
     return;
-  if (!backendJobStartList(true, nullptr, COPY_FETCH_TIMEOUT_MS, 1, 0))
+  if (s_cf_retry_after_ms && (int32_t)(millis() - s_cf_retry_after_ms) < 0)
     return;
+  if (!backendJobStartList(true, nullptr, COPY_FETCH_TIMEOUT_MS, 1, 0)) {
+    s_cf_retry_after_ms = millis() + 1000UL;
+    return;
+  }
+  s_cf_retry_after_ms = 0;
   s_cf_state = CF_LOADING;
 }
 

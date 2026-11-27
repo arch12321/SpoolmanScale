@@ -31,15 +31,15 @@ lv_obj_t *value(lv_coord_t x, lv_coord_t y, const lv_font_t *font,
 // second, the netto without the bag and its own diff on the third.
 void buildWithBag() {
 #if UI_IS_HD
-  caption(STR_LBL_SCALE_SPOOL_CAP, 486, 356);
-  lbl_scale_weight = value(486, 382, UI_FONT_20, UI_COL_WARN);
-  caption(STR_LBL_DIFF_CAP, 698, 356);
-  lbl_raw_info = value(698, 386, UI_FONT_16, UI_COL_CAPTION);
-  caption(STR_LBL_TOTAL_CAP, 486, 424);
-  lbl_spoolman_dried = value(606, 424, UI_FONT_14, UI_COL_VALUE_BLUE);
-  caption(STR_LBL_WO_BAG_CAP, 486, 456);
-  lbl_keys = value(606, 456, UI_FONT_14, UI_COL_WARN);
-  lbl_bag_sm_diff = value(698, 454, UI_FONT_16, UI_COL_CAPTION);
+  caption(STR_LBL_SCALE_SPOOL_CAP, 486, 358);
+  lbl_scale_weight = value(486, 386, UI_FONT_20, UI_COL_WARN);
+  caption(STR_LBL_DIFF_CAP, 698, 358);
+  lbl_raw_info = value(698, 388, UI_FONT_16, UI_COL_CAPTION);
+  caption(STR_LBL_TOTAL_CAP, 486, 428);
+  lbl_spoolman_dried = value(618, 426, UI_FONT_14, UI_COL_VALUE_BLUE);
+  caption(STR_LBL_WO_BAG_CAP, 486, 460);
+  lbl_keys = value(618, 458, UI_FONT_14, UI_COL_WARN);
+  lbl_bag_sm_diff = value(698, 458, UI_FONT_16, UI_COL_CAPTION);
 #else
   caption(STR_LBL_SCALE_SPOOL_CAP, UI_SX(218), UI_SY(189));
   lbl_scale_weight = value(UI_SX(218), UI_SY(201), UI_FONT_20, UI_COL_WARN);
@@ -61,14 +61,14 @@ void buildWithBag() {
 // shows, and here the whole sum is on the screen.
 void buildBare() {
 #if UI_IS_HD
-  caption(STR_LBL_SCALE_SPOOL_CAP, 486, 356);
-  lbl_scale_weight = value(486, 382, UI_FONT_24, UI_COL_WARN);
-  caption(STR_LBL_DIFF_CAP, 698, 356);
-  lbl_raw_info = value(698, 384, UI_FONT_20, UI_COL_CAPTION);
-  caption(STR_LBL_TOTAL_CAP, 486, 454);
-  lbl_spoolman_dried = value(606, 452, UI_FONT_16, UI_COL_VALUE_BLUE);
-  caption(STR_LBL_SPOOL_TARE_CAP, 698, 426);
-  lbl_spool_tare = value(698, 452, UI_FONT_16, UI_COL_INK_2);
+  caption(STR_LBL_SCALE_SPOOL_CAP, 486, 358);
+  lbl_scale_weight = value(486, 386, UI_FONT_24, UI_COL_WARN);
+  caption(STR_LBL_DIFF_CAP, 698, 358);
+  lbl_raw_info = value(698, 388, UI_FONT_20, UI_COL_CAPTION);
+  caption(STR_LBL_TOTAL_CAP, 486, 456);
+  lbl_spoolman_dried = value(618, 454, UI_FONT_16, UI_COL_VALUE_BLUE);
+  caption(STR_LBL_SPOOL_TARE_CAP, 698, 428);
+  lbl_spool_tare = value(698, 456, UI_FONT_16, UI_COL_INK_2);
 #else
   caption(STR_LBL_SCALE_SPOOL_CAP, UI_SX(218), UI_SY(189));
   lbl_scale_weight = value(UI_SX(218), UI_SY(203), UI_FONT_24, UI_COL_WARN);

@@ -82,8 +82,8 @@ void buildSettingsScreen() {
   const int ty[] = {76, 76, 330, 330};
   const int tw = 472;
   const int th = 236;
-  const int ico_dy = -42;
-  const int sub_dy = 34;
+  const int ico_dy = -50;
+  const int sub_dy = 42;
 #else
   int tx[] = {UI_SX(8), UI_SX(242), UI_SX(8), UI_SX(242)};
   int ty[] = {UI_SY(60), UI_SY(60), UI_SY(186), UI_SY(186)};

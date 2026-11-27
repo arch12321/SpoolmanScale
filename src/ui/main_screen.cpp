@@ -193,14 +193,14 @@ void buildUI() {
   lbl_hdr_sd = lv_label_create(hdr);
   lv_label_set_text(lbl_hdr_sd, LV_SYMBOL_SD_CARD);
   lv_obj_set_style_text_color(lbl_hdr_sd, lv_color_hex(UI_COL_CAPTION), 0);
-  lv_obj_set_style_text_font(lbl_hdr_sd, UI_FONT_12, 0);
+  lv_obj_set_style_text_font(lbl_hdr_sd, UI_HD(UI_FONT_14, UI_FONT_12), 0);
   if (!sd_available)
     lv_obj_add_flag(lbl_hdr_sd, LV_OBJ_FLAG_HIDDEN);
 
   lbl_hdr_wifi = lv_label_create(hdr);
   lv_label_set_text(lbl_hdr_wifi, LV_SYMBOL_WIFI);
   lv_obj_set_style_text_color(lbl_hdr_wifi, lv_color_hex(UI_COL_HDR_OFF), 0);
-  lv_obj_set_style_text_font(lbl_hdr_wifi, UI_FONT_12, 0);
+  lv_obj_set_style_text_font(lbl_hdr_wifi, UI_HD(UI_FONT_14, UI_FONT_12), 0);
 
   // Bluetooth, left of WiFi. Hidden while the master switch is off, so a
   // device that never uses BLE never shows it; updateHeaderStatus() follows
@@ -208,7 +208,7 @@ void buildUI() {
   lbl_hdr_bt = lv_label_create(hdr);
   lv_label_set_text(lbl_hdr_bt, LV_SYMBOL_BLUETOOTH);
   lv_obj_set_style_text_color(lbl_hdr_bt, lv_color_hex(UI_COL_CAPTION), 0);
-  lv_obj_set_style_text_font(lbl_hdr_bt, UI_FONT_CAPTION, 0);
+  lv_obj_set_style_text_font(lbl_hdr_bt, UI_HD(UI_FONT_14, UI_FONT_CAPTION), 0);
   if (!bleEnabled())
     lv_obj_add_flag(lbl_hdr_bt, LV_OBJ_FLAG_HIDDEN);
 
@@ -351,7 +351,7 @@ void buildUI() {
 
   // ── ZONE 3: Spool Info ──────────────────────────────────
 #if UI_IS_HD
-  makeMainCard(MS_PAD_X, 80, DISPLAY_W_PX - 2 * MS_PAD_X, 250);
+  makeMainCard(MS_PAD_X, 86, DISPLAY_W_PX - 2 * MS_PAD_X, 248);
 #endif
 
   lbl_color_swatch = lv_obj_create(lv_scr_act());
@@ -563,8 +563,8 @@ void buildUI() {
   lv_label_set_text(lbl_spoolman_weight, wifi_ok ? "..." : T(STR_NO_WIFI));
   lv_obj_set_style_text_color(lbl_spoolman_weight, lv_color_hex(UI_COL_GOOD),
                               0);
-  lv_obj_set_style_text_font(lbl_spoolman_weight,
-                             UI_HD(UI_FONT_24, UI_FONT_20), 0);
+  lv_obj_set_style_text_font(lbl_spoolman_weight, UI_HD(UI_FONT_24, UI_FONT_20),
+                             0);
   lv_obj_set_pos(lbl_spoolman_weight, MS_BAR_X, MS_Z4_VAL_Y);
 
   lbl_spoolman_pct = lv_label_create(lv_scr_act());
@@ -642,7 +642,7 @@ void buildUI() {
     lv_obj_t *lbl_tare_icon = lv_label_create(btn_tare);
     lv_label_set_text(lbl_tare_icon, LV_SYMBOL_REFRESH);
     lv_obj_set_style_text_color(lbl_tare_icon, lv_color_hex(UI_COL_WARN), 0);
-    lv_obj_set_style_text_font(lbl_tare_icon, UI_FONT_18, 0);
+    lv_obj_set_style_text_font(lbl_tare_icon, UI_HD(UI_FONT_22, UI_FONT_18), 0);
     lv_obj_align(lbl_tare_icon, LV_ALIGN_CENTER, 0, MS_TARE_ICO_DY);
     lv_obj_t *lbl_tare_txt = lv_label_create(btn_tare);
     lv_label_set_text(lbl_tare_txt, "TARE");
@@ -946,7 +946,7 @@ void buildUI() {
   lv_obj_t *lbl_menu = lv_label_create(btn_menu);
   lv_label_set_text(lbl_menu, LV_SYMBOL_LIST);
   lv_obj_set_style_text_color(lbl_menu, lv_color_hex(UI_COL_CAPTION), 0);
-  lv_obj_set_style_text_font(lbl_menu, UI_FONT_16, 0);
+  lv_obj_set_style_text_font(lbl_menu, UI_HD(UI_FONT_20, UI_FONT_16), 0);
   lv_obj_center(lbl_menu);
 
   // Notification dot on the burger button, a child of the button itself:

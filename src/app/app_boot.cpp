@@ -2,38 +2,39 @@
 
 #include <Arduino.h>
 #include <Wire.h>
-#include <lvgl.h>
 #include <cstring>
+#include <lvgl.h>
 
-#include "app_config.h"
 #include "app/app_state.h"
 #include "app/screenshot.h"
 #include "app/setup_flow.h"
+#include "app_config.h"
 #include "hardware/display.h"
 #include "hardware/display_power.h"
 #include "hardware/i2c_scan.h"
+#include "hardware/lvgl_mem.h"
 #include "hardware/nfc.h"
 #include "hardware/pins.h"
-#include "services/user_options.h"
-#include "services/nfc_reset.h"
 #include "hardware/scale.h"
 #include "hardware/sd_logger.h"
+#include "lang.h"
 #include "services/app_settings.h"
 #include "services/backend.h"
-#include "services/board_image.h"
 #include "services/backend_api.h"
+#include "services/board_image.h"
 #include "services/breadcrumb.h"
 #include "services/device_name.h"
 #include "services/mdns_service.h"
+#include "services/nfc_reset.h"
 #include "services/time_service.h"
 #include "services/update_check.h"
+#include "services/user_options.h"
 #include "services/wifi_manager.h"
 #include "ui/header_status.h"
 #include "ui/main_screen.h"
 #include "ui/setup_welcome_screen.h"
-#include "ui/wifi_setup_screen.h"
-#include "lang.h"
 #include "ui/theme.h"
+#include "ui/wifi_setup_screen.h"
 
 // ============================================================
 //  WIFI CONNECTED
@@ -54,25 +55,29 @@ void wifiOnConnected() {
   syncNTP();
   // The boot block and the connection line belong in the session log
   // as well, so only the housekeeping stays behind the card check.
-  if (sd_available) cleanOldLogs();   // requires synced time
+  if (sd_available)
+    cleanOldLogs(); // requires synced time
   writeBootBlock("Boot");
-  logSDf("WiFi connected: %s | RSSI: %d dBm",
-    cfg_wifi_ssid, wifiManagerRSSI());
+  const LvMemStats lv_mem = lvMemStats();
+  logSDf("WiFi connected: %s | RSSI: %d dBm | heap %u (lv_int %u, lv_ps %u)",
+         cfg_wifi_ssid, wifiManagerRSSI(), (unsigned)ESP.getFreeHeap(),
+         (unsigned)lv_mem.int_used, (unsigned)lv_mem.ps_used);
   // Fix 2: immediate health check after WiFi connect, against whichever
   // backend is active. The URL comes from backendBaseUrl() and the label
   // from backendName(), so a log never claims the wrong product. The gate
   // is deliberately not backendIsConfigured(): FilaMan serves /health
   // without credentials, and a device missing its tokens is exactly the
   // one where this line is worth having.
-  const char* backend_name = backendName();
-  if (strlen(backendBaseUrl()) > 7) {   // longer than "http://"
+  const char *backend_name = backendName();
+  if (strlen(backendBaseUrl()) > 7) { // longer than "http://"
     int code = backendGetHealthCode(backendBaseUrl(), 3000);
     sm_reachable = (code == 200);
-    logSDf("%s health check: HTTP %d -> %s",
-      backend_name, code, sm_reachable ? "OK" : "FAIL");
-    Serial.printf("%s health: HTTP %d -> %s\n",
-      backend_name, code, sm_reachable ? "OK" : "FAIL");
-    // Server version, from /api/v1/info on Spoolman and /openapi.json on FilaMan
+    logSDf("%s health check: HTTP %d -> %s", backend_name, code,
+           sm_reachable ? "OK" : "FAIL");
+    Serial.printf("%s health: HTTP %d -> %s\n", backend_name, code,
+                  sm_reachable ? "OK" : "FAIL");
+    // Server version, from /api/v1/info on Spoolman and /openapi.json on
+    // FilaMan
     if (sm_reachable) {
       backendAfterConnect();
       char ver[32] = "?";
@@ -84,7 +89,8 @@ void wifiOnConnected() {
   } else {
     sm_reachable = false;
     logSDf("%s health check skipped: no host configured", backend_name);
-    Serial.printf("%s health check skipped: no host configured\n", backend_name);
+    Serial.printf("%s health check skipped: no host configured\n",
+                  backend_name);
   }
   updateHeaderStatus();
   lv_label_set_text(lbl_spoolman_weight, T(STR_WAIT_SCAN_SM));
@@ -116,7 +122,8 @@ void wifiConnect() {
     char wifi_buf[32];
     copyT(wifi_buf, sizeof(wifi_buf), STR_WIFI_CONNECTING_BOOT);
     lv_label_set_text(lbl_status, wifi_buf);
-    lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_STATUS_BLUE), 0);
+    lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_STATUS_BLUE),
+                                0);
     lv_timer_handler();
   }
   if (wifiManagerConnect(cfg_wifi_ssid, cfg_wifi_password, 20, 500)) {
@@ -193,8 +200,8 @@ void appSetup() {
   Serial.printf("I2C_EXT scan: %s\n", i2cScanLast());
   logSDf("I2C_EXT scan: %s", i2cScanLast());
 
-  // Build UI immediately after display init so the user sees a screen right away.
-  // lbl_status shows STR_BOOTING until wifiConnect() completes
+  // Build UI immediately after display init so the user sees a screen right
+  // away. lbl_status shows STR_BOOTING until wifiConnect() completes
   buildUI();
   lv_timer_handler();
   updateHeaderStatus();
@@ -204,7 +211,8 @@ void appSetup() {
   Serial.print("Looking for PN532... ");
   uint32_t ver = 0;
   nfcResetLoad();
-  if (nfcHardwareBegin(&I2C_EXT, nfcResetPinForBoot(), hw_pins::PN532_IRQ_UNUSED, &ver)) {
+  if (nfcHardwareBegin(&I2C_EXT, nfcResetPinForBoot(),
+                       hw_pins::PN532_IRQ_UNUSED, &ver)) {
     nfc_ok = true;
     Serial.printf("OK (FW %d.%d)\n", (ver >> 16) & 0xFF, (ver >> 8) & 0xFF);
     logSDf("NFC ready (PN532 FW %d.%d)", (ver >> 16) & 0xFF, (ver >> 8) & 0xFF);
@@ -223,14 +231,16 @@ void appSetup() {
     logSD("Scale switched off in the settings, NAU7802 not probed");
   } else {
     Serial.print("Looking for NAU7802... ");
-    if (scaleHardwareBegin(&I2C_EXT, [](){
-      Serial.print(".");
-      delay(100);
-      lv_timer_handler();  // tick runs off millis(), see LV_TICK_CUSTOM in lv_conf.h
-    })) {
+    if (scaleHardwareBegin(&I2C_EXT, []() {
+          Serial.print(".");
+          delay(100);
+          lv_timer_handler(); // tick runs off millis(), see LV_TICK_CUSTOM in
+                              // lv_conf.h
+        })) {
       scl_ok = true;
       scale_ready = true;
-      Serial.printf("OK! cal_factor=%.4f  zero_offset=%d\n", cal_factor, zero_offset);
+      Serial.printf("OK! cal_factor=%.4f  zero_offset=%d\n", cal_factor,
+                    zero_offset);
       logSDf("Scale ready (cal=%.4f zero=%d)", cal_factor, zero_offset);
     } else {
       // Two ways to land here: the chip did not answer on 0x2A at all, or it

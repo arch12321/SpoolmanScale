@@ -121,9 +121,9 @@ lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
   // one.
   const bool has_sub = sub && strlen(sub) > 0;
   const int row_w = UI_HD(DISPLAY_W_PX - 48, UI_SX(456));
-  const int row_h = UI_HD(68, UI_SY(64));
-  const int text_x = UI_HD(58, UI_SX(52));
-  const int text_w = UI_HD(DISPLAY_W_PX - (out_help ? 260 : 196),
+  const int row_h = UI_HD(74, UI_SY(64));
+  const int text_x = UI_HD(68, UI_SX(52));
+  const int text_w = UI_HD(DISPLAY_W_PX - (out_help ? 276 : 210),
                            out_help ? UI_SX(290) : UI_SX(320));
   lv_obj_t *btn = lv_btn_create(list);
   lv_obj_set_size(btn, row_w, row_h);
@@ -143,8 +143,8 @@ lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
   lv_obj_t *ico = lv_label_create(btn);
   lv_label_set_text(ico, ico_sym);
   lv_obj_set_style_text_color(ico, lv_color_hex(UI_COL_ACCENT), 0);
-  lv_obj_set_style_text_font(ico, UI_FONT_20, 0);
-  lv_obj_align(ico, LV_ALIGN_LEFT_MID, UI_HD(18, UI_SX(14)), 0);
+  lv_obj_set_style_text_font(ico, UI_HD(UI_FONT_22, UI_FONT_20), 0);
+  lv_obj_align(ico, LV_ALIGN_LEFT_MID, UI_HD(20, UI_SX(14)), 0);
 
   lv_obj_t *lbl = lv_label_create(btn);
   lv_label_set_text(lbl, title);
@@ -198,8 +198,8 @@ lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
   lv_obj_set_style_text_color(arr, lv_color_hex(UI_COL_INK_FAINT), 0);
   lv_obj_set_style_text_font(arr, UI_FONT_16, 0);
   lv_obj_align(arr, LV_ALIGN_RIGHT_MID, UI_HD(-18, UI_SX(-14)), 0);
-  lv_obj_set_width(arr, out_help ? UI_HD(56, UI_SX(42))
-                                 : UI_HD(130, UI_SX(120)));
+  lv_obj_set_width(arr,
+                   out_help ? UI_HD(56, UI_SX(42)) : UI_HD(130, UI_SX(120)));
   lv_obj_set_style_text_align(arr, LV_TEXT_ALIGN_RIGHT, 0);
   lv_label_set_long_mode(arr, LV_LABEL_LONG_DOT);
   return btn;
@@ -216,9 +216,8 @@ void markListBtnChosen(lv_obj_t *btn, bool active) {
 
 void addBackButton(lv_obj_t *parent, lv_event_cb_t cb) {
   lv_obj_t *btn = lv_btn_create(parent);
-  lv_obj_set_size(btn, UI_HD(46, UI_SS(44)), UI_HD(46, UI_SS(44)));
-  lv_obj_align(btn, LV_ALIGN_TOP_LEFT, UI_HD(10, UI_SX(4)),
-               UI_HD(6, UI_SY(2)));
+  lv_obj_set_size(btn, UI_HD(48, UI_SS(44)), UI_HD(48, UI_SS(44)));
+  lv_obj_align(btn, LV_ALIGN_TOP_LEFT, UI_HD(10, UI_SX(4)), UI_HD(6, UI_SY(2)));
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
@@ -235,7 +234,7 @@ void addBackButton(lv_obj_t *parent, lv_event_cb_t cb) {
 
 void addCloseButton(lv_obj_t *parent) {
   lv_obj_t *btn = lv_btn_create(parent);
-  lv_obj_set_size(btn, UI_HD(46, UI_SS(44)), UI_HD(46, UI_SS(44)));
+  lv_obj_set_size(btn, UI_HD(48, UI_SS(44)), UI_HD(48, UI_SS(44)));
   lv_obj_align(btn, LV_ALIGN_TOP_RIGHT, UI_HD(-10, UI_SX(-4)),
                UI_HD(6, UI_SY(2)));
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_BAD_BG), 0);
@@ -290,11 +289,13 @@ void logLvMem(const char *tag, int rows) {
   if (!sd_verbose)
     return;
   const LvMemStats m = lvMemStats();
+  const uint32_t int_free = LVGL_MEM_INTERNAL_BUDGET > m.int_used
+                                ? LVGL_MEM_INTERNAL_BUDGET - m.int_used
+                                : 0;
   logSDf("[verbose] lvmem %s rows=%d free=%u used=%u%% int=%u ps=%u blocks=%u "
          "heap=%u",
-         tag, rows, (unsigned)(LVGL_MEM_INTERNAL_BUDGET - m.int_used),
-         (unsigned)m.used_pct, (unsigned)m.int_used, (unsigned)m.ps_used,
-         (unsigned)m.blocks,
+         tag, rows, (unsigned)int_free, (unsigned)m.used_pct,
+         (unsigned)m.int_used, (unsigned)m.ps_used, (unsigned)m.blocks,
          (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
 }
 

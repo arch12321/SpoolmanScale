@@ -16,12 +16,12 @@
 // reserve. The status line keeps 245 px, which still holds its longest text,
 // "Keine Verbindung zu BamBuddy" at 235 px in font 14, with a "#999" counter.
 #if UI_IS_HD
-#define HDR_IP_W 220
-#define HDR_IP_W_PORT 260
-#define HDR_IP_W_HTTPS 310
-#define HDR_STATUS_W 620
-#define HDR_STATUS_W_NARROW 580
-#define HDR_STATUS_W_HTTPS 530
+#define HDR_IP_W 260
+#define HDR_IP_W_PORT 300
+#define HDR_IP_W_HTTPS 350
+#define HDR_STATUS_W 580
+#define HDR_STATUS_W_NARROW 540
+#define HDR_STATUS_W_HTTPS 490
 #else
 #define HDR_IP_W UI_SX(94)
 #define HDR_IP_W_PORT UI_SX(124)

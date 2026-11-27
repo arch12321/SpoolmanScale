@@ -1,7 +1,7 @@
 #include "hardware/lvgl_mem.h"
 
-#include <string.h>
 #include <esp_heap_caps.h>
+#include <string.h>
 
 #include "lv_conf.h"
 
@@ -30,16 +30,16 @@
 // No header in front of the blocks: the heap already knows their size
 // (heap_caps_get_allocated_size) and the address says which RAM they are in.
 
-#define LVGL_MEM_CAPS_INT  (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
-#define LVGL_MEM_CAPS_PS   (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
+#define LVGL_MEM_CAPS_INT (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+#define LVGL_MEM_CAPS_PS (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
 
-static uint32_t s_int_used  = 0;
-static uint32_t s_int_peak  = 0;
-static uint32_t s_ps_used   = 0;
-static uint32_t s_ps_peak   = 0;
-static uint32_t s_blocks    = 0;
+static uint32_t s_int_used = 0;
+static uint32_t s_int_peak = 0;
+static uint32_t s_ps_used = 0;
+static uint32_t s_ps_peak = 0;
+static uint32_t s_blocks = 0;
 static uint32_t s_ps_allocs = 0;
-static uint32_t s_fails     = 0;
+static uint32_t s_fails = 0;
 
 #ifdef SPOOLMANSCALE_SIM
 // The host has one heap and no PSRAM addresses, so the simulator remembers
@@ -47,34 +47,48 @@ static uint32_t s_fails     = 0;
 // with a small LVGL_MEM_INTERNAL_BUDGET.
 #include <malloc/malloc.h>
 #include <unordered_set>
-static std::unordered_set<void*> s_sim_ps;
-static size_t blockSize(void *p)   { return malloc_size(p); }
-static bool   blockInPsram(void *p) { return s_sim_ps.count(p) != 0; }
-static void   simMarkPsram(void *p, bool ps) { if (ps) s_sim_ps.insert(p); else s_sim_ps.erase(p); }
+static std::unordered_set<void *> s_sim_ps;
+static size_t blockSize(void *p) { return malloc_size(p); }
+static bool blockInPsram(void *p) { return s_sim_ps.count(p) != 0; }
+static void simMarkPsram(void *p, bool ps) {
+  if (ps)
+    s_sim_ps.insert(p);
+  else
+    s_sim_ps.erase(p);
+}
 #else
 #if __has_include(<esp_memory_utils.h>)
 #include <esp_memory_utils.h>
 #else
 #include <soc/soc_memory_types.h>
 #endif
-static size_t blockSize(void *p)   { return heap_caps_get_allocated_size(p); }
-static bool   blockInPsram(void *p) { return esp_ptr_external_ram(p); }
-static void   simMarkPsram(void *, bool) {}
+static size_t blockSize(void *p) { return heap_caps_get_allocated_size(p); }
+static bool blockInPsram(void *p) { return esp_ptr_external_ram(p); }
+static void simMarkPsram(void *, bool) {}
 #endif
 
 bool lvMemInternalRoom(size_t bytes) {
-  if (s_int_used + bytes > LVGL_MEM_INTERNAL_BUDGET) return false;
-  return heap_caps_get_free_size(LVGL_MEM_CAPS_INT) >= bytes + LVGL_MEM_INTERNAL_RESERVE;
+#if LVGL_MEM_INTERNAL_BUDGET == 0
+  (void)bytes;
+  return false;
+#else
+  if (s_int_used + bytes > LVGL_MEM_INTERNAL_BUDGET)
+    return false;
+  return heap_caps_get_free_size(LVGL_MEM_CAPS_INT) >=
+         bytes + LVGL_MEM_INTERNAL_RESERVE;
+#endif
 }
 
 // PSRAM that stays free behind a row: the display's frame, JSON documents and
 // TLS all live there too.
-#define LVGL_MEM_PSRAM_RESERVE  (1024u * 1024u)
+#define LVGL_MEM_PSRAM_RESERVE (1024u * 1024u)
 
 bool lvMemRowRoom(size_t bytes) {
-  if (lvMemInternalRoom(bytes)) return true;
+  if (lvMemInternalRoom(bytes))
+    return true;
 #if BOARD_LIST_ROWS_IN_PSRAM
-  return heap_caps_get_free_size(LVGL_MEM_CAPS_PS) >= bytes + LVGL_MEM_PSRAM_RESERVE;
+  return heap_caps_get_free_size(LVGL_MEM_CAPS_PS) >=
+         bytes + LVGL_MEM_PSRAM_RESERVE;
 #else
   return false;
 #endif
@@ -85,62 +99,92 @@ static void account(void *p, bool add) {
   if (blockInPsram(p)) {
     if (add) {
       s_ps_used += size;
-      if (s_ps_used > s_ps_peak) s_ps_peak = s_ps_used;
+      if (s_ps_used > s_ps_peak)
+        s_ps_peak = s_ps_used;
     } else {
       s_ps_used = s_ps_used > size ? s_ps_used - size : 0;
     }
   } else {
     if (add) {
       s_int_used += size;
-      if (s_int_used > s_int_peak) s_int_peak = s_int_used;
+      if (s_int_used > s_int_peak)
+        s_int_peak = s_int_used;
     } else {
       s_int_used = s_int_used > size ? s_int_used - size : 0;
     }
   }
-  if (add) s_blocks++;
-  else if (s_blocks > 0) s_blocks--;
+  if (add)
+    s_blocks++;
+  else if (s_blocks > 0)
+    s_blocks--;
 }
 
 extern "C" void *lvMemAlloc(size_t size) {
   void *p = nullptr;
-  if (lvMemInternalRoom(size + LVGL_MEM_BLOCK_OVERHEAD)) p = heap_caps_malloc(size, LVGL_MEM_CAPS_INT);
+  if (lvMemInternalRoom(size + LVGL_MEM_BLOCK_OVERHEAD))
+    p = heap_caps_malloc(size, LVGL_MEM_CAPS_INT);
   if (!p) {
     p = heap_caps_malloc(size, LVGL_MEM_CAPS_PS);
-    if (!p) {
-      s_fails++;
-      return nullptr;
+    if (p) {
+      simMarkPsram(p, true);
+      s_ps_allocs++;
+    } else {
+#if LVGL_MEM_INTERNAL_BUDGET == 0
+      // Fallback if PSRAM is absent or exhausted so boot can still proceed.
+      p = heap_caps_malloc(size, LVGL_MEM_CAPS_INT);
+#endif
+      if (!p) {
+        s_fails++;
+        return nullptr;
+      }
     }
-    simMarkPsram(p, true);
-    s_ps_allocs++;
   }
   account(p, true);
   return p;
 }
 
 extern "C" void lvMemFree(void *p) {
-  if (!p) return;
+  if (!p)
+    return;
   account(p, false);
   simMarkPsram(p, false);
   heap_caps_free(p);
 }
 
 extern "C" void *lvMemRealloc(void *p, size_t size) {
-  if (!p) return lvMemAlloc(size);
+  if (!p)
+    return lvMemAlloc(size);
   const size_t old_size = blockSize(p);
 
   // An internal block that may grow where it is: the heap can often extend it
   // in place, and nothing needs copying. On failure p is left untouched.
-  if (!blockInPsram(p) && lvMemInternalRoom(size > old_size ? size - old_size : 0)) {
+  if (!blockInPsram(p) &&
+      lvMemInternalRoom(size > old_size ? size - old_size : 0)) {
     account(p, false);
     void *q = heap_caps_realloc(p, size, LVGL_MEM_CAPS_INT);
     account(q ? q : p, true);
-    if (q) return q;
+    if (q)
+      return q;
+  }
+
+  // Same in-place realloc for PSRAM blocks when internal RAM is not preferred.
+  if (blockInPsram(p) && !lvMemInternalRoom(size + LVGL_MEM_BLOCK_OVERHEAD)) {
+    account(p, false);
+    void *q = heap_caps_realloc(p, size, LVGL_MEM_CAPS_PS);
+    if (q) {
+      simMarkPsram(p, false);
+      simMarkPsram(q, true);
+      account(q, true);
+      return q;
+    }
+    account(p, true);
   }
 
   // Otherwise a new block by the usual rule, which also brings a PSRAM block
   // back inside once there is room again.
   void *q = lvMemAlloc(size);
-  if (!q) return nullptr;
+  if (!q)
+    return nullptr;
   memcpy(q, p, old_size < size ? old_size : size);
   lvMemFree(p);
   return q;
@@ -148,13 +192,18 @@ extern "C" void *lvMemRealloc(void *p, size_t size) {
 
 LvMemStats lvMemStats() {
   LvMemStats s;
-  s.int_used  = s_int_used;
-  s.int_peak  = s_int_peak;
-  s.ps_used   = s_ps_used;
-  s.ps_peak   = s_ps_peak;
-  s.blocks    = s_blocks;
+  s.int_used = s_int_used;
+  s.int_peak = s_int_peak;
+  s.ps_used = s_ps_used;
+  s.ps_peak = s_ps_peak;
+  s.blocks = s_blocks;
   s.ps_allocs = s_ps_allocs;
-  s.fails     = s_fails;
-  s.used_pct  = (uint8_t)((uint64_t)s_int_used * 100u / LVGL_MEM_INTERNAL_BUDGET);
+  s.fails = s_fails;
+#if LVGL_MEM_INTERNAL_BUDGET == 0
+  s.used_pct = 0;
+#else
+  s.used_pct =
+      (uint8_t)((uint64_t)s_int_used * 100u / LVGL_MEM_INTERNAL_BUDGET);
+#endif
   return s;
 }

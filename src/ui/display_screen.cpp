@@ -290,11 +290,10 @@ lv_obj_t *makeThemeTile(lv_obj_t *parent, const BoxRect &r, UiThemeId id,
 void makePresetPill(lv_obj_t *parent, const BoxRect &r, int idx,
                     const UiThemeCustom &own) {
   const bool is_default = (idx < 0);
-  const bool active =
-      is_default
-          ? (!own.has_accent && own.tone == UI_TONE_NONE &&
-             own.strength == UI_TONE_STRENGTH_SAME)
-          : presetMatches(own, uiThemePreset((size_t)idx));
+  const bool active = is_default
+                          ? (!own.has_accent && own.tone == UI_TONE_NONE &&
+                             own.strength == UI_TONE_STRENGTH_SAME)
+                          : presetMatches(own, uiThemePreset((size_t)idx));
 
   lv_obj_t *btn = lv_btn_create(parent);
   lv_obj_set_size(btn, r.w, r.h);
@@ -321,24 +320,24 @@ void makePresetPill(lv_obj_t *parent, const BoxRect &r, int idx,
   const int sw_sz = UI_HD(16, UI_SS(14));
   lv_obj_t *sw1 = lv_obj_create(btn);
   lv_obj_set_size(sw1, sw_sz, sw_sz);
-  lv_obj_set_pos(sw1, UI_HD(10, UI_SX(8)), UI_HD(9, UI_SY(6)));
+  lv_obj_set_pos(sw1, UI_HD(10, UI_SX(8)), UI_HD(8, UI_SY(6)));
   styleSwatchBox(sw1, g_col, UI_COL_LINE);
 
   lv_obj_t *sw2 = lv_obj_create(btn);
   lv_obj_set_size(sw2, sw_sz, sw_sz);
   lv_obj_set_pos(sw2, UI_HD(10, UI_SX(8)) + sw_sz + UI_HD(4, UI_SX(3)),
-                 UI_HD(9, UI_SY(6)));
+                 UI_HD(8, UI_SY(6)));
   styleSwatchBox(sw2, a_col, UI_COL_LINE);
 
   lv_obj_t *lbl = lv_label_create(btn);
-  lv_label_set_text(
-      lbl, is_default ? T(STR_W_THEME_SCHEME_OWN) : uiThemePreset((size_t)idx).name);
+  lv_label_set_text(lbl, is_default ? T(STR_W_THEME_SCHEME_OWN)
+                                    : uiThemePreset((size_t)idx).name);
   lv_obj_set_style_text_font(lbl, UI_FONT_CAPTION, 0);
   lv_obj_set_style_text_color(
       lbl, lv_color_hex(active ? UI_COL_ACCENT : UI_COL_INK), 0);
   lv_obj_set_width(lbl, r.w - UI_HD(16, UI_SX(12)));
   lv_label_set_long_mode(lbl, LV_LABEL_LONG_DOT);
-  lv_obj_set_pos(lbl, UI_HD(10, UI_SX(8)), UI_HD(32, UI_SY(24)));
+  lv_obj_set_pos(lbl, UI_HD(10, UI_SX(8)), UI_HD(31, UI_SY(24)));
 
   lv_obj_add_event_cb(
       btn,
@@ -430,22 +429,22 @@ void buildHdDisplayScreen() {
   lv_obj_set_pos(t_hdr, 18, 16);
 
   lv_obj_t *follow_btn = lv_btn_create(right);
-  lv_obj_set_size(follow_btn, 250, 38);
-  lv_obj_set_pos(follow_btn, 320, 10);
+  lv_obj_set_size(follow_btn, 290, 38);
+  lv_obj_set_pos(follow_btn, 280, 10);
   lv_obj_set_style_bg_color(
-      follow_btn,
-      lv_color_hex(own.follow ? UI_COL_ACCENT_CHIP : UI_COL_ROW), 0);
+      follow_btn, lv_color_hex(own.follow ? UI_COL_ACCENT_CHIP : UI_COL_ROW),
+      0);
   lv_obj_set_style_bg_color(follow_btn, lv_color_hex(UI_COL_ROW_PRESSED),
                             LV_STATE_PRESSED);
   lv_obj_set_style_border_width(follow_btn, own.follow ? 2 : 1, 0);
   lv_obj_set_style_border_color(
-      follow_btn,
-      lv_color_hex(own.follow ? UI_COL_ACCENT : UI_COL_LINE_SOFT), 0);
+      follow_btn, lv_color_hex(own.follow ? UI_COL_ACCENT : UI_COL_LINE_SOFT),
+      0);
   lv_obj_set_style_radius(follow_btn, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(follow_btn, 0, 0);
   lv_obj_add_event_cb(
-      follow_btn, [](lv_event_t *) { toggleFollowChoice(); },
-      LV_EVENT_CLICKED, NULL);
+      follow_btn, [](lv_event_t *) { toggleFollowChoice(); }, LV_EVENT_CLICKED,
+      NULL);
 
   char follow_buf[64];
   if (own.follow) {
@@ -458,8 +457,7 @@ void buildHdDisplayScreen() {
   lv_label_set_text(follow_lbl, follow_buf);
   lv_obj_set_style_text_font(follow_lbl, UI_FONT_SMALL, 0);
   lv_obj_set_style_text_color(
-      follow_lbl,
-      lv_color_hex(own.follow ? UI_COL_ACCENT : UI_COL_INK_2), 0);
+      follow_lbl, lv_color_hex(own.follow ? UI_COL_ACCENT : UI_COL_INK_2), 0);
   lv_obj_center(follow_lbl);
 
   for (int i = 0; i < (int)UI_THEME_COUNT; i++) {
@@ -481,7 +479,7 @@ void buildHdDisplayScreen() {
   for (int s = 0; s < total_slots && s < 8; s++) {
     const int col = s % 4;
     const int row = s / 4;
-    makePresetPill(right, {18 + col * 140, 356 + row * 66, 132, 56}, s - 1,
+    makePresetPill(right, {18 + col * 140, 354 + row * 66, 132, 58}, s - 1,
                    own);
   }
 }
@@ -531,8 +529,8 @@ void openCompactThemePicker() {
   lv_obj_set_style_shadow_width(f_btn, 0, 0);
   lv_obj_t *f_lbl = lv_label_create(f_btn);
   char f_buf[64];
-  snprintf(f_buf, sizeof(f_buf), "%s%s",
-           own.follow ? LV_SYMBOL_OK " " : "", T(STR_W_THEME_FOLLOW_H));
+  snprintf(f_buf, sizeof(f_buf), "%s%s", own.follow ? LV_SYMBOL_OK " " : "",
+           T(STR_W_THEME_FOLLOW_H));
   lv_label_set_text(f_lbl, f_buf);
   lv_obj_set_style_text_font(f_lbl, UI_FONT_SMALL, 0);
   lv_obj_set_style_text_color(

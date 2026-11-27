@@ -1325,6 +1325,10 @@ void appLoop() {
     apply_theme_live_pending = false;
     logSD("UI: Applying theme live");
     showMainScreen();
+    if (scr_info) {
+      lv_obj_del(scr_info);
+      scr_info = nullptr;
+    }
     statusClearSync(false);
     lbl_ok_ptr = nullptr;
     tare_msg_ms = 0;
@@ -1371,7 +1375,6 @@ void appLoop() {
                           wifi_ok ? "---" : T(STR_NO_WIFI));
       }
     }
-    buildSettingsScreen();
     buildDisplayScreen();
     hideAllOverlays();
     lv_obj_clear_flag(scr_display, LV_OBJ_FLAG_HIDDEN);

@@ -101,20 +101,20 @@ void uiThemePreviewColors(UiThemeId id, uint32_t *ground, uint32_t *surface,
 
 // Curated colour presets matching page_theme.cpp so the on-device Display
 // settings can offer them without raw hex literals in UI files.
-#define UI_PRESET_PURPLE_ACCENT  0x6d35ff
-#define UI_PRESET_PURPLE_GROUND  0x5dd8ff
-#define UI_PRESET_CLAY_ACCENT    0xe26f4a
-#define UI_PRESET_CLAY_GROUND    0xfffcf4
-#define UI_PRESET_ROSE_ACCENT    0xff173d
-#define UI_PRESET_ROSE_GROUND    0xf9dedf
-#define UI_PRESET_BLUE_ACCENT    0x1d61f3
-#define UI_PRESET_BLUE_GROUND    0xf1f4f9
-#define UI_PRESET_VIOLET_ACCENT  0x7a00ff
-#define UI_PRESET_VIOLET_GROUND  0xffe600
-#define UI_PRESET_RED_ACCENT     0xff2e3a
-#define UI_PRESET_RED_GROUND     0xdbf6ff
-#define UI_PRESET_ORANGE_ACCENT  0xff9030
-#define UI_PRESET_ORANGE_GROUND  0x111827
+#define UI_PRESET_PURPLE_ACCENT 0x6d35ff
+#define UI_PRESET_PURPLE_GROUND 0x5dd8ff
+#define UI_PRESET_CLAY_ACCENT 0xe26f4a
+#define UI_PRESET_CLAY_GROUND 0xfffcf4
+#define UI_PRESET_ROSE_ACCENT 0xff173d
+#define UI_PRESET_ROSE_GROUND 0xf9dedf
+#define UI_PRESET_BLUE_ACCENT 0x1d61f3
+#define UI_PRESET_BLUE_GROUND 0xf1f4f9
+#define UI_PRESET_VIOLET_ACCENT 0x7a00ff
+#define UI_PRESET_VIOLET_GROUND 0xffe600
+#define UI_PRESET_RED_ACCENT 0xff2e3a
+#define UI_PRESET_RED_GROUND 0xdbf6ff
+#define UI_PRESET_ORANGE_ACCENT 0xff9030
+#define UI_PRESET_ORANGE_GROUND 0x111827
 
 struct UiThemePreset {
   const char *name;
@@ -196,9 +196,9 @@ UiThemeCustom uiThemeCustomActive();
 #define UI_POPUP_BTN_H 54
 
 #define UI_CARD_H 380
-#define UI_CARD_ICON_Y 20
-#define UI_CARD_TITLE_Y 66
-#define UI_CARD_TEXT_Y 114
+#define UI_CARD_ICON_Y 16
+#define UI_CARD_TITLE_Y 68
+#define UI_CARD_TEXT_Y 118
 #define UI_CARD_TEXT_PAD 56
 #define UI_CARD_ROW_X 24
 #define UI_CARD_ROW_Y 302

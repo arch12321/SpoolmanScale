@@ -1115,11 +1115,16 @@ static void linkFetchRun(bool is_bambu, const char *material_filter,
 }
 
 // The worker is free: take the list from the cache if a scan has just filled
-// it, otherwise fetch it. Retried on every pass while it cannot start.
+// it, otherwise fetch it. Retried with a short backoff if starting fails
+// (e.g. heap temporarily low).
+static unsigned long s_lf_retry_after_ms = 0;
+
 static void linkFetchTryStart() {
   if (s_lf_state != LF_WAIT_SLOT)
     return;
   if (backendListBusy() || backendJobState() != BJS_IDLE)
+    return;
+  if (s_lf_retry_after_ms && (int32_t)(millis() - s_lf_retry_after_ms) < 0)
     return;
 
   // What held the worker was most likely this very inventory: the scan of the
@@ -1131,6 +1136,7 @@ static void linkFetchTryStart() {
     if (spoolCacheToJson(doc, tagFieldSpec(0).key)) {
       logSD("link fetch: list from the cache a scan has just filled");
       s_lf_state = LF_IDLE;
+      s_lf_retry_after_ms = 0;
       linkWaitCardHide();
       linkFetchFinish(linkFetchBuild(doc, true, s_lf_is_bambu, s_lf_material,
                                      s_lf_archived));
@@ -1138,8 +1144,11 @@ static void linkFetchTryStart() {
     }
   }
   if (!backendJobStartList(s_lf_archived, &s_lf_filter, LINK_FETCH_TIMEOUT_MS,
-                           1, 0))
+                           1, 0)) {
+    s_lf_retry_after_ms = millis() + 1000UL;
     return;
+  }
+  s_lf_retry_after_ms = 0;
   s_lf_state = LF_LOADING;
 }
 

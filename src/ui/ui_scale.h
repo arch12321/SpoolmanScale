@@ -2,8 +2,8 @@
 
 #if defined(ARDUINO)
 #include "hardware/display.h"
-#elif defined(BOARD_WT32_SC01_PLUS) || defined(BOARD_WAVESHARE_S3_LCD7) || \
-      defined(BOARD_WAVESHARE_S3_LCD7B) || defined(BOARD_GUITION_JC3248W535C)
+#elif defined(BOARD_WT32_SC01_PLUS) || defined(BOARD_WAVESHARE_S3_LCD7) ||     \
+    defined(BOARD_WAVESHARE_S3_LCD7B) || defined(BOARD_GUITION_JC3248W535C)
 #include "boards/board.h"
 #endif
 
@@ -46,29 +46,31 @@ static constexpr int uiScaleS(int v) { return uiScaleY(v); }
 #if defined(BOARD_DISPLAY_H) && BOARD_DISPLAY_H >= 600
 #define UI_IS_HD 1
 #define UI_HD(hd, base) (hd)
-// Native 7" 1024x600 typography: ~1.15x-1.25x of 3.5" 480x320 rather than ~2x
-// upscaling, keeping text crisp, proportional, and within the fr_supp range.
-#define UI_FONT_8   (&lv_font_montserrat_ext_12)
-#define UI_FONT_10  (&lv_font_montserrat_ext_12)
-#define UI_FONT_12  (&lv_font_montserrat_ext_14)
-#define UI_FONT_14  (&lv_font_montserrat_ext_16)
-#define UI_FONT_16  (&lv_font_montserrat_ext_18)
-#define UI_FONT_18  (&lv_font_montserrat_ext_20)
-#define UI_FONT_20  (&lv_font_montserrat_ext_24)
-#define UI_FONT_22  (&lv_font_montserrat_ext_26)
-#define UI_FONT_24  (&lv_font_montserrat_ext_28)
-#define UI_FONT_28  (&lv_font_montserrat_ext_36)
+// Native 7" 1024x600 workbench typography: ~1.35x-1.5x over 3.5" 480x320 using
+// exact 1:1 pre-rasterized LVGL bitmap fonts. Localized text sizes (12..24)
+// stay within the fr_supp_* range; icons (36) and big readouts (44) use native
+// high-res glyphs cleanly.
+#define UI_FONT_8 (&lv_font_montserrat_ext_12)
+#define UI_FONT_10 (&lv_font_montserrat_ext_14)
+#define UI_FONT_12 (&lv_font_montserrat_ext_16)
+#define UI_FONT_14 (&lv_font_montserrat_ext_18)
+#define UI_FONT_16 (&lv_font_montserrat_ext_20)
+#define UI_FONT_18 (&lv_font_montserrat_ext_24)
+#define UI_FONT_20 (&lv_font_montserrat_ext_24)
+#define UI_FONT_22 (&lv_font_montserrat_ext_28)
+#define UI_FONT_24 (&lv_font_montserrat_ext_36)
+#define UI_FONT_28 (&lv_font_montserrat_ext_44)
 #else
 #define UI_IS_HD 0
 #define UI_HD(hd, base) (base)
-#define UI_FONT_8   (&lv_font_montserrat_ext_8)
-#define UI_FONT_10  (&lv_font_montserrat_ext_10)
-#define UI_FONT_12  (&lv_font_montserrat_ext_12)
-#define UI_FONT_14  (&lv_font_montserrat_ext_14)
-#define UI_FONT_16  (&lv_font_montserrat_ext_16)
-#define UI_FONT_18  (&lv_font_montserrat_ext_18)
-#define UI_FONT_20  (&lv_font_montserrat_ext_20)
-#define UI_FONT_22  (&lv_font_montserrat_ext_22)
-#define UI_FONT_24  (&lv_font_montserrat_ext_24)
-#define UI_FONT_28  (&lv_font_montserrat_ext_28)
+#define UI_FONT_8 (&lv_font_montserrat_ext_8)
+#define UI_FONT_10 (&lv_font_montserrat_ext_10)
+#define UI_FONT_12 (&lv_font_montserrat_ext_12)
+#define UI_FONT_14 (&lv_font_montserrat_ext_14)
+#define UI_FONT_16 (&lv_font_montserrat_ext_16)
+#define UI_FONT_18 (&lv_font_montserrat_ext_18)
+#define UI_FONT_20 (&lv_font_montserrat_ext_20)
+#define UI_FONT_22 (&lv_font_montserrat_ext_22)
+#define UI_FONT_24 (&lv_font_montserrat_ext_24)
+#define UI_FONT_28 (&lv_font_montserrat_ext_28)
 #endif
