@@ -331,9 +331,10 @@ void buildSpoolmanScreen() {
   lv_obj_center(lbl_sp_ip_display);
 
   // Numpad: NP_H=32, NP_GAP=3, start y=104 - larger than before
-  const int NP_W = UI_SX(130), NP_H = UI_SY(32), NP_GAP = UI_SS(3);
+  const int NP_W = UI_HD(176, UI_SX(130)), NP_H = UI_HD(62, UI_SY(32)),
+            NP_GAP = UI_HD(10, UI_SS(3));
   const int NP_PAD_X = (DISPLAY_W_PX - 3 * NP_W - 2 * NP_GAP) / 2;
-  const int NP_START_Y = UI_SY(104);
+  const int NP_START_Y = UI_HD(184, UI_SY(104));
 
   if (sp_locked) {
     // No pad at all rather than a disabled one. A pad that is visible but does

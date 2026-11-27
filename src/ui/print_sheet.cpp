@@ -23,6 +23,18 @@
 
 // The sheet, 480 x 320, under the sub header: a row with the kind and the
 // print button, the label on white paper, then the rows a scroll away.
+#if UI_IS_HD
+#define PS_ROW_W (DISPLAY_W_PX - 48)
+#define PS_TOP_H 68
+#define PS_KIND_W 220
+#define PS_GAP 12
+#define PS_PRINT_W (PS_ROW_W - 2 * PS_KIND_W - 2 * PS_GAP)
+#define PS_PAPER_PAD 10
+#define PS_THUMB_MAX_W (PS_ROW_W - 2 * PS_PAPER_PAD)
+#define PS_THUMB_MAX_H 276
+#define PS_MSG_W 520
+#define PS_MSG_H 180
+#else
 #define PS_ROW_W UI_SX(456) // what buildOptionList() leaves inside its padding
 #define PS_TOP_H UI_SY(56)
 #define PS_KIND_W UI_SX(110)
@@ -36,6 +48,7 @@
 #define PS_THUMB_MAX_H UI_SY(176)
 #define PS_MSG_W UI_SX(300)
 #define PS_MSG_H UI_SY(120)
+#endif
 #define PS_POLL_MS 500 // how often a server label still on its way is asked for
 
 // What a tap asked for, carried out by the next loop pass.

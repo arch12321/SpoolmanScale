@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lang.h"
 #include "services/prefs_store.h"
 
 // NVS key of the chosen palette. A uchar: UiThemeId.
@@ -24,6 +25,14 @@ int UI_SHADE_PRESSED = SHADE_PRESSED_STEP;
 int UI_SHADE_BORDER = SHADE_BORDER_STEP;
 
 static UiThemeId s_active = UI_THEME_DARK;
+
+enum PaletteSlot {
+#define UI_COLOUR(name, dark, light, sm_dark, sm_light, fm_dark, fm_light,     \
+                  bb_dark, bb_light)                                           \
+  PAL_SLOT_##name,
+#include "ui/theme_palette.h"
+#undef UI_COLOUR
+};
 
 static const char *const PALETTE_NAMES[] = {
 #define UI_COLOUR(name, dark, light, sm_dark, sm_light, fm_dark, fm_light,     \
@@ -210,4 +219,25 @@ uint32_t uiPaletteValue(UiThemeId id, size_t i) {
   if (i >= PALETTE_SIZE || id >= UI_THEME_COUNT)
     return 0;
   return PALETTES[id][i];
+}
+
+int uiThemeLabelId(UiThemeId id) {
+  static const StringID IDS[UI_THEME_COUNT] = {
+      STR_W_THEME_DARK,           STR_W_THEME_LIGHT,
+      STR_W_THEME_SPOOLMAN_DARK,  STR_W_THEME_SPOOLMAN_LIGHT,
+      STR_W_THEME_FILAMAN_DARK,   STR_W_THEME_FILAMAN_LIGHT,
+      STR_W_THEME_BAMBUDDY_DARK,  STR_W_THEME_BAMBUDDY_LIGHT,
+  };
+  return (int)IDS[id < UI_THEME_COUNT ? id : UI_THEME_DARK];
+}
+
+void uiThemePreviewColors(UiThemeId id, uint32_t *ground, uint32_t *surface,
+                          uint32_t *accent) {
+  const UiThemeId safe = id < UI_THEME_COUNT ? id : UI_THEME_DARK;
+  if (ground)
+    *ground = PALETTES[safe][PAL_SLOT_GROUND];
+  if (surface)
+    *surface = PALETTES[safe][PAL_SLOT_SURFACE];
+  if (accent)
+    *accent = PALETTES[safe][PAL_SLOT_ACCENT];
 }

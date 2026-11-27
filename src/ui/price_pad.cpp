@@ -16,6 +16,16 @@
 
 // The keypad's geometry, the tare pad's (tare_entry.cpp): keys on the left,
 // the value above them, the two ways out on the right.
+#if UI_IS_HD
+#define PP_KEY_W 146
+#define PP_KEY_H 84
+#define PP_GAP 14
+#define PP_EDGE 48
+#define PP_KEYS_Y 164
+#define PP_PAD_W (3 * PP_KEY_W + 2 * PP_GAP)
+#define PP_COL_X (PP_EDGE + PP_PAD_W + 36)
+#define PP_COL_W (DISPLAY_W_PX - PP_COL_X - PP_EDGE)
+#else
 #define PP_KEY_W UI_SX(90)
 #define PP_KEY_H UI_SY(48)
 #define PP_GAP UI_SS(6)
@@ -24,6 +34,7 @@
 #define PP_PAD_W (3 * PP_KEY_W + 2 * PP_GAP)
 #define PP_COL_X (PP_EDGE + PP_PAD_W + PP_EDGE)
 #define PP_COL_W (DISPLAY_W_PX - PP_COL_X - PP_EDGE)
+#endif
 
 enum PriceAnswer : uint8_t { PA_NONE = 0, PA_OK, PA_CANCEL };
 
@@ -74,11 +85,11 @@ static void buildHead() {
   lv_label_set_text(title, T(STR_PRICE_PAD_TITLE));
   lv_obj_set_style_text_color(title, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(title, UI_FONT_SMALL, 0);
-  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, UI_SY(10));
+  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, UI_HD(16, UI_SY(10)));
 
   lv_obj_t *box = lv_obj_create(s_pad);
-  lv_obj_set_size(box, PP_PAD_W, UI_SY(52));
-  lv_obj_set_pos(box, PP_EDGE, UI_SY(38));
+  lv_obj_set_size(box, PP_PAD_W, UI_HD(72, UI_SY(52)));
+  lv_obj_set_pos(box, PP_EDGE, UI_HD(70, UI_SY(38)));
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_border_width(box, UI_SS(1), 0);
@@ -94,7 +105,7 @@ static void buildHead() {
   lv_label_set_text(info, T(STR_PRICE_PAD_INFO));
   lv_label_set_long_mode(info, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(info, PP_COL_W);
-  lv_obj_set_pos(info, PP_COL_X, UI_SY(38));
+  lv_obj_set_pos(info, PP_COL_X, UI_HD(70, UI_SY(38)));
   lv_obj_set_style_text_color(info, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(info, UI_FONT_CAPTION, 0);
 }

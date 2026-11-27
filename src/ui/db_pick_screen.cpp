@@ -33,6 +33,35 @@
 // not on every pass: each refusal writes a log line.
 #define DBP_RETRY_MS 2000
 // The frame: the header of the link lists, the list below it.
+#if UI_IS_HD
+#define DBP_HEAD_H 60
+#define DBP_HEAD_BTN 46
+#define DBP_BODY_Y 66
+#define DBP_BODY_W (DISPLAY_W_PX - 48)
+#define DBP_BODY_H (DISPLAY_H_PX - DBP_BODY_Y)
+#define DBP_GAP 10
+#define DBP_TILE_PAD 8
+// Makers and materials: three roomy tiles a row.
+#define DBP_TILE_W 314
+#define DBP_TILE_H 62
+#define DBP_MAT_TILE_H 70
+// Colour families: four a row, a strip of the colour above name and count.
+#define DBP_FAM_TILE_W 232
+#define DBP_FAM_TILE_H 76
+#define DBP_FAM_STRIP_H 14
+// The letters above the makers.
+#define DBP_LETTER_H 42
+#define DBP_LETTER_W 60
+#define DBP_LETTERS 27 // one for digits and the rest, then A-Z
+// Entry rows.
+#define DBP_ROW_W (DBP_BODY_W - 12)
+#define DBP_ROW_H 62
+#define DBP_ROW_SWATCH 28
+#define DBP_ROW_NAME_W 680
+#define DBP_ROW_SIZES_W 190 // "1 kg / 3 kg / 5 kg"
+// The size question: a button per size.
+#define DBP_SIZE_BTN_H 62
+#else
 #define DBP_HEAD_H UI_SY(52)
 #define DBP_HEAD_BTN UI_SS(44)
 #define DBP_BODY_Y (DBP_HEAD_H + UI_SY(4))
@@ -61,6 +90,7 @@
 #define DBP_ROW_SIZES_W UI_SX(120) // "1 kg / 3 kg / 5 kg"
 // The size question: a button per size.
 #define DBP_SIZE_BTN_H UI_SY(44)
+#endif
 #define DBP_SIZES_MAX 4
 #define DBP_GRAMS_PER_KG 1000
 
@@ -122,11 +152,24 @@ static lv_obj_t *s_letter_btn[DBP_LETTERS];
 static lv_style_t s_st_tile, s_st_tile_pressed, s_st_letter, s_st_swatch;
 static lv_style_t s_st_text, s_st_text_body, s_st_text_soft;
 static bool s_styles_ready = false;
+static uint32_t s_styles_theme_sig = 0;
 
-// Once, after boot: the palette is chosen at boot and fixed until a restart.
+// Re-initialises whenever the active palette or accent changes.
 static void initStyles() {
-  if (s_styles_ready)
+  const uint32_t sig = UI_COL_GROUND ^ (UI_COL_SURFACE << 1) ^
+                       (UI_COL_ACCENT << 2) ^ (UI_COL_INK << 3);
+  if (s_styles_ready && s_styles_theme_sig == sig)
     return;
+  if (s_styles_ready) {
+    lv_style_reset(&s_st_tile);
+    lv_style_reset(&s_st_tile_pressed);
+    lv_style_reset(&s_st_letter);
+    lv_style_reset(&s_st_swatch);
+    lv_style_reset(&s_st_text);
+    lv_style_reset(&s_st_text_body);
+    lv_style_reset(&s_st_text_soft);
+  }
+  s_styles_theme_sig = sig;
   lv_style_init(&s_st_tile);
   lv_style_set_bg_opa(&s_st_tile, LV_OPA_COVER);
   lv_style_set_bg_color(&s_st_tile, lv_color_hex(UI_COL_SURFACE));

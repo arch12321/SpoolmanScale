@@ -20,13 +20,13 @@
 // its height and answer row too, with the two kinds of label above that row.
 #define PCP_TEXT_W (UI_POPUP_W - UI_CARD_TEXT_PAD)
 #define PCP_ROW_W (UI_POPUP_W - 2 * UI_CARD_ROW_X)
-#define PCP_GAP UI_SX(8)
+#define PCP_GAP UI_HD(12, UI_SX(8))
 #define PCP_KIND_W ((PCP_ROW_W - PCP_GAP) / 2)
-#define PCP_ASK_TITLE_Y UI_SY(20)
-#define PCP_ASK_SUB_Y UI_SY(56)
-#define PCP_KIND_Y UI_SY(112)
+#define PCP_ASK_TITLE_Y UI_HD(28, UI_SY(20))
+#define PCP_ASK_SUB_Y UI_HD(76, UI_SY(56))
+#define PCP_KIND_Y UI_HD(160, UI_SY(112))
 // While the request runs: one line, as short as the card can be.
-#define PCP_BUSY_H UI_SY(110)
+#define PCP_BUSY_H UI_HD(150, UI_SY(110))
 // Filing the request is one small POST; FilaMan answers it at once.
 #define PCP_TIMEOUT_MS 5000
 // FilaMan's reason, cut to the lines the card has room for above the button.

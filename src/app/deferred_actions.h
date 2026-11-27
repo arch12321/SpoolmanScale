@@ -175,3 +175,6 @@ extern bool label_dates_pending;
 // The print card's answer to a label the server would not draw: print the
 // same spool with the scale's own layout.
 extern bool print_own_layout_pending;
+// Theme changed from Settings -> Display: re-applies palette & custom colours,
+// rebuilds main screen and reopens Display without requiring a reboot.
+extern bool apply_theme_live_pending;

@@ -45,8 +45,8 @@ static void actionCb(lv_event_t *e) {
 static lv_obj_t *mkButton(lv_obj_t *box, int x, int w, int str_id, bool primary,
                           lv_event_cb_t cb, void *user_data) {
   lv_obj_t *btn = lv_btn_create(box);
-  lv_obj_set_size(btn, w, UI_SY(48));
-  lv_obj_set_pos(btn, x, UI_SY(208));
+  lv_obj_set_size(btn, w, UI_HD(UI_POPUP_BTN_H, UI_SY(48)));
+  lv_obj_set_pos(btn, x, UI_HD(302, UI_SY(208)));
   lv_obj_set_style_bg_color(
       btn, lv_color_hex(primary ? UI_COL_GO_BG : UI_COL_LINE), 0);
   lv_obj_set_style_bg_color(
@@ -88,7 +88,7 @@ void showDiagPopup(DiagCode c) {
   lv_obj_clear_flag(pop, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *box = lv_obj_create(pop);
-  lv_obj_set_size(box, UI_SX(440), UI_SY(270));
+  lv_obj_set_size(box, UI_HD(UI_POPUP_W, UI_SX(440)), UI_HD(380, UI_SY(270)));
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   // Amber rather than the usual blue, matching the warning modal in the spool
@@ -103,7 +103,7 @@ void showDiagPopup(DiagCode c) {
   lv_label_set_text(icon, LV_SYMBOL_WARNING);
   lv_obj_set_style_text_color(icon, lv_color_hex(UI_COL_WARN), 0);
   lv_obj_set_style_text_font(icon, UI_FONT_24, 0);
-  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, UI_SY(10));
+  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, UI_HD(18, UI_SY(10)));
 
   lv_obj_t *title = lv_label_create(box);
   char tbuf[DIAG_TITLE_BUF];
@@ -112,14 +112,15 @@ void showDiagPopup(DiagCode c) {
   lv_obj_set_style_text_color(title, lv_color_hex(UI_COL_INK), 0);
   lv_obj_set_style_text_font(title, UI_FONT_18, 0);
   lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_width(title, UI_SX(424));
-  lv_obj_set_pos(title, UI_SX(8), UI_SY(44));
+  lv_obj_set_width(title, UI_HD(UI_POPUP_W - 36, UI_SX(424)));
+  lv_obj_set_pos(title, UI_HD(18, UI_SX(8)), UI_HD(62, UI_SY(44)));
 
   // Scrolls rather than clips. These texts name four wires by colour, and a
   // reader who loses the last one is worse off than one who has to flick.
   lv_obj_t *scroll = lv_obj_create(box);
-  lv_obj_set_size(scroll, UI_SX(424), UI_SY(128));
-  lv_obj_set_pos(scroll, UI_SX(8), UI_SY(74));
+  lv_obj_set_size(scroll, UI_HD(UI_POPUP_W - 36, UI_SX(424)),
+                  UI_HD(184, UI_SY(128)));
+  lv_obj_set_pos(scroll, UI_HD(18, UI_SX(8)), UI_HD(102, UI_SY(74)));
   lv_obj_set_style_bg_opa(scroll, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(scroll, 0, 0);
   lv_obj_set_style_pad_all(scroll, 0, 0);
@@ -143,7 +144,7 @@ void showDiagPopup(DiagCode c) {
   lv_obj_set_style_text_align(info, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(info, LV_LABEL_LONG_WRAP);
   // 14 px narrower than the container so the scrollbar has somewhere to sit.
-  lv_obj_set_width(info, UI_SX(410));
+  lv_obj_set_width(info, UI_HD(UI_POPUP_W - 56, UI_SX(410)));
   lv_obj_set_pos(info, 0, 0);
 
   const DiagAction act = diagAction(c);
@@ -151,11 +152,14 @@ void showDiagPopup(DiagCode c) {
     // Nothing to press. A swapped pair and a loose wire both mean opening the
     // enclosure, and a second button that only closed the popup would pretend
     // the device could help with that.
-    mkButton(box, UI_SX(120), UI_SX(200), STR_BTN_OK, false, laterCb, NULL);
-  } else {
-    mkButton(box, UI_SX(12), UI_SX(200), STR_DIAG_BTN_LATER, false, laterCb,
+    mkButton(box, UI_HD((UI_POPUP_W - UI_POPUP_BTN_W) / 2, UI_SX(120)),
+             UI_HD(UI_POPUP_BTN_W, UI_SX(200)), STR_BTN_OK, false, laterCb,
              NULL);
-    mkButton(box, UI_SX(228), UI_SX(200),
+  } else {
+    mkButton(box, UI_CARD_ROW_X, UI_HD(UI_POPUP_BTN_W, UI_SX(200)),
+             STR_DIAG_BTN_LATER, false, laterCb, NULL);
+    mkButton(box, UI_HD(UI_POPUP_W - UI_CARD_ROW_X - UI_POPUP_BTN_W, UI_SX(228)),
+             UI_HD(UI_POPUP_BTN_W, UI_SX(200)),
              act == DIAG_ACT_CALIBRATE ? STR_CAL_REMINDER_NOW
                                        : STR_DIAG_BTN_RECHECK,
              true, actionCb, (void *)(intptr_t)act);

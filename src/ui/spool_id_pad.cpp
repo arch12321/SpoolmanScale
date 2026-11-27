@@ -25,6 +25,23 @@
 
 // The price pad's geometry (price_pad.cpp): keys on the left, the value above
 // them, the answer column on the right.
+#if UI_IS_HD
+#define SIP_KEY_W 146
+#define SIP_KEY_H 84
+#define SIP_GAP 14
+#define SIP_EDGE 48
+#define SIP_TOP_Y 70
+#define SIP_KEYS_Y 164
+#define SIP_PAD_W (3 * SIP_KEY_W + 2 * SIP_GAP)
+#define SIP_COL_X (SIP_EDGE + SIP_PAD_W + 36)
+#define SIP_COL_W (DISPLAY_W_PX - SIP_COL_X - SIP_EDGE)
+#define SIP_BOTTOM_Y (SIP_KEYS_Y + 4 * SIP_KEY_H + 3 * SIP_GAP)
+#define SIP_CANCEL_H 58
+#define SIP_CARD_H 236
+#define SIP_SWATCH 52
+#define SIP_NAME_Y 84
+#define SIP_LINE_GAP 8
+#else
 #define SIP_KEY_W UI_SX(90)
 #define SIP_KEY_H UI_SY(48)
 #define SIP_GAP UI_SS(6)
@@ -40,6 +57,7 @@
 #define SIP_SWATCH UI_SS(44)
 #define SIP_NAME_Y UI_SY(62) // under the swatch row
 #define SIP_LINE_GAP UI_SY(4)
+#endif
 // The action button sits at the same place in every state, under the card.
 #define SIP_ACTION_Y (SIP_TOP_Y + SIP_CARD_H + SIP_GAP)
 #define SIP_ACTION_H (SIP_BOTTOM_Y - SIP_CANCEL_H - SIP_GAP - SIP_ACTION_Y)
@@ -169,13 +187,14 @@ static void buildFoundCard() {
   const int text_x = 2 * SIP_EDGE + SIP_SWATCH;
   const int text_w = SIP_COL_W - text_x - SIP_EDGE;
   lv_obj_t *mat =
-      colText(c, s_spool.material[0] ? s_spool.material : "-", UI_SY(8),
-              UI_COL_INK, UI_FONT_TITLE, LV_LABEL_LONG_DOT);
-  lv_obj_set_pos(mat, text_x, UI_SY(8));
+      colText(c, s_spool.material[0] ? s_spool.material : "-",
+              UI_HD(16, UI_SY(8)), UI_COL_INK, UI_FONT_TITLE, LV_LABEL_LONG_DOT);
+  lv_obj_set_pos(mat, text_x, UI_HD(16, UI_SY(8)));
   lv_obj_set_width(mat, text_w);
-  lv_obj_t *ven = colText(c, s_spool.vendor, UI_SY(32), UI_COL_CAPTION,
-                          UI_FONT_CAPTION, LV_LABEL_LONG_DOT);
-  lv_obj_set_pos(ven, text_x, UI_SY(32));
+  lv_obj_t *ven =
+      colText(c, s_spool.vendor, UI_HD(46, UI_SY(32)), UI_COL_CAPTION,
+              UI_FONT_CAPTION, LV_LABEL_LONG_DOT);
+  lv_obj_set_pos(ven, text_x, UI_HD(46, UI_SY(32)));
   lv_obj_set_width(ven, text_w);
 
   // Up to two lines for the name: "Matte - Scarlet Red (11200)" is what tells
@@ -417,14 +436,14 @@ void spoolIdPadTick() {
 
 lv_obj_t *buildSpoolByIdButton(lv_obj_t *bar) {
   lv_obj_t *b = lv_btn_create(bar);
-  lv_obj_set_size(b, UI_SX(202), UI_SY(39));
-  lv_obj_set_pos(b, UI_SX(8), UI_SY(8));
+  lv_obj_set_size(b, UI_HD(424, UI_SX(202)), UI_HD(64, UI_SY(39)));
+  lv_obj_set_pos(b, UI_HD(16, UI_SX(8)), UI_HD(10, UI_SY(8)));
   lv_obj_set_style_bg_color(b, lv_color_hex(UI_COL_WEIGHT_BG), 0);
   lv_obj_set_style_bg_color(b, lv_color_hex(UI_COL_WEIGHT_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(b, UI_SS(1), 0);
+  lv_obj_set_style_border_width(b, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(b, lv_color_hex(UI_COL_WEIGHT_BG_PRESSED), 0);
-  lv_obj_set_style_radius(b, UI_RADIUS_BTN, 0);
+  lv_obj_set_style_radius(b, UI_HD(10, UI_RADIUS_BTN), 0);
   lv_obj_set_style_shadow_width(b, 0, 0);
   lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
   // Only opens the pad; the spool is fetched from the loop once confirmed.

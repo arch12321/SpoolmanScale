@@ -47,8 +47,8 @@ static lv_color_t wifiColor() {
 // in width, so the gaps came out 5, 9 and 7 px. Widths also move at runtime -
 // "NFC" becomes "NFC!" on an error and the badge follows the backend - which
 // is why this runs after every text change rather than once at build time.
-#define HDR_CHIP_MARGIN UI_SX(8)
-#define HDR_CHIP_GAP UI_SX(10)
+#define HDR_CHIP_MARGIN UI_HD(16, UI_SX(8))
+#define HDR_CHIP_GAP UI_HD(12, UI_SX(10))
 
 void layoutHeaderChips() {
   if (!lbl_hdr_sm)

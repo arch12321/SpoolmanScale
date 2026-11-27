@@ -24,6 +24,34 @@
 
 // The card's own coordinates, inside its box. Measured on the mockups of
 // 24.10.2026: a head of three lines, a caption, the suggestion, the answers.
+#if UI_IS_HD
+#define UNK_BOX_W 660
+#define UNK_BOX_H 430
+#define UNK_X 22
+#define UNK_ROW_W 616
+#define UNK_GAP 12
+#define UNK_TEXT_W 596
+#define UNK_TITLE_Y 18
+#define UNK_IDENT_Y 58
+#define UNK_IDENT_H 34
+#define UNK_META_Y 96
+#define UNK_CAPTION_Y 134
+#define UNK_MID_Y 164
+#define UNK_MID_H 92
+#define UNK_TILE_Y 144
+#define UNK_TILE_H 160
+#define UNK_ANSWER_Y 350
+#define UNK_SWATCH_HEAD 20
+#define UNK_SWATCH_ROW 40
+#define UNK_SWATCH_CHIP 28
+#define UNK_TEXT_X 72
+#define UNK_CHIP_TEXT_X 52
+#define UNK_LINE1_Y 12
+#define UNK_LINE2_Y 46
+#define UNK_ID_W 84
+#define UNK_TILE_SYMBOL_Y 24
+#define UNK_TILE_TEXT_Y 68
+#else
 #define UNK_BOX_W UI_SX(440)
 #define UNK_BOX_H UI_SY(292)
 #define UNK_X UI_SX(12)      // the inset of every row, left and right
@@ -50,6 +78,7 @@
 #define UNK_ID_W UI_SX(64) // the spool id at the right end of the row
 #define UNK_TILE_SYMBOL_Y UI_SY(16)
 #define UNK_TILE_TEXT_Y UI_SY(48) // a caption of two lines still ends inside
+#endif
 // More spools than chips: the last chip says how many more there are.
 #define UNK_CHIPS 3
 // The card waits for the spool to settle on the pad, by the same stillness

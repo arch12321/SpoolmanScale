@@ -31,11 +31,11 @@
 #include "ui/ui_common.h"
 
 // The lines of the card, as on the copy confirmation.
-#define TCP_LINE_H UI_SY(26)
-#define TCP_SWATCH UI_SS(18)
-#define TCP_GAP UI_SX(8)
+#define TCP_LINE_H UI_HD(34, UI_SY(26))
+#define TCP_SWATCH UI_HD(22, UI_SS(18))
+#define TCP_GAP UI_HD(12, UI_SX(8))
 // The answer row: create and cancel on either side, the price between them.
-#define TCP_PRICE_W UI_SX(80)
+#define TCP_PRICE_W UI_HD(116, UI_SX(80))
 #define TCP_ANSWER_W                                                           \
   ((UI_POPUP_W - 2 * UI_CARD_ROW_X - 2 * TCP_GAP - TCP_PRICE_W) / 2)
 

@@ -140,9 +140,15 @@ uint32_t filamanStatusColor(int status_id);
 //
 // The value ellipsises instead of wrapping: a long SSID must not push the rows
 // below it off their baselines.
+#if UI_IS_HD
+#define INFO_ROW_LABEL_X 48
+#define INFO_ROW_VALUE_X 300
+#define INFO_ROW_VALUE_W 676
+#else
 #define INFO_ROW_LABEL_X UI_SX(28)
 #define INFO_ROW_VALUE_X UI_SX(172)
 #define INFO_ROW_VALUE_W UI_SX(288) // 172 + 288 = 460, leaving a 20px margin
+#endif
 
 // out_label, when given, receives the label object so a caller can hide or
 // restyle the whole row by name instead of hunting for it by child index.

@@ -27,12 +27,12 @@
 // same in German, English and French, so the string table would add entries
 // without translating anything. Status and Gateway do not in French, so those
 // two come from the table.
-static const int ROW_Y0 = UI_SY(58); // sub-header back button ends at ~46
-static const int ROW_STEP = UI_SY(30);
+static const int ROW_Y0 = UI_HD(84, UI_SY(58)); // sub-header back button ends at ~46
+static const int ROW_STEP = UI_HD(46, UI_SY(30));
 static const int ROW_COUNT = 7;
 
-// Bottom of the last row is ~258, leaving room for the selector below.
-static const int SELECTOR_Y = UI_SY(266);
+// Leaves clear space below the info rows for the status-bar selector.
+static const int SELECTOR_Y = UI_HD(430, UI_SY(266));
 
 // Same reasoning as the Connection tile: the screen is populated on entry, so
 // without a timer it would keep showing whatever the link looked like at that
@@ -101,8 +101,9 @@ static void refreshWifiInfo(lv_timer_t *t) {
 // -> backend -> off, the same way the drying mode button cycles.
 static void buildIpBarSelector() {
   btn_ipbar = lv_btn_create(scr_wifi);
-  lv_obj_set_size(btn_ipbar, UI_SX(456), UI_SY(44));
-  lv_obj_set_pos(btn_ipbar, UI_SX(12), SELECTOR_Y);
+  lv_obj_set_size(btn_ipbar, UI_HD(DISPLAY_W_PX - 80, UI_SX(456)),
+                  UI_HD(60, UI_SY(44)));
+  lv_obj_set_pos(btn_ipbar, UI_HD(40, UI_SX(12)), SELECTOR_Y);
   lv_obj_set_style_bg_color(btn_ipbar, lv_color_hex(UI_COL_ROW), 0);
   lv_obj_set_style_bg_color(btn_ipbar, lv_color_hex(UI_COL_ROW_PRESS_FILL),
                             LV_STATE_PRESSED);

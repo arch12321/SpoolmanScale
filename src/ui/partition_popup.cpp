@@ -11,6 +11,15 @@
 #include "theme.h"
 #include "ui_common.h"
 
+#if UI_IS_HD
+#define HINT_BOX_W 640
+#define HINT_BOX_H 410
+#define HINT_TEXT_W 390
+#define HINT_QR 168
+#define HINT_BTN_W 260
+#define HINT_BTN_H 54
+#define HINT_BTN_Y 336
+#else
 #define HINT_BOX_W UI_SX(440)
 #define HINT_BOX_H UI_SY(292)
 #define HINT_TEXT_W UI_SX(268)
@@ -18,6 +27,7 @@
 #define HINT_BTN_W UI_SX(200)
 #define HINT_BTN_H UI_SY(48)
 #define HINT_BTN_Y UI_SY(230)
+#endif
 
 static lv_obj_t *s_pop = nullptr;
 

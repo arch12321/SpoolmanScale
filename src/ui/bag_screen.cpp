@@ -53,7 +53,7 @@ void buildBagScreen() {
   lv_obj_set_style_text_color(lbl_desc, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_desc, UI_FONT_12, 0);
   lv_obj_set_style_text_align(lbl_desc, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(lbl_desc, LV_ALIGN_TOP_MID, 0, UI_SY(58));
+  lv_obj_align(lbl_desc, LV_ALIGN_TOP_MID, 0, UI_HD(76, UI_SY(58)));
 
   lbl_bag_result_global = lv_label_create(scr_bag);
   lv_label_set_text(lbl_bag_result_global, "");
@@ -61,11 +61,12 @@ void buildBagScreen() {
                               lv_color_hex(UI_COL_OK_TEXT_2), 0);
   lv_obj_set_style_text_font(lbl_bag_result_global, UI_FONT_14, 0);
   lv_obj_set_style_text_align(lbl_bag_result_global, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(lbl_bag_result_global, LV_ALIGN_TOP_MID, 0, UI_SY(78));
+  lv_obj_align(lbl_bag_result_global, LV_ALIGN_TOP_MID, 0,
+               UI_HD(110, UI_SY(78)));
 
   lv_obj_t *input_box_b = lv_obj_create(scr_bag);
-  lv_obj_set_size(input_box_b, UI_SX(260), UI_SY(38));
-  lv_obj_align(input_box_b, LV_ALIGN_TOP_MID, 0, UI_SY(98));
+  lv_obj_set_size(input_box_b, UI_HD(380, UI_SX(260)), UI_HD(52, UI_SY(38)));
+  lv_obj_align(input_box_b, LV_ALIGN_TOP_MID, 0, UI_HD(146, UI_SY(98)));
   lv_obj_set_style_bg_color(input_box_b, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(input_box_b, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_border_width(input_box_b, UI_SS(1), 0);
@@ -80,9 +81,10 @@ void buildBagScreen() {
   lv_obj_set_style_text_align(lbl_bag_display, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_center(lbl_bag_display);
 
-  const int NP_W = UI_SX(104), NP_H = UI_SY(30), NP_GAP = UI_SS(4);
+  const int NP_W = UI_HD(176, UI_SX(104)), NP_H = UI_HD(58, UI_SY(30)),
+            NP_GAP = UI_HD(10, UI_SS(4));
   const int NP_PAD_X = (DISPLAY_W_PX - 3 * NP_W - 2 * NP_GAP) / 2;
-  const int NP_START_Y = UI_SY(144);
+  const int NP_START_Y = UI_HD(218, UI_SY(144));
   const char *np_labels_b[] = {"1", "2", "3", "4", "5", "6",
                                "7", "8", "9", ".", "0", ""};
 

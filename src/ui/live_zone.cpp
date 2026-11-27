@@ -30,6 +30,17 @@ lv_obj_t *value(lv_coord_t x, lv_coord_t y, const lv_font_t *font,
 // Four lines in 79 px: netto and its diff on the first, the total on the
 // second, the netto without the bag and its own diff on the third.
 void buildWithBag() {
+#if UI_IS_HD
+  caption(STR_LBL_SCALE_SPOOL_CAP, 486, 356);
+  lbl_scale_weight = value(486, 382, UI_FONT_20, UI_COL_WARN);
+  caption(STR_LBL_DIFF_CAP, 698, 356);
+  lbl_raw_info = value(698, 386, UI_FONT_16, UI_COL_CAPTION);
+  caption(STR_LBL_TOTAL_CAP, 486, 424);
+  lbl_spoolman_dried = value(606, 424, UI_FONT_14, UI_COL_VALUE_BLUE);
+  caption(STR_LBL_WO_BAG_CAP, 486, 456);
+  lbl_keys = value(606, 456, UI_FONT_14, UI_COL_WARN);
+  lbl_bag_sm_diff = value(698, 454, UI_FONT_16, UI_COL_CAPTION);
+#else
   caption(STR_LBL_SCALE_SPOOL_CAP, UI_SX(218), UI_SY(189));
   lbl_scale_weight = value(UI_SX(218), UI_SY(201), UI_FONT_20, UI_COL_WARN);
   caption(STR_LBL_DIFF_CAP, UI_SX(344), UI_SY(189));
@@ -40,6 +51,7 @@ void buildWithBag() {
   caption(STR_LBL_WO_BAG_CAP, UI_SX(218), UI_SY(243));
   lbl_keys = value(UI_SX(286), UI_SY(243), UI_FONT_14, UI_COL_WARN);
   lbl_bag_sm_diff = value(UI_SX(344), UI_SY(241), UI_FONT_16, UI_COL_CAPTION);
+#endif
   lbl_spool_tare = nullptr;
 }
 
@@ -48,6 +60,16 @@ void buildWithBag() {
 // weight the netto subtracts: total minus spool is what the big number
 // shows, and here the whole sum is on the screen.
 void buildBare() {
+#if UI_IS_HD
+  caption(STR_LBL_SCALE_SPOOL_CAP, 486, 356);
+  lbl_scale_weight = value(486, 382, UI_FONT_24, UI_COL_WARN);
+  caption(STR_LBL_DIFF_CAP, 698, 356);
+  lbl_raw_info = value(698, 384, UI_FONT_20, UI_COL_CAPTION);
+  caption(STR_LBL_TOTAL_CAP, 486, 454);
+  lbl_spoolman_dried = value(606, 452, UI_FONT_16, UI_COL_VALUE_BLUE);
+  caption(STR_LBL_SPOOL_TARE_CAP, 698, 426);
+  lbl_spool_tare = value(698, 452, UI_FONT_16, UI_COL_INK_2);
+#else
   caption(STR_LBL_SCALE_SPOOL_CAP, UI_SX(218), UI_SY(189));
   lbl_scale_weight = value(UI_SX(218), UI_SY(203), UI_FONT_24, UI_COL_WARN);
   caption(STR_LBL_DIFF_CAP, UI_SX(344), UI_SY(189));
@@ -57,6 +79,7 @@ void buildBare() {
       value(UI_SX(286), UI_SY(241), UI_FONT_16, UI_COL_VALUE_BLUE);
   caption(STR_LBL_SPOOL_TARE_CAP, UI_SX(344), UI_SY(229));
   lbl_spool_tare = value(UI_SX(344), UI_SY(243), UI_FONT_16, UI_COL_INK_2);
+#endif
   lbl_keys = nullptr;
   lbl_bag_sm_diff = nullptr;
 }

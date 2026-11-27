@@ -10,6 +10,19 @@
 #include "ui/ui_common.h"
 
 // The table: a header line, then one line per difference.
+#if UI_IS_HD
+#define TDP_TITLE_Y 20
+#define TDP_HEAD_Y 64
+#define TDP_ROW_Y0 96
+#define TDP_ROW_H 36
+#define TDP_LABEL_X 24
+#define TDP_LABEL_W 160
+#define TDP_TAG_X 204
+#define TDP_DB_X 402
+#define TDP_VALUE_W 194
+#define TDP_SWATCH 18
+#define TDP_GAP 12
+#else
 #define TDP_TITLE_Y UI_SY(16)
 #define TDP_HEAD_Y UI_SY(52)
 #define TDP_ROW_Y0 UI_SY(78)
@@ -21,6 +34,7 @@
 #define TDP_VALUE_W UI_SX(116)
 #define TDP_SWATCH UI_SS(16)
 #define TDP_GAP UI_SX(8)
+#endif
 #define TDP_BTN_W ((UI_POPUP_W - 2 * UI_CARD_ROW_X - TDP_GAP) / 2)
 
 enum TdpAnswer : uint8_t { TDP_NONE = 0, TDP_KEEP, TDP_TAKE };

@@ -16,8 +16,8 @@
 // The card's answer row, the whole width like the result's OK. The prompt
 // starts a line below the spool's name, the seconds sit just above the row.
 #define TAG2_BTN_W (UI_POPUP_W - 2 * UI_CARD_ROW_X)
-#define TAG2_PROMPT_Y (UI_CARD_TEXT_Y + UI_SY(24))
-#define TAG2_COUNT_Y (UI_CARD_ROW_Y - UI_SY(22))
+#define TAG2_PROMPT_Y (UI_CARD_TEXT_Y + UI_HD(34, UI_SY(24)))
+#define TAG2_COUNT_Y (UI_CARD_ROW_Y - UI_HD(32, UI_SY(22)))
 
 static lv_obj_t *scr_tag2 = nullptr;
 static lv_obj_t *lbl_tag2_count = nullptr;

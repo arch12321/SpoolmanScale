@@ -13,6 +13,17 @@
 // room for a question of several lines, and a card that only waits looked
 // empty in it (Nikolai, 23.09.2026). Top to bottom 18 - spinner 40 - 12 -
 // title - 8 - kilobytes - 14 - button 56 - 12.
+#if UI_IS_HD
+#define WAIT_CARD_H 290
+#define WAIT_SPINNER_Y 32
+#define WAIT_TITLE_Y 108
+#define WAIT_BYTES_Y 154
+#define WAIT_ROW_Y (WAIT_CARD_H - UI_CARD_ROW_X - UI_POPUP_BTN_H)
+
+// Arc geometry.
+#define WAIT_SPINNER_SIZE 54
+#define WAIT_SPINNER_ARC 6
+#else
 #define WAIT_CARD_H UI_SY(200)
 #define WAIT_SPINNER_Y UI_SY(18)
 #define WAIT_TITLE_Y UI_SY(70)
@@ -23,6 +34,7 @@
 // by the download.
 #define WAIT_SPINNER_SIZE UI_SS(40)
 #define WAIT_SPINNER_ARC UI_SS(6)
+#endif
 #define WAIT_SPINNER_MS 1000
 #define WAIT_SPINNER_DEG 70
 

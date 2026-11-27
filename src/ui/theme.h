@@ -91,6 +91,40 @@ bool uiWebFollowsSystemStore(bool on);
 size_t uiPaletteCount();
 const char *uiPaletteName(size_t i);
 uint32_t uiPaletteValue(UiThemeId id, size_t i);
+// StringID of the palette's localised display name (as int so theme.h does not
+// pull in lang.h).
+int uiThemeLabelId(UiThemeId id);
+// Representative swatches (ground, surface, accent) of a built-in palette
+// for theme picker previews on device.
+void uiThemePreviewColors(UiThemeId id, uint32_t *ground, uint32_t *surface,
+                          uint32_t *accent);
+
+// Curated colour presets matching page_theme.cpp so the on-device Display
+// settings can offer them without raw hex literals in UI files.
+#define UI_PRESET_PURPLE_ACCENT  0x6d35ff
+#define UI_PRESET_PURPLE_GROUND  0x5dd8ff
+#define UI_PRESET_CLAY_ACCENT    0xe26f4a
+#define UI_PRESET_CLAY_GROUND    0xfffcf4
+#define UI_PRESET_ROSE_ACCENT    0xff173d
+#define UI_PRESET_ROSE_GROUND    0xf9dedf
+#define UI_PRESET_BLUE_ACCENT    0x1d61f3
+#define UI_PRESET_BLUE_GROUND    0xf1f4f9
+#define UI_PRESET_VIOLET_ACCENT  0x7a00ff
+#define UI_PRESET_VIOLET_GROUND  0xffe600
+#define UI_PRESET_RED_ACCENT     0xff2e3a
+#define UI_PRESET_RED_GROUND     0xdbf6ff
+#define UI_PRESET_ORANGE_ACCENT  0xff9030
+#define UI_PRESET_ORANGE_GROUND  0x111827
+
+struct UiThemePreset {
+  const char *name;
+  uint32_t accent;
+  uint32_t ground_preview;
+  int16_t tone;
+  uint8_t strength;
+};
+size_t uiThemePresetCount();
+const UiThemePreset &uiThemePreset(size_t i);
 
 // ---- own colours ---------------------------------------------
 // Laid over the chosen palette at boot (theme_custom.cpp). The accent
@@ -150,6 +184,25 @@ UiThemeCustom uiThemeCustomActive();
 #define UI_FONT_ICON UI_FONT_24
 
 // ---- shapes --------------------------------------------------
+#if UI_IS_HD
+#define UI_RADIUS_BOX 14
+#define UI_RADIUS_ROW 10
+#define UI_RADIUS_BTN 8
+#define UI_RADIUS_INPUT 6
+#define UI_RADIUS_OUTLINE 4
+#define UI_TOUCH_MIN 48
+#define UI_POPUP_W 620
+#define UI_POPUP_BTN_W 274
+#define UI_POPUP_BTN_H 54
+
+#define UI_CARD_H 380
+#define UI_CARD_ICON_Y 20
+#define UI_CARD_TITLE_Y 66
+#define UI_CARD_TEXT_Y 114
+#define UI_CARD_TEXT_PAD 56
+#define UI_CARD_ROW_X 24
+#define UI_CARD_ROW_Y 302
+#else
 #define UI_RADIUS_BOX UI_SS(12) // a popup's box, a settings tile
 #define UI_RADIUS_ROW UI_SS(10) // a settings row
 #define UI_RADIUS_BTN UI_SS(8)
@@ -175,6 +228,7 @@ UiThemeCustom uiThemeCustomActive();
   UI_SX(40) // what the text stays clear of, left and right together
 #define UI_CARD_ROW_X UI_SX(12)  // the answer row's inset, left and right
 #define UI_CARD_ROW_Y UI_SY(186) // its top, UI_POPUP_BTN_H high
+#endif
 
 // ---- the AMS board -------------------------------------------
 // The AMS View page (ui/ams_board_view.cpp) takes its colours from the

@@ -4,8 +4,8 @@
 #include "theme.h"
 
 // Where the "A" sits, measured from the button's outer top right corner.
-static const lv_coord_t TARE_MARK_INSET_X = UI_SX(5);
-static const lv_coord_t TARE_MARK_INSET_Y = UI_SY(3);
+static const lv_coord_t TARE_MARK_INSET_X = UI_HD(8, UI_SX(5));
+static const lv_coord_t TARE_MARK_INSET_Y = UI_HD(5, UI_SY(3));
 
 static lv_obj_t *lbl_tare_auto = nullptr;
 

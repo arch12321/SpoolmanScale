@@ -19,6 +19,22 @@ LV_FONT_DECLARE(lv_font_montserrat_ext_28);
 // The screen, 480 x 320, under the sub header: the head as a strip with the
 // label on it, the offset between - and +, one line of what to do, and the
 // calibration page as the one green button.
+#if UI_IS_HD
+#define PO_W 760
+#define PO_X ((DISPLAY_W_PX - PO_W) / 2)
+#define PO_STRIP_Y 96
+#define PO_STRIP_H 64
+#define PO_STRIP_PAD 8
+#define PO_SCALE_Y 170
+#define PO_STEP_Y 216
+#define PO_STEP_H 86
+#define PO_STEP_W 120
+#define PO_STEP_GAP 18
+#define PO_CAPTION_DY 10
+#define PO_HINT_Y 338
+#define PO_BTN_Y 456
+#define PO_BTN_H 74
+#else
 #define PO_X UI_SX(20)
 #define PO_W UI_SX(440)
 #define PO_STRIP_Y UI_SY(60)
@@ -33,6 +49,7 @@ LV_FONT_DECLARE(lv_font_montserrat_ext_28);
 #define PO_HINT_Y UI_SY(202)
 #define PO_BTN_Y UI_SY(246)
 #define PO_BTN_H UI_SY(56)
+#endif
 // How long - and + rest before the offset is written.
 #define PO_SAVE_AFTER_MS 700
 

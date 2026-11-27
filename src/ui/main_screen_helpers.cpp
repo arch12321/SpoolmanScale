@@ -28,7 +28,7 @@
 #define STATUS_COL_ARCHIVED UI_COL_ARCHIVED
 // How far past its own box the status line answers a tap, so the whole bar
 // is the target when it switches between tag and spool.
-#define STATUS_TAP_EXT_PX UI_SY(5)
+#define STATUS_TAP_EXT_PX UI_HD(8, UI_SY(5))
 
 static unsigned long s_msg_ms = 0; // 0: nothing held
 static char s_msg_uid[sizeof(g_tag.uid_str)] = "";

@@ -83,9 +83,10 @@ static void buildWebPinScreen() {
   lv_obj_align(s_pin_lbl, LV_ALIGN_CENTER, 0, 0);
   pinRefresh();
 
-  const int NP_W = UI_SX(136), NP_H = UI_SY(36), NP_GAP = UI_SS(4);
+  const int NP_W = UI_HD(176, UI_SX(136)), NP_H = UI_HD(76, UI_SY(36)),
+            NP_GAP = UI_HD(12, UI_SS(4));
   const int NP_X0 = (DISPLAY_W_PX - 3 * NP_W - 2 * NP_GAP) / 2;
-  const int NP_Y0 = UI_SY(128);
+  const int NP_Y0 = UI_HD(216, UI_SY(128));
   static const char *keys[] = {"1", "2", "3", "4",   "5", "6",
                                "7", "8", "9", "DEL", "0", "OK"};
   for (int i = 0; i < 12; i++) {

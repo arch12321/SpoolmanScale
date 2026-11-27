@@ -214,12 +214,12 @@ void showInfoPopup(int title_id, int text_id, uint8_t tone) {
 
   // Help text behind a settings row from here on.
   lv_obj_t *box = lv_obj_create(pop);
-  lv_obj_set_size(box, UI_SX(440), UI_SY(250));
+  lv_obj_set_size(box, UI_HD(UI_POPUP_W, UI_SX(440)), UI_HD(360, UI_SY(250)));
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_POPUP_BORDER), 0);
   lv_obj_set_style_border_width(box, UI_SS(2), 0);
-  lv_obj_set_style_radius(box, UI_SS(12), 0);
+  lv_obj_set_style_radius(box, UI_RADIUS_BOX, 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
 
@@ -232,15 +232,16 @@ void showInfoPopup(int title_id, int text_id, uint8_t tone) {
   lv_obj_set_style_text_color(title, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(title, UI_FONT_18, 0);
   lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_width(title, UI_SX(424));
-  lv_obj_set_pos(title, UI_SX(8), UI_SY(14));
+  lv_obj_set_width(title, UI_HD(UI_POPUP_W - 36, UI_SX(424)));
+  lv_obj_set_pos(title, UI_HD(18, UI_SX(8)), UI_HD(18, UI_SY(14)));
 
   // The text scrolls instead of being clipped. Some settings genuinely need a
   // paragraph to explain, and a reader who can flick is better served than one
   // who silently loses the last third.
   lv_obj_t *scroll = lv_obj_create(box);
-  lv_obj_set_size(scroll, UI_SX(424), UI_SY(128));
-  lv_obj_set_pos(scroll, UI_SX(8), UI_SY(48));
+  lv_obj_set_size(scroll, UI_HD(UI_POPUP_W - 36, UI_SX(424)),
+                  UI_HD(208, UI_SY(128)));
+  lv_obj_set_pos(scroll, UI_HD(18, UI_SX(8)), UI_HD(58, UI_SY(48)));
   lv_obj_set_style_bg_opa(scroll, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(scroll, 0, 0);
   lv_obj_set_style_pad_all(scroll, 0, 0);
@@ -255,7 +256,7 @@ void showInfoPopup(int title_id, int text_id, uint8_t tone) {
   lv_obj_set_style_text_align(info, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(info, LV_LABEL_LONG_WRAP);
   // 14 px narrower than the container so the scrollbar has somewhere to sit.
-  lv_obj_set_width(info, UI_SX(410));
+  lv_obj_set_width(info, UI_HD(UI_POPUP_W - 56, UI_SX(410)));
   lv_obj_set_pos(info, 0, 0);
   // A short text sits in the middle of the area, not against its top edge: a
   // one line result over half a box of nothing read as unfinished. A long one
@@ -265,8 +266,10 @@ void showInfoPopup(int title_id, int text_id, uint8_t tone) {
     lv_obj_align(info, LV_ALIGN_CENTER, 0, 0);
 
   lv_obj_t *btn = lv_btn_create(box);
-  lv_obj_set_size(btn, UI_SX(200), UI_SY(48));
-  lv_obj_set_pos(btn, UI_SX(120), UI_SY(188));
+  lv_obj_set_size(btn, UI_HD(UI_POPUP_BTN_W, UI_SX(200)),
+                  UI_HD(UI_POPUP_BTN_H, UI_SY(48)));
+  lv_obj_set_pos(btn, UI_HD((UI_POPUP_W - UI_POPUP_BTN_W) / 2, UI_SX(120)),
+                 UI_HD(284, UI_SY(188)));
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_POPUP_BORDER),
                             LV_STATE_PRESSED);
   lv_obj_set_style_radius(btn, UI_SS(8), 0);

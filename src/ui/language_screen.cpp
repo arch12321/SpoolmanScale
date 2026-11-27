@@ -47,9 +47,12 @@ void closeLanguageScreen() {
 }
 
 // One of the three date format buttons, side by side under their caption.
-#define DATE_BTN_W UI_SX(148)
-#define DATE_BTN_H UI_SY(52)
-#define DATE_BTN_Y UI_SY(178)
+#define LANG_COL_W UI_HD(760, UI_SX(464))
+#define LANG_COL_X ((DISPLAY_W_PX - LANG_COL_W) / 2)
+#define LANG_GAP UI_HD(20, UI_SX(10))
+#define DATE_BTN_W ((LANG_COL_W - 2 * LANG_GAP) / 3)
+#define DATE_BTN_H UI_HD(68, UI_SY(52))
+#define DATE_BTN_Y UI_HD(314, UI_SY(178))
 static void dateFormatButton(lv_obj_t *scr, int x, DateFormat fmt,
                              StringID caption) {
   lv_obj_t *btn = lv_btn_create(scr);
@@ -110,8 +113,8 @@ void showLanguageScreen() {
   lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *btn_back = lv_btn_create(scr);
-  lv_obj_set_size(btn_back, UI_SS(44), UI_SS(44));
-  lv_obj_set_pos(btn_back, UI_SX(4), UI_SY(2));
+  lv_obj_set_size(btn_back, UI_HD(46, UI_SS(44)), UI_HD(46, UI_SS(44)));
+  lv_obj_set_pos(btn_back, UI_HD(16, UI_SX(4)), UI_HD(10, UI_SY(2)));
   lv_obj_set_style_bg_color(btn_back, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_bg_color(btn_back, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
@@ -134,11 +137,12 @@ void showLanguageScreen() {
   lv_label_set_text(hdr, T(STR_LANG_SCREEN_TITLE));
   lv_obj_set_style_text_color(hdr, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(hdr, UI_FONT_18, 0);
-  lv_obj_align(hdr, LV_ALIGN_TOP_MID, 0, UI_SY(12));
+  lv_obj_align(hdr, LV_ALIGN_TOP_MID, 0, UI_HD(16, UI_SY(12)));
 
   lv_obj_t *btn_x = lv_btn_create(scr);
-  lv_obj_set_size(btn_x, UI_SS(44), UI_SS(44));
-  lv_obj_align(btn_x, LV_ALIGN_TOP_RIGHT, UI_SX(-4), UI_SY(2));
+  lv_obj_set_size(btn_x, UI_HD(46, UI_SS(44)), UI_HD(46, UI_SS(44)));
+  lv_obj_align(btn_x, LV_ALIGN_TOP_RIGHT, UI_HD(-16, UI_SX(-4)),
+               UI_HD(10, UI_SY(2)));
   lv_obj_set_style_bg_color(btn_x, lv_color_hex(UI_COL_BAD_BG), 0);
   lv_obj_set_style_bg_color(btn_x, lv_color_hex(UI_COL_BAD_BG_PRESSED),
                             LV_STATE_PRESSED);
@@ -164,16 +168,14 @@ void showLanguageScreen() {
   lv_obj_set_style_text_font(hint, UI_FONT_12, 0);
   lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(hint, UI_SX(440));
-  lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, UI_SY(52));
+  lv_obj_set_width(hint, LANG_COL_W);
+  lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, UI_HD(84, UI_SY(52)));
 
-  // Three buttons on the one row this screen has: 8 px margins as before, two
-  // 10 px gaps, so (480 - 16 - 20) / 3 = 148. Nothing below y = 90 moves,
-  // which matters - the time zone row already ends at 302 of 320. The labels
-  // lose their "DE " / "EN " prefix to make room; "Deutsch" measures 69 px at
-  // this font, "Français" 68, so 148 is comfortable.
-  const int LB_W = UI_SX(148), LB_H = UI_SY(52), LB_Y0 = UI_SY(90);
-  const int LB_X_DE = UI_SX(8), LB_X_EN = UI_SX(166), LB_X_FR = UI_SX(324);
+  const int LB_W = DATE_BTN_W, LB_H = UI_HD(68, UI_SY(52)),
+            LB_Y0 = UI_HD(154, UI_SY(90));
+  const int LB_X_DE = LANG_COL_X;
+  const int LB_X_EN = LANG_COL_X + DATE_BTN_W + LANG_GAP;
+  const int LB_X_FR = LANG_COL_X + 2 * (DATE_BTN_W + LANG_GAP);
 
   lv_obj_t *btn_de = lv_btn_create(scr);
   lv_obj_set_size(btn_de, LB_W, LB_H);
@@ -262,11 +264,12 @@ void showLanguageScreen() {
   lv_label_set_text(lbl_date, T(STR_DATE_FMT_LABEL));
   lv_obj_set_style_text_color(lbl_date, lv_color_hex(UI_COL_INK_2), 0);
   lv_obj_set_style_text_font(lbl_date, UI_FONT_14, 0);
-  lv_obj_set_pos(lbl_date, UI_SX(12), UI_SY(158));
+  lv_obj_set_pos(lbl_date, LANG_COL_X + UI_HD(4, UI_SX(4)),
+                 UI_HD(278, UI_SY(158)));
 
-  dateFormatButton(scr, UI_SX(8), DATE_FMT_DMY, STR_DATE_FMT_DMY);
-  dateFormatButton(scr, UI_SX(166), DATE_FMT_ISO, STR_DATE_FMT_ISO);
-  dateFormatButton(scr, UI_SX(324), DATE_FMT_US, STR_DATE_FMT_US);
+  dateFormatButton(scr, LB_X_DE, DATE_FMT_DMY, STR_DATE_FMT_DMY);
+  dateFormatButton(scr, LB_X_EN, DATE_FMT_ISO, STR_DATE_FMT_ISO);
+  dateFormatButton(scr, LB_X_FR, DATE_FMT_US, STR_DATE_FMT_US);
 
   // Time zone. A row rather than a pair of buttons, because there are too many
   // of them: the button carries the current zone so the setting can be read
@@ -282,11 +285,12 @@ void showLanguageScreen() {
   }
   lv_obj_set_style_text_color(lbl_tz, lv_color_hex(UI_COL_INK_2), 0);
   lv_obj_set_style_text_font(lbl_tz, UI_FONT_14, 0);
-  lv_obj_set_pos(lbl_tz, UI_SX(12), UI_SY(238));
+  lv_obj_set_pos(lbl_tz, LANG_COL_X + UI_HD(4, UI_SX(4)),
+                 UI_HD(414, UI_SY(238)));
 
   lv_obj_t *btn_tz = lv_btn_create(scr);
-  lv_obj_set_size(btn_tz, UI_SX(464), UI_SY(44));
-  lv_obj_set_pos(btn_tz, UI_SX(8), UI_SY(258));
+  lv_obj_set_size(btn_tz, LANG_COL_W, UI_HD(64, UI_SY(44)));
+  lv_obj_set_pos(btn_tz, LANG_COL_X, UI_HD(448, UI_SY(258)));
   lv_obj_set_style_bg_color(btn_tz, lv_color_hex(UI_COL_ROW), 0);
   lv_obj_set_style_bg_color(btn_tz, lv_color_hex(UI_COL_ROW_PRESS_FILL),
                             LV_STATE_PRESSED);

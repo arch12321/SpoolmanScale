@@ -50,7 +50,7 @@ void loadingOverlayShow(const char *text) {
   lv_obj_add_flag(scr_loading, LV_OBJ_FLAG_CLICKABLE);
 
   lv_obj_t *box = lv_obj_create(scr_loading);
-  lv_obj_set_size(box, UI_SX(320), UI_SY(170));
+  lv_obj_set_size(box, UI_HD(460, UI_SX(320)), UI_HD(240, UI_SY(170)));
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_POPUP_BORDER), 0);
@@ -63,15 +63,16 @@ void loadingOverlayShow(const char *text) {
   // timer runs while the fetch is blocking. This one is moved by hand in
   // loadingOverlayTick(), which is the only thing that does run.
   arc_loading = lv_arc_create(box);
-  lv_obj_set_size(arc_loading, UI_SS(62), UI_SS(62));
-  lv_obj_align(arc_loading, LV_ALIGN_TOP_MID, 0, UI_SY(16));
+  lv_obj_set_size(arc_loading, UI_HD(68, UI_SS(62)), UI_HD(68, UI_SS(62)));
+  lv_obj_align(arc_loading, LV_ALIGN_TOP_MID, 0, UI_HD(26, UI_SY(16)));
   lv_arc_set_rotation(arc_loading, 0);
   lv_arc_set_bg_angles(arc_loading, 0, 360);
   lv_arc_set_angles(arc_loading, 0, LOADING_ARC_DEG);
   lv_obj_remove_style(arc_loading, NULL, LV_PART_KNOB);
   lv_obj_clear_flag(arc_loading, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_style_arc_width(arc_loading, UI_SS(6), LV_PART_MAIN);
-  lv_obj_set_style_arc_width(arc_loading, UI_SS(6), LV_PART_INDICATOR);
+  lv_obj_set_style_arc_width(arc_loading, UI_HD(6, UI_SS(6)), LV_PART_MAIN);
+  lv_obj_set_style_arc_width(arc_loading, UI_HD(6, UI_SS(6)),
+                             LV_PART_INDICATOR);
   lv_obj_set_style_arc_color(arc_loading, lv_color_hex(UI_COL_ROW_PRESSED),
                              LV_PART_MAIN);
   lv_obj_set_style_arc_color(arc_loading, lv_color_hex(UI_COL_ACCENT),
@@ -82,16 +83,16 @@ void loadingOverlayShow(const char *text) {
   lv_obj_set_style_text_font(lbl_loading, UI_FONT_16, 0);
   lv_obj_set_style_text_align(lbl_loading, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(lbl_loading, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(lbl_loading, UI_SX(290));
-  lv_obj_align(lbl_loading, LV_ALIGN_TOP_MID, 0, UI_SY(92));
+  lv_obj_set_width(lbl_loading, UI_HD(416, UI_SX(290)));
+  lv_obj_align(lbl_loading, LV_ALIGN_TOP_MID, 0, UI_HD(118, UI_SY(92)));
 
   lbl_bytes = lv_label_create(box);
   lv_label_set_text(lbl_bytes, "");
   lv_obj_set_style_text_color(lbl_bytes, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_bytes, UI_FONT_12, 0);
   lv_obj_set_style_text_align(lbl_bytes, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_width(lbl_bytes, UI_SX(290));
-  lv_obj_align(lbl_bytes, LV_ALIGN_TOP_MID, 0, UI_SY(128));
+  lv_obj_set_width(lbl_bytes, UI_HD(416, UI_SX(290)));
+  lv_obj_align(lbl_bytes, LV_ALIGN_TOP_MID, 0, UI_HD(182, UI_SY(128)));
 
   loadingOverlaySetText(text);
 }

@@ -311,11 +311,12 @@ void buildWifiSetupScreen() {
   lv_obj_set_style_text_font(lbl_scan_btn, UI_FONT_18, 0);
   lv_obj_center(lbl_scan_btn);
 
-  // Scrollable network list (y=50 → y=56 due to header). Ends above the row
+  // Scrollable network list (y=50 -> y=56 due to header). Ends above the row
   // with the status and the phone button.
   lv_obj_t *list = lv_obj_create(scr_wifi_setup);
-  lv_obj_set_size(list, UI_SX(460), UI_SY(208));
-  lv_obj_set_pos(list, UI_SX(10), UI_SY(56));
+  lv_obj_set_size(list, UI_HD(DISPLAY_W_PX - 48, UI_SX(460)),
+                  UI_HD(438, UI_SY(208)));
+  lv_obj_set_pos(list, UI_HD(24, UI_SX(10)), UI_HD(76, UI_SY(56)));
   lv_obj_set_style_bg_color(list, lv_color_hex(UI_COL_GROUND), 0);
   lv_obj_set_style_border_width(list, 0, 0);
   lv_obj_set_style_pad_all(list, UI_SS(2), 0);
@@ -333,15 +334,16 @@ void buildWifiSetupScreen() {
                               lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_wifi_setup_status, UI_FONT_14, 0);
   lv_label_set_long_mode(lbl_wifi_setup_status, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_wifi_setup_status, UI_SX(250));
-  lv_obj_align(lbl_wifi_setup_status, LV_ALIGN_BOTTOM_LEFT, UI_SX(16),
-               UI_SY(-18));
+  lv_obj_set_width(lbl_wifi_setup_status, UI_HD(560, UI_SX(250)));
+  lv_obj_align(lbl_wifi_setup_status, LV_ALIGN_BOTTOM_LEFT,
+               UI_HD(28, UI_SX(16)), UI_HD(-24, UI_SY(-18)));
 
   // The other way in: the scale opens a network of its own and the phone does
   // the typing.
   lv_obj_t *btn_portal = lv_btn_create(scr_wifi_setup);
-  lv_obj_set_size(btn_portal, UI_SX(190), UI_SY(40));
-  lv_obj_align(btn_portal, LV_ALIGN_BOTTOM_RIGHT, UI_SX(-10), UI_SY(-8));
+  lv_obj_set_size(btn_portal, UI_HD(300, UI_SX(190)), UI_HD(52, UI_SY(40)));
+  lv_obj_align(btn_portal, LV_ALIGN_BOTTOM_RIGHT, UI_HD(-24, UI_SX(-10)),
+               UI_HD(-14, UI_SY(-8)));
   lv_obj_set_style_bg_color(btn_portal, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_bg_color(btn_portal, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
@@ -559,11 +561,12 @@ static void finishWifiScan(int n) {
 
     // Row button
     lv_obj_t *row = lv_btn_create(lbl_wifi_scan_list);
-    lv_obj_set_size(row, UI_SX(452), UI_SY(46));
+    lv_obj_set_size(row, UI_HD(DISPLAY_W_PX - 64, UI_SX(452)),
+                    UI_HD(60, UI_SY(46)));
     lv_obj_set_style_bg_color(row, lv_color_hex(UI_COL_SURFACE), 0);
     lv_obj_set_style_bg_color(row, lv_color_hex(UI_COL_PRESS_FILL),
                               LV_STATE_PRESSED);
-    lv_obj_set_style_radius(row, UI_SS(6), 0);
+    lv_obj_set_style_radius(row, UI_RADIUS_ROW, 0);
     lv_obj_set_style_shadow_width(row, 0, 0);
     lv_obj_set_style_border_color(row, lv_color_hex(UI_COL_LINE_SOFT), 0);
     lv_obj_set_style_border_width(row, UI_SS(1), 0);
@@ -575,9 +578,9 @@ static void finishWifiScan(int n) {
     lv_label_set_text(lbl_ssid, ssid.c_str());
     lv_obj_set_style_text_color(lbl_ssid, lv_color_hex(UI_COL_INK), 0);
     lv_obj_set_style_text_font(lbl_ssid, UI_FONT_16, 0);
-    lv_obj_align(lbl_ssid, LV_ALIGN_LEFT_MID, UI_SX(12), 0);
+    lv_obj_align(lbl_ssid, LV_ALIGN_LEFT_MID, UI_HD(20, UI_SX(12)), 0);
     lv_label_set_long_mode(lbl_ssid, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(lbl_ssid, UI_SX(300));
+    lv_obj_set_width(lbl_ssid, UI_HD(680, UI_SX(300)));
 
     // RSSI Label
     char rssi_buf[16];
@@ -586,7 +589,7 @@ static void finishWifiScan(int n) {
     lv_label_set_text(lbl_rssi, rssi_buf);
     lv_obj_set_style_text_color(lbl_rssi, lv_color_hex(sig_color), 0);
     lv_obj_set_style_text_font(lbl_rssi, UI_FONT_12, 0);
-    lv_obj_align(lbl_rssi, LV_ALIGN_RIGHT_MID, UI_SX(-8), 0);
+    lv_obj_align(lbl_rssi, LV_ALIGN_RIGHT_MID, UI_HD(-18, UI_SX(-8)), 0);
 
     // Click: store SSID → password screen
     lv_obj_add_event_cb(
@@ -674,33 +677,29 @@ void buildWifiPassScreen() {
   lv_textarea_set_password_mode(ta_wifi_pass, false);
   lv_textarea_set_placeholder_text(ta_wifi_pass, T(STR_WIFI_PASS_PLACEHOLDER));
   lv_textarea_set_max_length(ta_wifi_pass, WIFI_PASS_MAX_LEN);
-  lv_obj_set_size(ta_wifi_pass, UI_SX(380), UI_SY(44));
-  lv_obj_align(ta_wifi_pass, LV_ALIGN_TOP_MID, 0, UI_SY(74));
+  lv_obj_set_size(ta_wifi_pass, UI_HD(680, UI_SX(380)), UI_HD(56, UI_SY(44)));
+  lv_obj_align(ta_wifi_pass, LV_ALIGN_TOP_MID, 0, UI_HD(118, UI_SY(74)));
   lv_obj_set_style_text_font(ta_wifi_pass, UI_FONT_16, 0);
   lv_obj_set_style_text_color(ta_wifi_pass, lv_color_hex(UI_COL_INK_MAX), 0);
   // The only textarea there is. LVGL's default theme greys its placeholder
   // for a dark ground on every palette (theme.cpp), 1.7 to 2.2:1 on this
   // fill; the quiet text colour reads at 3.7 to 5.4:1.
-  lv_obj_set_style_text_color(ta_wifi_pass, lv_color_hex(UI_COL_INK_SOFT),
-                              LV_PART_TEXTAREA_PLACEHOLDER);
+  lv_obj_set_style_text_color(ta_wifi_pass, lv_color_hex(UI_COL_INK_SOFT), LV_PART_TEXTAREA_PLACEHOLDER);
   lv_obj_set_style_bg_color(ta_wifi_pass, lv_color_hex(UI_COL_ROW_PRESSED), 0);
-  lv_obj_set_style_border_color(ta_wifi_pass, lv_color_hex(UI_COL_POPUP_BORDER),
-                                0);
+  lv_obj_set_style_border_color(ta_wifi_pass, lv_color_hex(UI_COL_POPUP_BORDER), 0);
+  lv_obj_set_style_radius(ta_wifi_pass, UI_RADIUS_INPUT, 0);
 
   // Keyboard
   kb_wifi_pass = lv_keyboard_create(scr_wifi_pass);
-  lv_keyboard_set_map(kb_wifi_pass, LV_KEYBOARD_MODE_TEXT_LOWER,
-                      (const char **)wifi_kb_map_lc, wifi_kb_ctrl_text);
-  lv_keyboard_set_map(kb_wifi_pass, LV_KEYBOARD_MODE_TEXT_UPPER,
-                      (const char **)wifi_kb_map_uc, wifi_kb_ctrl_text);
-  lv_keyboard_set_map(kb_wifi_pass, LV_KEYBOARD_MODE_SPECIAL,
-                      (const char **)wifi_kb_map_spec, wifi_kb_ctrl_spec);
+  lv_keyboard_set_map(kb_wifi_pass, LV_KEYBOARD_MODE_TEXT_LOWER, (const char **)wifi_kb_map_lc, wifi_kb_ctrl_text);
+  lv_keyboard_set_map(kb_wifi_pass, LV_KEYBOARD_MODE_TEXT_UPPER, (const char **)wifi_kb_map_uc, wifi_kb_ctrl_text);
+  lv_keyboard_set_map(kb_wifi_pass, LV_KEYBOARD_MODE_SPECIAL, (const char **)wifi_kb_map_spec, wifi_kb_ctrl_spec);
   lv_keyboard_set_textarea(kb_wifi_pass, ta_wifi_pass);
-  lv_obj_set_size(kb_wifi_pass, DISPLAY_W_PX, UI_SY(160));
+  lv_obj_set_size(kb_wifi_pass, DISPLAY_W_PX, UI_HD(310, UI_SY(160)));
   lv_obj_align(kb_wifi_pass, LV_ALIGN_BOTTOM_MID, 0, 0);
   lv_obj_set_style_bg_color(kb_wifi_pass, lv_color_hex(UI_COL_EMPTY), 0);
   lv_obj_set_style_border_width(kb_wifi_pass, 0, 0);
-
+  if (UI_IS_HD) lv_obj_set_style_text_font(kb_wifi_pass, UI_FONT_18, LV_PART_ITEMS);
   // Both confirm keys connect. ✓ reports READY on the keyboard, ↵ only on the
   // textarea, so the handler sits on both.
   lv_obj_add_event_cb(kb_wifi_pass, wifiPassReadyCb, LV_EVENT_READY, NULL);

@@ -1750,15 +1750,15 @@ static void showTagMovePopup() {
 
   // The house measurements of the tag write question, so the two read as
   // the same kind of thing.
-  const int box_w = UI_SX(400), box_h = UI_SY(260), btn_w = UI_SX(170),
-            btn_h = UI_SY(56);
+  const int box_w = UI_POPUP_W, box_h = UI_CARD_H, btn_w = UI_POPUP_BTN_W,
+            btn_h = UI_POPUP_BTN_H;
   lv_obj_t *box = lv_obj_create(scr_tag_move);
   lv_obj_set_size(box, box_w, box_h);
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_POPUP_BORDER), 0);
   lv_obj_set_style_border_width(box, UI_SS(2), 0);
-  lv_obj_set_style_radius(box, UI_SS(12), 0);
+  lv_obj_set_style_radius(box, UI_RADIUS_BOX, 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
 
@@ -1766,7 +1766,7 @@ static void showTagMovePopup() {
   lv_label_set_text(icon, LV_SYMBOL_WARNING);
   lv_obj_set_style_text_color(icon, lv_color_hex(UI_COL_WARN), 0);
   lv_obj_set_style_text_font(icon, UI_FONT_24, 0);
-  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, UI_SY(14));
+  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, UI_CARD_ICON_Y);
 
   lv_obj_t *lbl_q = lv_label_create(box);
   {
@@ -1778,12 +1778,12 @@ static void showTagMovePopup() {
   lv_obj_set_style_text_font(lbl_q, UI_FONT_20, 0);
   lv_obj_set_style_text_align(lbl_q, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(lbl_q, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(lbl_q, box_w - UI_SX(40));
-  lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, UI_SY(52));
+  lv_obj_set_width(lbl_q, box_w - UI_CARD_TEXT_PAD);
+  lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, UI_HD(58, UI_SY(52)));
 
   // The two spools, so the decision is between things the user recognises.
-  moveRow(box, UI_SY(96), STR_TAGMOVE_FROM, s_move_from_sum);
-  moveRow(box, UI_SY(124), STR_TAGMOVE_TO, s_move_to_sum);
+  moveRow(box, UI_HD(132, UI_SY(96)), STR_TAGMOVE_FROM, s_move_from_sum);
+  moveRow(box, UI_HD(172, UI_SY(124)), STR_TAGMOVE_TO, s_move_to_sum);
 
   lv_obj_t *lbl_hint = lv_label_create(box);
   {
@@ -1794,16 +1794,16 @@ static void showTagMovePopup() {
   lv_obj_set_style_text_color(lbl_hint, lv_color_hex(UI_COL_INK_SOFT), 0);
   lv_obj_set_style_text_font(lbl_hint, UI_FONT_14, 0);
   lv_obj_set_style_text_align(lbl_hint, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_width(lbl_hint, box_w - UI_SX(40));
-  lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0, UI_SY(158));
+  lv_obj_set_width(lbl_hint, box_w - UI_CARD_TEXT_PAD);
+  lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0, UI_HD(222, UI_SY(158)));
 
   lv_obj_t *btn_ok = lv_btn_create(box);
   lv_obj_set_size(btn_ok, btn_w, btn_h);
-  lv_obj_set_pos(btn_ok, UI_SX(12), box_h - btn_h - UI_SY(18));
+  lv_obj_set_pos(btn_ok, UI_CARD_ROW_X, UI_CARD_ROW_Y);
   lv_obj_set_style_bg_color(btn_ok, lv_color_hex(UI_COL_OK_BG), 0);
   lv_obj_set_style_bg_color(btn_ok, lv_color_hex(UI_COL_OK_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_ok, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn_ok, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(btn_ok, 0, 0);
   lv_obj_add_event_cb(
       btn_ok,
@@ -1826,7 +1826,7 @@ static void showTagMovePopup() {
 
   lv_obj_t *btn_no = lv_btn_create(box);
   lv_obj_set_size(btn_no, btn_w, btn_h);
-  lv_obj_set_pos(btn_no, box_w - btn_w - UI_SX(12), box_h - btn_h - UI_SY(18));
+  lv_obj_set_pos(btn_no, box_w - btn_w - UI_CARD_ROW_X, UI_CARD_ROW_Y);
   lv_obj_set_style_bg_color(btn_no, lv_color_hex(UI_COL_BAD_BG), 0);
   lv_obj_set_style_bg_color(btn_no, lv_color_hex(UI_COL_BAD_BG_PRESSED),
                             LV_STATE_PRESSED);

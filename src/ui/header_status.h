@@ -15,12 +15,21 @@
 // "https://192.168.4.100:8443" measures 152 px in font 12, plus 4 px of
 // reserve. The status line keeps 245 px, which still holds its longest text,
 // "Keine Verbindung zu BamBuddy" at 235 px in font 14, with a "#999" counter.
+#if UI_IS_HD
+#define HDR_IP_W 220
+#define HDR_IP_W_PORT 260
+#define HDR_IP_W_HTTPS 310
+#define HDR_STATUS_W 620
+#define HDR_STATUS_W_NARROW 580
+#define HDR_STATUS_W_HTTPS 530
+#else
 #define HDR_IP_W UI_SX(94)
 #define HDR_IP_W_PORT UI_SX(124)
 #define HDR_IP_W_HTTPS UI_SX(156)
 #define HDR_STATUS_W UI_SX(292)
 #define HDR_STATUS_W_NARROW UI_SX(262)
 #define HDR_STATUS_W_HTTPS UI_SX(245)
+#endif
 
 void updateHeaderStatus();
 

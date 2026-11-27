@@ -28,6 +28,7 @@
 #include "ui/header_status.h"
 #include "ui/live_zone.h"
 #include "ui/main_screen_helpers.h"
+#include "ui/main_screen_layout.h"
 #include "ui/more_info_screen.h"
 #include "ui/settings_screen.h"
 #include "ui/spool_flow.h"
@@ -153,13 +154,26 @@ void showTagInfoOnDisplay(const TagInfo *ti) {
 //      8 / 218 with the divider at 210. That is the one break in the grid.
 //    - reserved widths never overlap, even where today's text is short
 // ============================================================
+
+static void makeMainCard(int x, int y, int w, int h) {
+  lv_obj_t *c = lv_obj_create(lv_scr_act());
+  lv_obj_set_size(c, w, h);
+  lv_obj_set_pos(c, x, y);
+  lv_obj_set_style_bg_color(c, lv_color_hex(UI_COL_SURFACE), 0);
+  lv_obj_set_style_border_color(c, lv_color_hex(UI_COL_LINE_SOFT), 0);
+  lv_obj_set_style_border_width(c, 1, 0);
+  lv_obj_set_style_radius(c, MS_RAD_CARD, 0);
+  lv_obj_set_style_pad_all(c, 0, 0);
+  lv_obj_clear_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_clear_flag(c, LV_OBJ_FLAG_CLICKABLE);
+}
+
 void buildUI() {
   lv_obj_set_style_bg_color(lv_scr_act(), lv_color_hex(UI_COL_GROUND), 0);
 
-  // ── ZONE 1: Header y=0..25 (26px) ───────────────────────
-  // Name+Version left | WiFi NFC right - scan counter moved to status bar
+  // ── ZONE 1: Header ───────────────────────────────────────
   lv_obj_t *hdr = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(hdr, DISPLAY_W_PX, UI_SY(26));
+  lv_obj_set_size(hdr, DISPLAY_W_PX, MS_HDR_H);
   lv_obj_set_pos(hdr, 0, 0);
   lv_obj_set_style_bg_color(hdr, lv_color_hex(UI_COL_GROUND), 0);
   lv_obj_set_style_border_width(hdr, 0, 0);
@@ -171,7 +185,7 @@ void buildUI() {
   lv_label_set_text(hdr_lbl, "SpoolmanScale " FW_VERSION);
   lv_obj_set_style_text_color(hdr_lbl, lv_color_hex(UI_COL_INK_FAINT), 0);
   lv_obj_set_style_text_font(hdr_lbl, UI_FONT_12, 0);
-  lv_obj_align(hdr_lbl, LV_ALIGN_LEFT_MID, UI_SX(8), 0);
+  lv_obj_align(hdr_lbl, LV_ALIGN_LEFT_MID, MS_PAD_X, 0);
 
   // SD card indicator in header - only visible when sd_available.
   // Positions of this and the five chips right of it come from
@@ -210,9 +224,9 @@ void buildUI() {
   lv_obj_set_style_bg_color(btn_hdr_nfc, lv_color_hex(UI_COL_CHIP), 0);
   lv_obj_set_style_bg_color(btn_hdr_nfc, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(btn_hdr_nfc, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn_hdr_nfc, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn_hdr_nfc, lv_color_hex(UI_COL_RULE), 0);
-  lv_obj_set_style_radius(btn_hdr_nfc, UI_SS(4), 0);
+  lv_obj_set_style_radius(btn_hdr_nfc, MS_RAD_CHIP, 0);
   lv_obj_set_style_shadow_width(btn_hdr_nfc, 0, 0);
   // The AMS chip's touch pad, for the same reason and with the same ceiling.
   lv_obj_set_ext_click_area(btn_hdr_nfc, HDR_AMS_TOUCH_PAD);
@@ -254,9 +268,9 @@ void buildUI() {
   lv_obj_set_style_bg_color(btn_hdr_ams, lv_color_hex(UI_COL_CHIP), 0);
   lv_obj_set_style_bg_color(btn_hdr_ams, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(btn_hdr_ams, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn_hdr_ams, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn_hdr_ams, lv_color_hex(UI_COL_ACCENT), 0);
-  lv_obj_set_style_radius(btn_hdr_ams, UI_SS(4), 0);
+  lv_obj_set_style_radius(btn_hdr_ams, MS_RAD_CHIP, 0);
   lv_obj_set_style_shadow_width(btn_hdr_ams, 0, 0);
   lv_obj_add_flag(btn_hdr_ams, LV_OBJ_FLAG_HIDDEN);
   // A chip cannot reach 44x44 inside a 26 px header, so the touch area is
@@ -282,196 +296,160 @@ void buildUI() {
   lv_obj_set_style_text_color(lbl_hdr_sm, lv_color_hex(UI_COL_HDR_OFF), 0);
   lv_obj_set_style_text_font(lbl_hdr_sm, UI_FONT_12, 0);
 
-  // ── ZONE 2: Status bar y=26..47 (22px) ──────────────────
-  // dot + status text centered | #scan_count right
-  // Fix 9: status bar same color as background - no odd contrast stripe
+  // ── ZONE 2: Status bar ──────────────────────────────────
   lv_obj_t *status_bar = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(status_bar, DISPLAY_W_PX, UI_SY(22));
-  lv_obj_set_pos(status_bar, 0, UI_SY(26));
+  lv_obj_set_size(status_bar, DISPLAY_W_PX, MS_STAT_H);
+  lv_obj_set_pos(status_bar, 0, MS_STAT_Y);
   lv_obj_set_style_bg_color(status_bar, lv_color_hex(UI_COL_GROUND), 0);
   lv_obj_set_style_border_width(status_bar, 0, 0);
   lv_obj_set_style_radius(status_bar, 0, 0);
   lv_obj_set_style_pad_all(status_bar, 0, 0);
   lv_obj_clear_flag(status_bar, LV_OBJ_FLAG_SCROLLABLE);
 
-  // The diagnosis strip lives inside this bar and is built only when there is
-  // something to report. Registering the parent costs nothing and keeps the
-  // strip below every overlay screen for free.
   diagBannerInit(status_bar);
 
   lbl_nfc_dot = lv_label_create(status_bar);
   lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
   lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_WARN), 0);
   lv_obj_set_style_text_font(lbl_nfc_dot, UI_FONT_14, 0);
-  lv_obj_align(lbl_nfc_dot, LV_ALIGN_LEFT_MID, UI_SX(8), 0);
+  lv_obj_align(lbl_nfc_dot, LV_ALIGN_LEFT_MID, MS_PAD_X, 0);
 
   lbl_status = lv_label_create(status_bar);
   lv_label_set_text(lbl_status, T(STR_BOOTING));
   lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_STATUS_BLUE), 0);
   lv_obj_set_style_text_font(lbl_status, UI_FONT_14, 0);
-  lv_obj_align(lbl_status, LV_ALIGN_LEFT_MID, UI_SX(24), 0);
-  // Bounded so a longer translation can never run into the address on the
-  // right. The longest string that lands here is STR_BOOTING at roughly
-  // 245 px, so 292 leaves room without reaching the address slot.
+  lv_obj_align(lbl_status, LV_ALIGN_LEFT_MID, UI_HD(36, UI_SX(24)), 0);
   lv_label_set_long_mode(lbl_status, LV_LABEL_LONG_DOT);
   lv_obj_set_width(lbl_status, HDR_STATUS_W);
   tagSpoolViewAttach(lbl_status);
 
-  // Optional address, left of the scan counter. Filled by updateHeaderStatus()
-  // according to g_ip_bar_mode, hidden while the mode is off.
   lbl_hdr_ip = lv_label_create(status_bar);
   lv_label_set_text(lbl_hdr_ip, "");
   lv_obj_set_style_text_color(lbl_hdr_ip, lv_color_hex(UI_COL_INK_FAINT), 0);
   lv_obj_set_style_text_font(lbl_hdr_ip, UI_FONT_12, 0);
-  // Placed by layoutHeaderChips(), which hangs it off the scan counter so a
-  // growing count can never run into it.
-  // Bounded like lbl_status above it. A device name is user supplied, so
-  // unlike an IP address its width is not something to leave to chance.
   lv_label_set_long_mode(lbl_hdr_ip, LV_LABEL_LONG_DOT);
   lv_obj_set_width(lbl_hdr_ip, HDR_IP_W);
-  // A fixed width makes the label a box, and text sits left in a box. Without
-  // this the address would drift away from the scan counter instead of
-  // staying flush against it, which is where it used to sit when the label
-  // still sized itself to its text.
   lv_obj_set_style_text_align(lbl_hdr_ip, LV_TEXT_ALIGN_RIGHT, 0);
   lv_obj_add_flag(lbl_hdr_ip, LV_OBJ_FLAG_HIDDEN);
 
-  // Scan counter: right side of status bar
   lbl_hdr_scans = lv_label_create(status_bar);
   lv_label_set_text(lbl_hdr_scans, "#0");
   lv_obj_set_style_text_color(lbl_hdr_scans, lv_color_hex(UI_COL_INK_FAINT), 0);
   lv_obj_set_style_text_font(lbl_hdr_scans, UI_FONT_12, 0);
-  lv_obj_align(lbl_hdr_scans, LV_ALIGN_RIGHT_MID, UI_SX(-8), 0);
+  lv_obj_align(lbl_hdr_scans, LV_ALIGN_RIGHT_MID, -MS_PAD_X, 0);
 
   lbl_scan_count = lbl_hdr_scans;
 
   // Thin separator line
   lv_obj_t *sep1 = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(sep1, DISPLAY_W_PX, UI_SY(1));
-  lv_obj_set_pos(sep1, 0, UI_SY(48));
+  lv_obj_set_size(sep1, DISPLAY_W_PX, 1);
+  lv_obj_set_pos(sep1, 0, MS_SEP1_Y);
   lv_obj_set_style_bg_color(sep1, lv_color_hex(UI_COL_LINE), 0);
   lv_obj_set_style_border_width(sep1, 0, 0);
   lv_obj_set_style_radius(sep1, 0, 0);
   lv_obj_set_style_pad_all(sep1, 0, 0);
 
-  // ── ZONE 3: Spool Info y=49..184 (136px) full width ─────
-  // Row A: [swatch] [#ID] [Material] [FilamentName]
-  // Row B: Vendor / Temp + More info btn top-right
-  // separator
-  // Row C: Last used / Last dried
+  // ── ZONE 3: Spool Info ──────────────────────────────────
+#if UI_IS_HD
+  makeMainCard(MS_PAD_X, 80, DISPLAY_W_PX - 2 * MS_PAD_X, 250);
+#endif
 
-  // Swatch (42x42) - centred on the text line beside it, which runs 53..88.
-  // It used to sit at y=54 and hang 10 px below that line, leaving 2 px to
-  // the vendor caption underneath.
   lbl_color_swatch = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(lbl_color_swatch, UI_SS(42), UI_SS(42));
-  lv_obj_set_pos(lbl_color_swatch, UI_SX(8), UI_SY(50));
+  lv_obj_set_size(lbl_color_swatch, MS_SWATCH_SZ, MS_SWATCH_SZ);
+  lv_obj_set_pos(lbl_color_swatch, MS_SWATCH_X, MS_SWATCH_Y);
   lv_obj_set_style_bg_color(lbl_color_swatch, lv_color_hex(UI_COL_SWATCH_NONE),
                             0);
-  lv_obj_set_style_radius(lbl_color_swatch, UI_SS(6), 0);
+  lv_obj_set_style_radius(lbl_color_swatch, UI_HD(10, UI_SS(6)), 0);
   lv_obj_set_style_border_color(lbl_color_swatch, lv_color_hex(UI_COL_RULE), 0);
-  lv_obj_set_style_border_width(lbl_color_swatch, UI_SS(1), 0);
+  lv_obj_set_style_border_width(lbl_color_swatch, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_pad_all(lbl_color_swatch, 0, 0);
   lv_obj_clear_flag(lbl_color_swatch, LV_OBJ_FLAG_SCROLLABLE);
 
-  // Cap: ID (x=58, y=53)
   lv_obj_t *lbl_id_cap = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_id_cap, "ID");
   lv_obj_set_style_text_color(lbl_id_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_id_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_id_cap, UI_SX(58), UI_SY(53));
+  lv_obj_set_pos(lbl_id_cap, MS_ID_X, MS_ROW_A_CAP_Y);
 
-  // SM-ID value (x=58, y=69) - 46 px reserved, which holds five digits.
-  // The old 34 px ran into "Material" at four.
   lbl_spoolman_id = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_spoolman_id, "?");
   lv_obj_set_style_text_color(lbl_spoolman_id, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_spoolman_id, UI_FONT_16, 0);
-  lv_obj_set_pos(lbl_spoolman_id, UI_SX(58), UI_SY(69));
+  lv_obj_set_pos(lbl_spoolman_id, MS_ID_X, MS_ROW_A_VAL_Y);
   lv_label_set_long_mode(lbl_spoolman_id, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_spoolman_id, UI_SX(46));
+  lv_obj_set_width(lbl_spoolman_id, MS_ID_W);
 
-  // Cap: Material (x=112, y=53)
   lv_obj_t *lbl_mat_cap = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_mat_cap, T(STR_LBL_MATERIAL));
   lv_obj_set_style_text_color(lbl_mat_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_mat_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_mat_cap, UI_SX(112), UI_SY(53));
+  lv_obj_set_pos(lbl_mat_cap, MS_MAT_X, MS_ROW_A_CAP_Y);
 
-  // Material value (x=112, y=65) - 124 px, ending at 236 where column A ends.
-  // At width 160 it reached 252 and overlapped the filament column at 232.
   lbl_material = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_material, "-");
   lv_obj_set_style_text_color(lbl_material, lv_color_hex(UI_COL_INK_BRIGHT), 0);
   lv_obj_set_style_text_font(lbl_material, UI_FONT_20, 0);
-  lv_obj_set_pos(lbl_material, UI_SX(112), UI_SY(65));
+  lv_obj_set_pos(lbl_material, MS_MAT_X, MS_ROW_A_MAT_Y);
   lv_label_set_long_mode(lbl_material, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_material, UI_SX(124));
+  lv_obj_set_width(lbl_material, MS_MAT_W);
 
-  // Cap: Filament (x=244, y=53) - column B
   lv_obj_t *lbl_fil_cap = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_fil_cap, "Filament");
   lv_obj_set_style_text_color(lbl_fil_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_fil_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_fil_cap, UI_SX(244), UI_SY(53));
+  lv_obj_set_pos(lbl_fil_cap, MS_FIL_X, MS_ROW_A_CAP_Y);
 
-  // Filament Name value (x=244, y=69) - column B, full width to 472
   lbl_filament_name = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_filament_name, "-");
   lv_obj_set_style_text_color(lbl_filament_name,
-                              lv_color_hex(UI_COL_INK_BRIGHT),
-                              0); // Fix 8: same as material
+                              lv_color_hex(UI_COL_INK_BRIGHT), 0);
   lv_obj_set_style_text_font(lbl_filament_name, UI_FONT_16, 0);
-  lv_obj_set_pos(lbl_filament_name, UI_SX(244), UI_SY(69));
+  lv_obj_set_pos(lbl_filament_name, MS_FIL_X, MS_ROW_A_VAL_Y);
   lv_label_set_long_mode(lbl_filament_name, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_filament_name, UI_SX(228));
+  lv_obj_set_width(lbl_filament_name, MS_FIL_W);
 
-  // Hex color: hidden dummy (only shown in More Info screen)
   lbl_color = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_color, "");
   lv_obj_add_flag(lbl_color, LV_OBJ_FLAG_HIDDEN);
 
-  // Row B: Vendor (x=8, y=100) | Temp (x=244, y=100) | More info btn top right
+  // Row B: Vendor | Temp | More info btn
   lv_obj_t *lbl_vendor_cap = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_vendor_cap, T(STR_LBL_VENDOR));
   lv_obj_set_style_text_color(lbl_vendor_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_vendor_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_vendor_cap, UI_SX(8), UI_SY(100));
+  lv_obj_set_pos(lbl_vendor_cap, MS_SWATCH_X, MS_ROW_B_CAP_Y);
 
   lbl_vendor = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_vendor, "-");
   lv_obj_set_style_text_color(lbl_vendor, lv_color_hex(UI_COL_INK_2), 0);
   lv_obj_set_style_text_font(lbl_vendor, UI_FONT_16, 0);
-  lv_obj_set_pos(lbl_vendor, UI_SX(8), UI_SY(116));
+  lv_obj_set_pos(lbl_vendor, MS_SWATCH_X, MS_ROW_B_VAL_Y);
   lv_label_set_long_mode(lbl_vendor, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_vendor, UI_SX(228));
+  lv_obj_set_width(lbl_vendor, MS_VENDOR_W);
 
   lv_obj_t *lbl_temp_cap = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_temp_cap, T(STR_LBL_TEMP));
   lv_obj_set_style_text_color(lbl_temp_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_temp_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_temp_cap, UI_SX(244), UI_SY(100));
+  lv_obj_set_pos(lbl_temp_cap, MS_FIL_X, MS_ROW_B_CAP_Y);
 
   lbl_temp = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_temp, "-");
   lv_obj_set_style_text_color(lbl_temp, lv_color_hex(UI_COL_INK_2), 0);
   lv_obj_set_style_text_font(lbl_temp, UI_FONT_16, 0);
-  lv_obj_set_pos(lbl_temp, UI_SX(244), UI_SY(116));
-  // Bounded so it stops before the More info button at x=388
+  lv_obj_set_pos(lbl_temp, MS_FIL_X, MS_ROW_B_VAL_Y);
   lv_label_set_long_mode(lbl_temp, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_temp, UI_SX(132));
+  lv_obj_set_width(lbl_temp, MS_TEMP_W);
 
-  // "More info" button - Fix 4: more prominent, teal border
   lv_obj_t *btn_more = lv_btn_create(lv_scr_act());
-  lv_obj_set_size(btn_more, UI_SX(84), UI_SY(34));
-  lv_obj_set_pos(btn_more, UI_SX(388), UI_SY(100));
+  lv_obj_set_size(btn_more, MS_MORE_W, MS_MORE_H);
+  lv_obj_set_pos(btn_more, MS_MORE_X, MS_MORE_Y);
   lv_obj_set_style_bg_color(btn_more, lv_color_hex(UI_COL_EMPTY), 0);
   lv_obj_set_style_bg_color(btn_more, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(btn_more, UI_SS(1), 0);
-  lv_obj_set_style_border_color(btn_more, lv_color_hex(UI_COL_ACCENT),
-                                0); // teal border
-  lv_obj_set_style_radius(btn_more, UI_SS(6), 0);
+  lv_obj_set_style_border_width(btn_more, UI_HD(1, UI_SS(1)), 0);
+  lv_obj_set_style_border_color(btn_more, lv_color_hex(UI_COL_ACCENT), 0);
+  lv_obj_set_style_radius(btn_more, UI_RADIUS_INPUT, 0);
   lv_obj_set_style_shadow_width(btn_more, 0, 0);
   lv_obj_add_event_cb(
       btn_more,
@@ -484,25 +462,22 @@ void buildUI() {
   char more_buf[24];
   copyT(more_buf, sizeof(more_buf), STR_BTN_MORE_INFO);
   lv_label_set_text(lbl_more, more_buf);
-  lv_obj_set_style_text_color(lbl_more, lv_color_hex(UI_COL_ACCENT),
-                              0); // teal text
+  lv_obj_set_style_text_color(lbl_more, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_more, UI_FONT_12, 0);
   lv_obj_center(lbl_more);
 
-  // Inner separator - 6 px below Row B, 6 px above Row C
+  // Inner separator
   lv_obj_t *sep_inner = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(sep_inner, UI_SX(464), UI_SY(1));
-  lv_obj_set_pos(sep_inner, UI_SX(8), UI_SY(140));
+  lv_obj_set_size(sep_inner, MS_SEP_IN_W, 1);
+  lv_obj_set_pos(sep_inner, MS_SEP_IN_X, MS_SEP_IN_Y);
   lv_obj_set_style_bg_color(sep_inner, lv_color_hex(UI_COL_DIVIDER), 0);
   lv_obj_set_style_border_width(sep_inner, 0, 0);
   lv_obj_set_style_radius(sep_inner, 0, 0);
   lv_obj_set_style_pad_all(sep_inner, 0, 0);
 
-  // Row C: Last used / Last dried - caps y=146, values y=162
+  // Row C: Last used / Last dried
   lbl_lu_cap = lv_label_create(lv_scr_act());
-  // Cap text depends on last_used_mode
   char lu_cap_buf[32];
-  // The weighed variant reuses the option label, which carries no colon
   if (last_used_mode == 1)
     copyT(lu_cap_buf, sizeof(lu_cap_buf), STR_LASTUSED_OPT_WEIGHED);
   else
@@ -510,47 +485,40 @@ void buildUI() {
   lv_label_set_text(lbl_lu_cap, lu_cap_buf);
   lv_obj_set_style_text_color(lbl_lu_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_lu_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_lu_cap, UI_SX(8), UI_SY(146));
+  lv_obj_set_pos(lbl_lu_cap, MS_SWATCH_X, MS_ROW_C_CAP_Y);
 
   lbl_last_used = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_last_used, "-");
   lv_obj_set_style_text_color(lbl_last_used, lv_color_hex(UI_COL_VALUE_BLUE),
                               0);
   lv_obj_set_style_text_font(lbl_last_used, UI_FONT_16, 0);
-  lv_obj_set_pos(lbl_last_used, UI_SX(8), UI_SY(162));
+  lv_obj_set_pos(lbl_last_used, MS_SWATCH_X, MS_ROW_C_VAL_Y);
   lv_label_set_long_mode(lbl_last_used, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_last_used, UI_SX(228));
+  lv_obj_set_width(lbl_last_used, MS_VENDOR_W);
 
   lv_obj_t *lbl_ld_cap = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_ld_cap, T(STR_LBL_LAST_DRIED));
   lv_obj_set_style_text_color(lbl_ld_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_ld_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_ld_cap, UI_SX(244), UI_SY(146));
+  lv_obj_set_pos(lbl_ld_cap, MS_FIL_X, MS_ROW_C_CAP_Y);
 
   lbl_spoolman_dried_val = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_spoolman_dried_val, "-");
   lv_obj_set_style_text_color(lbl_spoolman_dried_val,
                               lv_color_hex(UI_COL_STATUS_BLUE), 0);
   lv_obj_set_style_text_font(lbl_spoolman_dried_val, UI_FONT_16, 0);
-  lv_obj_set_pos(lbl_spoolman_dried_val, UI_SX(244), UI_SY(162));
-  // 204 px, so it stops before the warning symbol at x=456
+  lv_obj_set_pos(lbl_spoolman_dried_val, MS_FIL_X, MS_ROW_C_VAL_Y);
   lv_label_set_long_mode(lbl_spoolman_dried_val, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_spoolman_dried_val, UI_SX(204));
-  // lbl_spoolman_dried is NOT aimed here. It belongs to the live total in
-  // zone 4 and was overwritten there a hundred lines further down, so the
-  // assignment that used to stand here never survived anyway. Without a scale
-  // zone 4 is not built, and it would have survived - pointing four callers
-  // that mean "clear the total" at the last-dried value instead.
-  // Ampel-Symbol (WARNING) rechts vom Datum, standardmaessig versteckt
+  lv_obj_set_width(lbl_spoolman_dried_val, MS_DRIED_VAL_W);
+
   lbl_dried_sym = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_dried_sym, LV_SYMBOL_WARNING);
   lv_obj_set_style_text_color(lbl_dried_sym, lv_color_hex(UI_COL_WARN), 0);
   lv_obj_set_style_text_font(lbl_dried_sym, UI_FONT_16, 0);
-  lv_obj_set_pos(lbl_dried_sym, UI_SX(456), UI_SY(162));
+  lv_obj_set_pos(lbl_dried_sym, MS_DRIED_SYM_X, MS_DRIED_SYM_Y);
   lv_obj_add_flag(lbl_dried_sym, LV_OBJ_FLAG_HIDDEN);
 
-  // Unused labels still needed by updateDisplay / querySpoolman
-  // lbl_uid, lbl_tray_uuid, lbl_detail, lbl_date - hidden dummy labels
+  // Unused hidden labels for More Info compatibility
   lbl_uid = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_uid, "");
   lv_obj_add_flag(lbl_uid, LV_OBJ_FLAG_HIDDEN);
@@ -567,6 +535,9 @@ void buildUI() {
   lv_label_set_text(lbl_date, "");
   lv_obj_add_flag(lbl_date, LV_OBJ_FLAG_HIDDEN);
 
+#if UI_IS_HD
+  makeMainCard(MS_PAD_X, 342, DISPLAY_W_PX - 2 * MS_PAD_X, 162);
+#else
   // Separator zone 3/4
   lv_obj_t *sep2 = lv_obj_create(lv_scr_act());
   lv_obj_set_size(sep2, DISPLAY_W_PX, UI_SY(1));
@@ -575,18 +546,9 @@ void buildUI() {
   lv_obj_set_style_border_width(sep2, 0, 0);
   lv_obj_set_style_radius(sep2, 0, 0);
   lv_obj_set_style_pad_all(sep2, 0, 0);
+#endif
 
-  // ── ZONE 4: Weights y=185..263 (79px) ───────────────────
-  // Column 1 (x=8..202):   backend remaining (big) + % + bar
-  // divider x=210
-  // Column 2 (x=218..400): scale netto (big) + diff | total | w/o bag
-  // divider x=408
-  // TARE     (x=416..472), vertically centred in the zone
-  // Caption baseline 202, big-value baseline 220, then 238 and 256.
-
-  // Backend section - caption. Kept in a global so the text can follow a
-  // backend switch without rebuilding the main screen. The product names are
-  // not translated, and STR_LBL_SPOOLMAN is identical in both languages.
+  // ── ZONE 4: Weights ─────────────────────────────────────
   lbl_sm_cap = lv_label_create(lv_scr_act());
   {
     char cap_buf[16];
@@ -595,92 +557,75 @@ void buildUI() {
   }
   lv_obj_set_style_text_color(lbl_sm_cap, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_sm_cap, UI_FONT_12, 0);
-  lv_obj_set_pos(lbl_sm_cap, UI_SX(8), UI_SY(189));
+  lv_obj_set_pos(lbl_sm_cap, MS_BAR_X, MS_Z4_CAP_Y);
 
-  // Spoolman filament remaining - BIG
   lbl_spoolman_weight = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_spoolman_weight, wifi_ok ? "..." : T(STR_NO_WIFI));
   lv_obj_set_style_text_color(lbl_spoolman_weight, lv_color_hex(UI_COL_GOOD),
                               0);
-  lv_obj_set_style_text_font(lbl_spoolman_weight, UI_FONT_20, 0);
-  lv_obj_set_pos(lbl_spoolman_weight, UI_SX(8), UI_SY(201));
+  lv_obj_set_style_text_font(lbl_spoolman_weight,
+                             UI_HD(UI_FONT_24, UI_FONT_20), 0);
+  lv_obj_set_pos(lbl_spoolman_weight, MS_BAR_X, MS_Z4_VAL_Y);
 
-  // Percent - Fix 3: right of weight, same row
   lbl_spoolman_pct = lv_label_create(lv_scr_act());
   lv_label_set_text(lbl_spoolman_pct, "");
   lv_obj_set_style_text_color(lbl_spoolman_pct, lv_color_hex(UI_COL_GOOD), 0);
   lv_obj_set_style_text_font(lbl_spoolman_pct, UI_FONT_14, 0);
-  lv_obj_set_pos(lbl_spoolman_pct, UI_SX(88),
-                 UI_SY(207)); // shares baseline 220 with the weight
+  lv_obj_set_pos(lbl_spoolman_pct, MS_Z4_PCT_X, MS_Z4_PCT_Y);
 
-  // Progress bar - bottom edge on the last baseline of column 2
   lv_obj_t *bar_bg = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(bar_bg, MAIN_BAR_W, UI_SY(8));
-  lv_obj_set_pos(bar_bg, UI_SX(8), UI_SY(248));
-  lv_obj_set_style_bg_color(bar_bg, lv_color_hex(UI_COL_SURFACE), 0);
+  lv_obj_set_size(bar_bg, MAIN_BAR_W, MS_BAR_H);
+  lv_obj_set_pos(bar_bg, MS_BAR_X, MS_BAR_Y);
+  lv_obj_set_style_bg_color(
+      bar_bg, lv_color_hex(UI_HD(UI_COL_EMPTY, UI_COL_SURFACE)), 0);
   lv_obj_set_style_border_width(bar_bg, 0, 0);
-  lv_obj_set_style_radius(bar_bg, UI_SS(4), 0);
+  lv_obj_set_style_radius(bar_bg, MS_BAR_H / 2, 0);
   lv_obj_set_style_pad_all(bar_bg, 0, 0);
   lv_obj_clear_flag(bar_bg, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *bar_fill = lv_obj_create(bar_bg);
-  lv_obj_set_size(bar_fill, 0, UI_SY(8));
+  lv_obj_set_size(bar_fill, 0, MS_BAR_H);
   lv_obj_set_pos(bar_fill, 0, 0);
   lv_obj_set_style_bg_color(bar_fill, lv_color_hex(UI_COL_GOOD), 0);
   lv_obj_set_style_border_width(bar_fill, 0, 0);
-  lv_obj_set_style_radius(bar_fill, UI_SS(4), 0);
+  lv_obj_set_style_radius(bar_fill, MS_BAR_H / 2, 0);
   lv_obj_set_style_pad_all(bar_fill, 0, 0);
   lv_obj_clear_flag(bar_fill, LV_OBJ_FLAG_SCROLLABLE);
   lbl_scale_diff = (lv_obj_t *)bar_fill;
 
-  // Vertical divider, column 1 / column 2
   lv_obj_t *vdiv1 = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(vdiv1, UI_SX(1), UI_SY(70));
-  lv_obj_set_pos(vdiv1, UI_SX(210), UI_SY(189));
+  lv_obj_set_size(vdiv1, 1, MS_VDIV_H);
+  lv_obj_set_pos(vdiv1, MS_VDIV1_X, MS_VDIV_Y);
   lv_obj_set_style_bg_color(vdiv1, lv_color_hex(UI_COL_DIVIDER), 0);
   lv_obj_set_style_border_width(vdiv1, 0, 0);
   lv_obj_set_style_radius(vdiv1, 0, 0);
   lv_obj_set_style_pad_all(vdiv1, 0, 0);
 
-  // Everything from here to the button bar belongs to the load cell: the live
-  // netto, the two diffs, the total, the bag line, the second divider and the
-  // TARE key. Built only when there is a scale to feed them.
-  //
-  // Built, not hidden. buildUI() runs once, so a device with a scale carries
-  // no extra objects for this and a device without one carries a dozen fewer -
-  // which is the whole reason the switch asks for a restart instead of
-  // rearranging this zone while the user is looking at it.
   if (g_scale_fitted) {
     buildLiveZone();
 
-    // Vertical divider, column 2 / TARE. This was a 0 x 0 object for a while,
-    // which drew nothing and left the zone looking open to the right.
     lv_obj_t *vdiv2 = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(vdiv2, UI_SX(1), UI_SY(70));
-    lv_obj_set_pos(vdiv2, UI_SX(408), UI_SY(189));
+    lv_obj_set_size(vdiv2, 1, MS_VDIV_H);
+    lv_obj_set_pos(vdiv2, MS_VDIV2_X, MS_VDIV_Y);
     lv_obj_set_style_bg_color(vdiv2, lv_color_hex(UI_COL_DIVIDER), 0);
     lv_obj_set_style_border_width(vdiv2, 0, 0);
     lv_obj_set_style_radius(vdiv2, 0, 0);
     lv_obj_set_style_pad_all(vdiv2, 0, 0);
 
-    // TARE button - right edge on the 8 px margin, centred in the zone (4 px
-    // above and below). 71 px, because the zone is 79 rows and 79 is odd.
     lv_obj_t *btn_tare = lv_btn_create(lv_scr_act());
-    lv_obj_set_size(btn_tare, UI_SX(56), UI_SY(71));
-    lv_obj_set_pos(btn_tare, UI_SX(416), UI_SY(189));
+    lv_obj_set_size(btn_tare, MS_TARE_W, MS_TARE_H);
+    lv_obj_set_pos(btn_tare, MS_TARE_X, MS_TARE_Y);
     lv_obj_set_style_bg_color(btn_tare, lv_color_hex(UI_COL_AMBER_BG), 0);
     lv_obj_set_style_bg_color(btn_tare, lv_color_hex(UI_COL_AMBER_BG_PRESSED),
                               LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(btn_tare, UI_SS(1), 0);
+    lv_obj_set_style_border_width(btn_tare, UI_HD(1, UI_SS(1)), 0);
     lv_obj_set_style_border_color(btn_tare, lv_color_hex(UI_COL_AMBER_LINE), 0);
-    lv_obj_set_style_radius(btn_tare, UI_SS(8), 0);
+    lv_obj_set_style_radius(btn_tare, MS_RAD_BTN, 0);
     lv_obj_set_style_shadow_width(btn_tare, 0, 0);
     lv_obj_add_event_cb(
         btn_tare,
         [](lv_event_t *e) {
           logSD("UI: Button -> TARE (main)");
-          // Presence as well as scale_ready: an ADC that left the bus reads
-          // back as all ones, and tare would store -1 as the zero point.
           if (scale_ready && scaleHardwarePresent()) {
             int32_t raw = scaleHardwareReadRaw();
             saveTareOffset(raw);
@@ -694,18 +639,17 @@ void buildUI() {
           }
         },
         LV_EVENT_CLICKED, NULL);
-    // Icon top, text bottom - both centered
     lv_obj_t *lbl_tare_icon = lv_label_create(btn_tare);
     lv_label_set_text(lbl_tare_icon, LV_SYMBOL_REFRESH);
     lv_obj_set_style_text_color(lbl_tare_icon, lv_color_hex(UI_COL_WARN), 0);
     lv_obj_set_style_text_font(lbl_tare_icon, UI_FONT_18, 0);
-    lv_obj_align(lbl_tare_icon, LV_ALIGN_CENTER, 0, UI_SY(-10));
+    lv_obj_align(lbl_tare_icon, LV_ALIGN_CENTER, 0, MS_TARE_ICO_DY);
     lv_obj_t *lbl_tare_txt = lv_label_create(btn_tare);
     lv_label_set_text(lbl_tare_txt, "TARE");
     lv_obj_set_style_text_color(lbl_tare_txt, lv_color_hex(UI_COL_WARN), 0);
     lv_obj_set_style_text_font(lbl_tare_txt, UI_FONT_10, 0);
-    lv_obj_align(lbl_tare_txt, LV_ALIGN_CENTER, 0, UI_SY(12));
-    tareMarkCreate(btn_tare); // the "A" while auto-tare is on
+    lv_obj_align(lbl_tare_txt, LV_ALIGN_CENTER, 0, MS_TARE_TXT_DY);
+    tareMarkCreate(btn_tare);
   } else {
     // The right half of the zone. Left half untouched: remaining, percent and
     // the bar come out of the database and are just as true without a load
@@ -797,6 +741,7 @@ void buildUI() {
     updateAmsAffordance();
   }
 
+#if !UI_IS_HD
   // Separator zone 4/5
   lv_obj_t *sep3 = lv_obj_create(lv_scr_act());
   lv_obj_set_size(sep3, DISPLAY_W_PX, UI_SY(1));
@@ -805,37 +750,31 @@ void buildUI() {
   lv_obj_set_style_border_width(sep3, 0, 0);
   lv_obj_set_style_radius(sep3, 0, 0);
   lv_obj_set_style_pad_all(sep3, 0, 0);
+#endif
 
-  // ── ZONE 5: Button bar y=265..319 (55px) ────────────────
-  // 8 | 202 | 8 | 202 | 8 | 44 | 8 across, 8 px above and below the buttons.
-  // The pair keeps equal widths, as the design guide requires.
-  // When no link: Update/Dried are replaced by Link/Copy in the same slots.
+  // ── ZONE 5: Button bar ──────────────────────────────────
   lv_obj_t *btn_bar = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(btn_bar, DISPLAY_W_PX, DISPLAY_H_PX - UI_SY(265));
-  lv_obj_set_pos(btn_bar, 0, UI_SY(265));
+  lv_obj_set_size(btn_bar, DISPLAY_W_PX, DISPLAY_H_PX - MS_BAR_TOP_Y);
+  lv_obj_set_pos(btn_bar, 0, MS_BAR_TOP_Y);
   lv_obj_set_style_bg_color(btn_bar, lv_color_hex(UI_COL_GROUND), 0);
   lv_obj_set_style_border_width(btn_bar, 0, 0);
   lv_obj_set_style_radius(btn_bar, 0, 0);
   lv_obj_set_style_pad_all(btn_bar, 0, 0);
   lv_obj_clear_flag(btn_bar, LV_OBJ_FLAG_SCROLLABLE);
 
-  // Slot 1 of the pair. With a scale it updates the weight; without one there
-  // is no weight to send, and the slot goes to the location instead - which is
-  // what a display-and-reader device is for: see the spool, put it on a shelf.
   if (g_scale_fitted) {
-    // "Update Weight" button (x=6, w=204)
     btn_weight_main = lv_btn_create(btn_bar);
-    lv_obj_set_size(btn_weight_main, UI_SX(202), UI_SY(39));
-    lv_obj_set_pos(btn_weight_main, UI_SX(8), UI_SY(8));
+    lv_obj_set_size(btn_weight_main, MS_BTN_W, MS_BTN_H);
+    lv_obj_set_pos(btn_weight_main, MS_BTN1_X, MS_BTN_Y);
     lv_obj_set_style_bg_color(btn_weight_main, lv_color_hex(UI_COL_WEIGHT_BG),
                               0);
     lv_obj_set_style_bg_color(btn_weight_main,
                               lv_color_hex(UI_COL_WEIGHT_BG_PRESSED),
                               LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(btn_weight_main, UI_SS(1), 0);
+    lv_obj_set_style_border_width(btn_weight_main, UI_HD(1, UI_SS(1)), 0);
     lv_obj_set_style_border_color(btn_weight_main,
                                   lv_color_hex(UI_COL_WEIGHT_BG_PRESSED), 0);
-    lv_obj_set_style_radius(btn_weight_main, UI_SS(8), 0);
+    lv_obj_set_style_radius(btn_weight_main, MS_RAD_BTN, 0);
     lv_obj_set_style_shadow_width(btn_weight_main, 0, 0);
     lv_obj_add_event_cb(
         btn_weight_main,
@@ -868,26 +807,20 @@ void buildUI() {
     lv_obj_set_style_text_align(lbl_wm, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(lbl_wm, LV_ALIGN_CENTER, 0, 0);
   } else {
-    // Same geometry as the button it stands in for. The colours are the ones
-    // the location button in More Info already wears, so the two read as one
-    // function rather than as two things that happen to open the same list.
     btn_location = lv_btn_create(btn_bar);
-    lv_obj_set_size(btn_location, UI_SX(202), UI_SY(39));
-    lv_obj_set_pos(btn_location, UI_SX(8), UI_SY(8));
+    lv_obj_set_size(btn_location, MS_BTN_W, MS_BTN_H);
+    lv_obj_set_pos(btn_location, MS_BTN1_X, MS_BTN_Y);
     lv_obj_set_style_bg_color(btn_location, lv_color_hex(UI_COL_CHIP), 0);
     lv_obj_set_style_bg_color(btn_location, lv_color_hex(UI_COL_PRESS_FILL),
                               LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(btn_location, UI_SS(1), 0);
+    lv_obj_set_style_border_width(btn_location, UI_HD(1, UI_SS(1)), 0);
     lv_obj_set_style_border_color(btn_location, lv_color_hex(UI_COL_LINE), 0);
-    lv_obj_set_style_radius(btn_location, UI_SS(8), 0);
+    lv_obj_set_style_radius(btn_location, MS_RAD_BTN, 0);
     lv_obj_set_style_shadow_width(btn_location, 0, 0);
     lv_obj_add_event_cb(
         btn_location,
         [](lv_event_t *e) {
           logSD("UI: Button -> Location (main)");
-          // The list is fetched over HTTP, so this only ever asks. true says
-          // the picker was opened from here, which is what sends its exits back
-          // to the main screen instead of to More Info.
           if (!wifiManagerIsConnected())
             return;
           tapLocationButton(true);
@@ -903,17 +836,17 @@ void buildUI() {
     lv_obj_align(lbl_loc, LV_ALIGN_CENTER, 0, 0);
   }
 
-  // "Dried today" button (x=216, w=204)
+  // "Dried today" button
   btn_dried = lv_btn_create(btn_bar);
-  lv_obj_set_size(btn_dried, UI_SX(202), UI_SY(39));
-  lv_obj_set_pos(btn_dried, UI_SX(218), UI_SY(8));
+  lv_obj_set_size(btn_dried, MS_BTN_W, MS_BTN_H);
+  lv_obj_set_pos(btn_dried, MS_BTN2_X, MS_BTN_Y);
   lv_obj_set_style_bg_color(btn_dried, lv_color_hex(UI_COL_CHIP), 0);
   lv_obj_set_style_bg_color(btn_dried, lv_color_hex(UI_COL_POPUP_BORDER),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(btn_dried, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn_dried, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn_dried, lv_color_hex(UI_COL_POPUP_BORDER),
                                 0);
-  lv_obj_set_style_radius(btn_dried, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn_dried, MS_RAD_BTN, 0);
   lv_obj_set_style_shadow_width(btn_dried, 0, 0);
   lv_obj_add_event_cb(
       btn_dried,
@@ -933,18 +866,16 @@ void buildUI() {
   lv_obj_set_style_text_align(lbl_dr, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(lbl_dr, LV_ALIGN_CENTER, 0, 0);
 
-  // "Link spool" button - same slot, initially hidden
-  // Link button - 204px, olive-green, matches Update Weight style
-  // ID= >100 spools recommended | List= <100 spools recommended
+  // "Link spool" button
   btn_link = lv_btn_create(btn_bar);
-  lv_obj_set_size(btn_link, UI_SX(202), UI_SY(39));
-  lv_obj_set_pos(btn_link, UI_SX(8), UI_SY(8));
+  lv_obj_set_size(btn_link, MS_BTN_W, MS_BTN_H);
+  lv_obj_set_pos(btn_link, MS_BTN1_X, MS_BTN_Y);
   lv_obj_set_style_bg_color(btn_link, lv_color_hex(UI_COL_LINK_BG), 0);
   lv_obj_set_style_bg_color(btn_link, lv_color_hex(UI_COL_LINK_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(btn_link, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn_link, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn_link, lv_color_hex(UI_COL_LINK_LINE), 0);
-  lv_obj_set_style_radius(btn_link, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn_link, MS_RAD_BTN, 0);
   lv_obj_set_style_shadow_width(btn_link, 0, 0);
   lv_obj_add_flag(btn_link, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_event_cb(
@@ -964,17 +895,16 @@ void buildUI() {
   lv_obj_set_style_text_align(lbl_lk, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(lbl_lk, LV_ALIGN_CENTER, 0, 0);
 
-  // Copy spool button - 204px, teal, matches Dried Today style
-  // ID= >100 spools recommended | List= <100 spools recommended
+  // Copy spool button
   btn_copy = lv_btn_create(btn_bar);
-  lv_obj_set_size(btn_copy, UI_SX(202), UI_SY(39));
-  lv_obj_set_pos(btn_copy, UI_SX(218), UI_SY(8));
+  lv_obj_set_size(btn_copy, MS_BTN_W, MS_BTN_H);
+  lv_obj_set_pos(btn_copy, MS_BTN2_X, MS_BTN_Y);
   lv_obj_set_style_bg_color(btn_copy, lv_color_hex(UI_COL_COPY_BG), 0);
   lv_obj_set_style_bg_color(btn_copy, lv_color_hex(UI_COL_COPY_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(btn_copy, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn_copy, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn_copy, lv_color_hex(UI_COL_COPY_LINE), 0);
-  lv_obj_set_style_radius(btn_copy, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn_copy, MS_RAD_BTN, 0);
   lv_obj_set_style_shadow_width(btn_copy, 0, 0);
   lv_obj_add_flag(btn_copy, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_event_cb(
@@ -995,16 +925,16 @@ void buildUI() {
 
   btn_by_id = buildSpoolByIdButton(btn_bar);
 
-  // Settings/Burger button (x=428, w=44)
+  // Settings/Burger button
   lv_obj_t *btn_menu = lv_btn_create(btn_bar);
-  lv_obj_set_size(btn_menu, UI_SX(44), UI_SY(39));
-  lv_obj_set_pos(btn_menu, UI_SX(428), UI_SY(8));
+  lv_obj_set_size(btn_menu, MS_MENU_W, MS_BTN_H);
+  lv_obj_set_pos(btn_menu, MS_MENU_X, MS_BTN_Y);
   lv_obj_set_style_bg_color(btn_menu, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_bg_color(btn_menu, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(btn_menu, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn_menu, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn_menu, lv_color_hex(UI_COL_LINE_SOFT), 0);
-  lv_obj_set_style_radius(btn_menu, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn_menu, MS_RAD_BTN, 0);
   lv_obj_set_style_shadow_width(btn_menu, 0, 0);
   lv_obj_add_event_cb(
       btn_menu,

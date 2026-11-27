@@ -33,7 +33,7 @@ void showRebootPopup(RebootCommitFn commit) {
   lv_obj_clear_flag(pop, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *box = lv_obj_create(pop);
-  lv_obj_set_size(box, UI_POPUP_W, UI_SY(220));
+  lv_obj_set_size(box, UI_POPUP_W, UI_HD(290, UI_SY(220)));
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_ACCENT), 0);
@@ -46,18 +46,19 @@ void showRebootPopup(RebootCommitFn commit) {
   lv_label_set_text(t, T(STR_REBOOT_TITLE));
   lv_obj_set_style_text_color(t, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(t, UI_FONT_18, 0);
-  lv_obj_align(t, LV_ALIGN_TOP_MID, 0, UI_SY(16));
+  lv_obj_align(t, LV_ALIGN_TOP_MID, 0, UI_HD(24, UI_SY(16)));
 
   lv_obj_t *m = lv_label_create(box);
   lv_label_set_text(m, T(STR_REBOOT_MSG));
   lv_obj_set_style_text_color(m, lv_color_hex(UI_COL_INK_2), 0);
   lv_obj_set_style_text_font(m, UI_FONT_14, 0);
   lv_obj_set_style_text_align(m, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(m, LV_ALIGN_CENTER, 0, UI_SY(-18));
+  lv_obj_align(m, LV_ALIGN_CENTER, 0, UI_HD(-22, UI_SY(-18)));
 
   lv_obj_t *btn_rb = lv_btn_create(box);
-  lv_obj_set_size(btn_rb, UI_SX(180), UI_SY(48));
-  lv_obj_align(btn_rb, LV_ALIGN_BOTTOM_LEFT, UI_SX(10), UI_SY(-12));
+  lv_obj_set_size(btn_rb, UI_POPUP_BTN_W, UI_POPUP_BTN_H);
+  lv_obj_align(btn_rb, LV_ALIGN_BOTTOM_LEFT, UI_CARD_ROW_X,
+               UI_HD(-22, UI_SY(-12)));
   lv_obj_set_style_bg_color(btn_rb, lv_color_hex(UI_COL_GO_BG), 0);
   lv_obj_set_style_bg_color(btn_rb, lv_color_hex(UI_COL_GO_BG_PRESSED),
                             LV_STATE_PRESSED);
@@ -81,8 +82,9 @@ void showRebootPopup(RebootCommitFn commit) {
   lv_obj_center(rb_lbl);
 
   lv_obj_t *btn_cancel = lv_btn_create(box);
-  lv_obj_set_size(btn_cancel, UI_SX(180), UI_SY(48));
-  lv_obj_align(btn_cancel, LV_ALIGN_BOTTOM_RIGHT, UI_SX(-10), UI_SY(-12));
+  lv_obj_set_size(btn_cancel, UI_POPUP_BTN_W, UI_POPUP_BTN_H);
+  lv_obj_align(btn_cancel, LV_ALIGN_BOTTOM_RIGHT, -UI_CARD_ROW_X,
+               UI_HD(-22, UI_SY(-12)));
   lv_obj_set_style_bg_color(btn_cancel, lv_color_hex(UI_COL_BAD_BG), 0);
   lv_obj_set_style_bg_color(btn_cancel, lv_color_hex(UI_COL_BAD_BG_PRESSED),
                             LV_STATE_PRESSED);

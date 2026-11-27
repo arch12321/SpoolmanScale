@@ -303,18 +303,22 @@ static void showSpoolWeightPopup(float grams, bool then_new_spool,
   lv_obj_align(title, LV_ALIGN_TOP_MID, 0, UI_SY(10));
 
   // Rows are placed one after another so a missing scope leaves no hole.
-  int row_y = UI_SY(36);
+  const int SCOPE_W = UI_HD(620, UI_SX(460));
+  const int SCOPE_X = (DISPLAY_W_PX - SCOPE_W) / 2;
+  const int SCOPE_H = UI_HD(84, UI_SY(60));
+  const int SCOPE_STEP = UI_HD(98, UI_SY(70));
+  int row_y = UI_HD(64, UI_SY(36));
 
   // Button 1: this spool
   lv_obj_t *b1 = lv_btn_create(popup);
-  lv_obj_set_size(b1, UI_SX(460), UI_SY(60));
-  lv_obj_set_pos(b1, UI_SX(10), row_y);
+  lv_obj_set_size(b1, SCOPE_W, SCOPE_H);
+  lv_obj_set_pos(b1, SCOPE_X, row_y);
   if (!scope_spool)
     lv_obj_add_flag(b1, LV_OBJ_FLAG_HIDDEN);
   else
-    row_y += UI_SY(70);
+    row_y += SCOPE_STEP;
   lv_obj_set_style_bg_color(b1, lv_color_hex(UI_COL_CHIP), 0);
-  lv_obj_set_style_radius(b1, UI_SS(8), 0);
+  lv_obj_set_style_radius(b1, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(b1, 0, 0);
   {
     lv_obj_t *l = lv_label_create(b1);
@@ -337,14 +341,14 @@ static void showSpoolWeightPopup(float grams, bool then_new_spool,
 
   // Button 2: this filament
   lv_obj_t *b2 = lv_btn_create(popup);
-  lv_obj_set_size(b2, UI_SX(460), UI_SY(60));
-  lv_obj_set_pos(b2, UI_SX(10), row_y);
+  lv_obj_set_size(b2, SCOPE_W, SCOPE_H);
+  lv_obj_set_pos(b2, SCOPE_X, row_y);
   if (!scope_shared)
     lv_obj_add_flag(b2, LV_OBJ_FLAG_HIDDEN);
   else
-    row_y += UI_SY(70);
+    row_y += SCOPE_STEP;
   lv_obj_set_style_bg_color(b2, lv_color_hex(UI_COL_FILAMENT_BG), 0);
-  lv_obj_set_style_radius(b2, UI_SS(8), 0);
+  lv_obj_set_style_radius(b2, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(b2, 0, 0);
   {
     lv_obj_t *l = lv_label_create(b2);
@@ -367,14 +371,14 @@ static void showSpoolWeightPopup(float grams, bool then_new_spool,
 
   // Button 3: vendor
   lv_obj_t *b3 = lv_btn_create(popup);
-  lv_obj_set_size(b3, UI_SX(460), UI_SY(60));
-  lv_obj_set_pos(b3, UI_SX(10), row_y);
+  lv_obj_set_size(b3, SCOPE_W, SCOPE_H);
+  lv_obj_set_pos(b3, SCOPE_X, row_y);
   if (!scope_shared)
     lv_obj_add_flag(b3, LV_OBJ_FLAG_HIDDEN);
   else
-    row_y += UI_SY(70);
+    row_y += SCOPE_STEP;
   lv_obj_set_style_bg_color(b3, lv_color_hex(UI_COL_AMBER_BG), 0);
-  lv_obj_set_style_radius(b3, UI_SS(8), 0);
+  lv_obj_set_style_radius(b3, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(b3, 0, 0);
   {
     lv_obj_t *l = lv_label_create(b3);
@@ -399,10 +403,10 @@ static void showSpoolWeightPopup(float grams, bool then_new_spool,
 
   // Button 4: cancel, right under whatever was built above
   lv_obj_t *b4 = lv_btn_create(popup);
-  lv_obj_set_size(b4, UI_SX(460), UI_SY(40));
-  lv_obj_set_pos(b4, UI_SX(10), row_y + UI_SY(10));
+  lv_obj_set_size(b4, SCOPE_W, UI_HD(62, UI_SY(40)));
+  lv_obj_set_pos(b4, SCOPE_X, row_y + UI_HD(16, UI_SY(10)));
   lv_obj_set_style_bg_color(b4, lv_color_hex(UI_COL_BAD_BG), 0);
-  lv_obj_set_style_radius(b4, UI_SS(8), 0);
+  lv_obj_set_style_radius(b4, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(b4, 0, 0);
   {
     lv_obj_t *l = lv_label_create(b4);
@@ -431,7 +435,7 @@ static void showSpoolWeightPopup(float grams, bool then_new_spool,
     lv_label_set_text(bag_hint, bag_buf);
     lv_obj_set_style_text_color(bag_hint, lv_color_hex(UI_COL_WARN), 0);
     lv_obj_set_style_text_font(bag_hint, UI_FONT_12, 0);
-    lv_obj_align(bag_hint, LV_ALIGN_TOP_MID, 0, UI_SY(300));
+    lv_obj_align(bag_hint, LV_ALIGN_TOP_MID, 0, UI_HD(468, UI_SY(300)));
   }
 }
 
@@ -471,14 +475,14 @@ void showConfirmPopup(const char *msg, int action) {
   if (action == 2) {
     // Layout: 4 Zeilen - Row1=66, Row2=52, Row3=52, Row4=42
     // BOX_H = 8+28+6+66+6+52+6+52+6+42+8 = 280px (original)
-    const int BOX_W = UI_SX(460);
-    const int H_ROW1 = UI_SY(66);
-    const int H_ROW2 = UI_SY(52);
-    const int H_ROW3 = UI_SY(52);
-    const int H_ROW4 = UI_SY(42);
-    const int PAD = UI_SS(6);
-    const int EDGE = UI_SS(8);
-    const int HDR_H = UI_SY(28);
+    const int BOX_W = UI_HD(680, UI_SX(460));
+    const int H_ROW1 = UI_HD(76, UI_SY(66));
+    const int H_ROW2 = UI_HD(62, UI_SY(52));
+    const int H_ROW3 = UI_HD(62, UI_SY(52));
+    const int H_ROW4 = UI_HD(50, UI_SY(42));
+    const int PAD = UI_HD(12, UI_SS(6));
+    const int EDGE = UI_HD(18, UI_SS(8));
+    const int HDR_H = UI_HD(44, UI_SY(28));
     const int BOX_H = EDGE + HDR_H + PAD + H_ROW1 + PAD + H_ROW2 + PAD +
                       H_ROW3 + PAD + H_ROW4 + EDGE;
 
@@ -726,7 +730,8 @@ void showConfirmPopup(const char *msg, int action) {
             lv_obj_clear_flag(apop, LV_OBJ_FLAG_SCROLLABLE);
 
             lv_obj_t *abox = lv_obj_create(apop);
-            lv_obj_set_size(abox, UI_SX(460), UI_SY(220));
+            lv_obj_set_size(abox, UI_HD(620, UI_SX(460)),
+                            UI_HD(310, UI_SY(220)));
             lv_obj_align(abox, LV_ALIGN_CENTER, 0, 0);
             lv_obj_set_style_bg_color(abox, lv_color_hex(UI_COL_SURFACE), 0);
             lv_obj_set_style_border_color(abox,
@@ -754,12 +759,9 @@ void showConfirmPopup(const char *msg, int action) {
             lv_obj_set_style_text_color(atitle, lv_color_hex(UI_COL_ACCENT), 0);
             lv_obj_set_style_text_font(atitle, UI_FONT_20, 0);
             lv_obj_set_style_text_align(atitle, LV_TEXT_ALIGN_CENTER, 0);
-            lv_obj_set_width(atitle, UI_SX(444));
-            lv_obj_set_pos(atitle, UI_SX(8), UI_SY(44));
+            lv_obj_set_width(atitle, UI_HD(580, UI_SX(444)));
+            lv_obj_set_pos(atitle, UI_HD(20, UI_SX(8)), UI_HD(62, UI_SY(44)));
 
-            // Info-Text. Both languages carry three hard line breaks, so the
-            // block below is 3 lines at 14 px and ends well clear of the
-            // buttons at 156.
             lv_obj_t *ainfo = lv_label_create(abox);
             char aibuf[160];
             copyT(aibuf, sizeof(aibuf), STR_AUTO_WEIGHT_INFO);
@@ -768,17 +770,20 @@ void showConfirmPopup(const char *msg, int action) {
             lv_obj_set_style_text_font(ainfo, UI_FONT_14, 0);
             lv_obj_set_style_text_align(ainfo, LV_TEXT_ALIGN_CENTER, 0);
             lv_label_set_long_mode(ainfo, LV_LABEL_LONG_WRAP);
-            lv_obj_set_width(ainfo, UI_SX(444));
-            lv_obj_set_pos(ainfo, UI_SX(8), UI_SY(78));
+            lv_obj_set_width(ainfo, UI_HD(580, UI_SX(444)));
+            lv_obj_set_pos(ainfo, UI_HD(20, UI_SX(8)),
+                           UI_HD(112, UI_SY(78)));
 
             // Bestaetigen-Button
             lv_obj_t *abtn_ok = lv_btn_create(abox);
-            lv_obj_set_size(abtn_ok, UI_SX(222), UI_SY(52));
-            lv_obj_set_pos(abtn_ok, UI_SX(8), UI_SY(156));
+            lv_obj_set_size(abtn_ok, UI_HD(UI_POPUP_BTN_W, UI_SX(222)),
+                            UI_HD(UI_POPUP_BTN_H, UI_SY(52)));
+            lv_obj_set_pos(abtn_ok, UI_HD(UI_CARD_ROW_X, UI_SX(8)),
+                           UI_HD(234, UI_SY(156)));
             lv_obj_set_style_bg_color(abtn_ok, lv_color_hex(UI_COL_GO_BG), 0);
             lv_obj_set_style_bg_color(
                 abtn_ok, lv_color_hex(UI_COL_GO_BG_PRESSED), LV_STATE_PRESSED);
-            lv_obj_set_style_radius(abtn_ok, UI_SS(8), 0);
+            lv_obj_set_style_radius(abtn_ok, UI_RADIUS_BTN, 0);
             lv_obj_set_style_shadow_width(abtn_ok, 0, 0);
             lv_obj_add_event_cb(
                 abtn_ok,
@@ -812,14 +817,17 @@ void showConfirmPopup(const char *msg, int action) {
 
             // Abbrechen-Button
             lv_obj_t *abtn_cancel = lv_btn_create(abox);
-            lv_obj_set_size(abtn_cancel, UI_SX(222), UI_SY(52));
-            lv_obj_set_pos(abtn_cancel, UI_SX(238), UI_SY(156));
+            lv_obj_set_size(abtn_cancel, UI_HD(UI_POPUP_BTN_W, UI_SX(222)),
+                            UI_HD(UI_POPUP_BTN_H, UI_SY(52)));
+            lv_obj_set_pos(abtn_cancel,
+                           UI_HD(620 - UI_CARD_ROW_X - UI_POPUP_BTN_W, UI_SX(238)),
+                           UI_HD(234, UI_SY(156)));
             lv_obj_set_style_bg_color(abtn_cancel, lv_color_hex(UI_COL_BAD_BG),
                                       0);
             lv_obj_set_style_bg_color(abtn_cancel,
                                       lv_color_hex(UI_COL_BAD_BG_PRESSED),
                                       LV_STATE_PRESSED);
-            lv_obj_set_style_radius(abtn_cancel, UI_SS(8), 0);
+            lv_obj_set_style_radius(abtn_cancel, UI_RADIUS_BTN, 0);
             lv_obj_set_style_shadow_width(abtn_cancel, 0, 0);
             lv_obj_add_event_cb(
                 abtn_cancel,
@@ -965,7 +973,7 @@ void showConfirmPopup(const char *msg, int action) {
     const char *icon = LV_SYMBOL_WARNING;
     uint32_t icon_col = UI_COL_WARN;
     const lv_font_t *q_font = UI_FONT_20;
-    int box_h = UI_SY(210);
+    int box_h = UI_HD(290, UI_SY(210));
     if (action == 1) { // dried today
       icon = LV_SYMBOL_TINT;
       icon_col = UI_COL_DRY;
@@ -974,11 +982,12 @@ void showConfirmPopup(const char *msg, int action) {
       icon_col = UI_COL_ARCHIVE_TEXT;
     } else { // long text, e.g. discard address
       q_font = UI_FONT_16;
-      box_h = UI_SY(250);
+      box_h = UI_HD(340, UI_SY(250));
     }
-    const int BOX_W = UI_SX(400);
-    const int BTN_H = UI_SY(56);
-    const int BTN_Y = box_h - BTN_H - UI_SY(18);
+    const int BOX_W = UI_POPUP_W;
+    const int BTN_W = UI_POPUP_BTN_W;
+    const int BTN_H = UI_POPUP_BTN_H;
+    const int BTN_Y = box_h - BTN_H - UI_HD(22, UI_SY(18));
 
     lv_obj_set_size(box, BOX_W, box_h);
     lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
@@ -991,19 +1000,19 @@ void showConfirmPopup(const char *msg, int action) {
     // firmware already links. Pulling in a font for one glyph cost 74 kB of
     // flash when this was first written at 32.
     lv_obj_set_style_text_font(lbl_icon, UI_FONT_24, 0);
-    lv_obj_align(lbl_icon, LV_ALIGN_TOP_MID, 0, UI_SY(14));
+    lv_obj_align(lbl_icon, LV_ALIGN_TOP_MID, 0, UI_CARD_ICON_Y);
 
     lv_obj_set_style_text_font(lbl_q, q_font, 0);
-    lv_obj_set_width(lbl_q, BOX_W - UI_SX(40));
-    lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, UI_SY(62));
+    lv_obj_set_width(lbl_q, BOX_W - UI_CARD_TEXT_PAD);
+    lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, UI_HD(76, UI_SY(62)));
 
     lv_obj_t *btn_ja = lv_btn_create(box);
-    lv_obj_set_size(btn_ja, UI_SX(170), BTN_H);
-    lv_obj_set_pos(btn_ja, UI_SX(12), BTN_Y);
+    lv_obj_set_size(btn_ja, BTN_W, BTN_H);
+    lv_obj_set_pos(btn_ja, UI_CARD_ROW_X, BTN_Y);
     lv_obj_set_style_bg_color(btn_ja, lv_color_hex(UI_COL_OK_BG), 0);
     lv_obj_set_style_bg_color(btn_ja, lv_color_hex(UI_COL_OK_BG_PRESSED),
                               LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn_ja, UI_SS(8), 0);
+    lv_obj_set_style_radius(btn_ja, UI_RADIUS_BTN, 0);
     lv_obj_set_style_shadow_width(btn_ja, 0, 0);
     lv_obj_add_event_cb(
         btn_ja,
@@ -1037,12 +1046,12 @@ void showConfirmPopup(const char *msg, int action) {
     lv_obj_center(lbl_ja);
 
     lv_obj_t *btn_nein = lv_btn_create(box);
-    lv_obj_set_size(btn_nein, UI_SX(170), BTN_H);
-    lv_obj_set_pos(btn_nein, UI_SX(218), BTN_Y);
+    lv_obj_set_size(btn_nein, BTN_W, BTN_H);
+    lv_obj_set_pos(btn_nein, BOX_W - UI_CARD_ROW_X - BTN_W, BTN_Y);
     lv_obj_set_style_bg_color(btn_nein, lv_color_hex(UI_COL_BAD_BG), 0);
     lv_obj_set_style_bg_color(btn_nein, lv_color_hex(UI_COL_BAD_BG_PRESSED),
                               LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn_nein, UI_SS(8), 0);
+    lv_obj_set_style_radius(btn_nein, UI_RADIUS_BTN, 0);
     lv_obj_set_style_shadow_width(btn_nein, 0, 0);
     lv_obj_add_event_cb(
         btn_nein, [](lv_event_t *e) { closeConfirmPopup(); }, LV_EVENT_CLICKED,
@@ -1092,17 +1101,20 @@ void showBamBuddyCapPopup(float measured_g, float label_g) {
   lv_obj_set_style_text_font(body, UI_FONT_14, 0);
   lv_obj_set_style_text_align(body, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(body, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(body, UI_SX(440));
-  lv_obj_align(body, LV_ALIGN_TOP_MID, 0, UI_SY(52));
+  lv_obj_set_width(body, UI_HD(680, UI_SX(440)));
+  lv_obj_align(body, LV_ALIGN_TOP_MID, 0, UI_HD(96, UI_SY(52)));
 
   // Remembered for the two handlers, which cannot capture anything.
   s_cap_measured = measured_g;
 
+  const int bw = UI_HD(560, UI_SX(440));
+  const int bx = (DISPLAY_W_PX - bw) / 2;
+
   lv_obj_t *b_raise = lv_btn_create(popup);
-  lv_obj_set_size(b_raise, UI_SX(440), UI_SY(56));
-  lv_obj_set_pos(b_raise, UI_SX(20), UI_SY(150));
+  lv_obj_set_size(b_raise, bw, UI_HD(74, UI_SY(56)));
+  lv_obj_set_pos(b_raise, bx, UI_HD(270, UI_SY(150)));
   lv_obj_set_style_bg_color(b_raise, lv_color_hex(UI_COL_PICKED_BG), 0);
-  lv_obj_set_style_radius(b_raise, UI_SS(8), 0);
+  lv_obj_set_style_radius(b_raise, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(b_raise, 0, 0);
   {
     lv_obj_t *l = lv_label_create(b_raise);
@@ -1123,10 +1135,10 @@ void showBamBuddyCapPopup(float measured_g, float label_g) {
       LV_EVENT_CLICKED, NULL);
 
   lv_obj_t *b_keep = lv_btn_create(popup);
-  lv_obj_set_size(b_keep, UI_SX(440), UI_SY(48));
-  lv_obj_set_pos(b_keep, UI_SX(20), UI_SY(216));
+  lv_obj_set_size(b_keep, bw, UI_HD(68, UI_SY(48)));
+  lv_obj_set_pos(b_keep, bx, UI_HD(364, UI_SY(216)));
   lv_obj_set_style_bg_color(b_keep, lv_color_hex(UI_COL_LINE_SOFT), 0);
-  lv_obj_set_style_radius(b_keep, UI_SS(8), 0);
+  lv_obj_set_style_radius(b_keep, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(b_keep, 0, 0);
   {
     lv_obj_t *l = lv_label_create(b_keep);

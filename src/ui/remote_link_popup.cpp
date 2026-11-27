@@ -229,14 +229,15 @@ void showRemoteLinkPopup(int spool_id) {
   // The comparison block adds two rows plus a header, so the box grows for it
   // rather than pushing the cancel button out through the bottom edge.
   lv_obj_t *box = lv_obj_create(scr_remote_link);
-  lv_obj_set_size(box, UI_SX(440), mismatch ? UI_SY(300) : UI_SY(260));
+  lv_obj_set_size(box, UI_HD(660, UI_SX(440)),
+                  mismatch ? UI_HD(440, UI_SY(300)) : UI_HD(380, UI_SY(260)));
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(
       box, mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD),
       0);
   lv_obj_set_style_border_width(box, UI_SS(2), 0);
-  lv_obj_set_style_radius(box, UI_SS(12), 0);
+  lv_obj_set_style_radius(box, UI_RADIUS_BOX, 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
 
@@ -250,11 +251,11 @@ void showRemoteLinkPopup(int spool_id) {
       lbl_title,
       mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD), 0);
   lv_obj_set_style_text_font(lbl_title, UI_FONT_18, 0);
-  lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, UI_SY(14));
+  lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, UI_HD(18, UI_SY(14)));
 
   lv_obj_t *line = lv_obj_create(box);
-  lv_obj_set_size(line, UI_SX(420), UI_SS(1));
-  lv_obj_set_pos(line, UI_SX(10), UI_SY(44));
+  lv_obj_set_size(line, UI_HD(620, UI_SX(420)), UI_SS(1));
+  lv_obj_set_pos(line, UI_HD(20, UI_SX(10)), UI_HD(58, UI_SY(44)));
   lv_obj_set_style_bg_color(line, lv_color_hex(UI_COL_LINE), 0);
   lv_obj_set_style_border_width(line, 0, 0);
   lv_obj_set_style_radius(line, 0, 0);
@@ -262,8 +263,8 @@ void showRemoteLinkPopup(int spool_id) {
 
   // Colour swatch, left of the spool description.
   lv_obj_t *swatch = lv_obj_create(box);
-  lv_obj_set_size(swatch, UI_SS(42), UI_SS(42));
-  lv_obj_set_pos(swatch, UI_SX(16), UI_SY(56));
+  lv_obj_set_size(swatch, UI_HD(50, UI_SS(42)), UI_HD(50, UI_SS(42)));
+  lv_obj_set_pos(swatch, UI_HD(22, UI_SX(16)), UI_HD(76, UI_SY(56)));
   lv_obj_set_style_radius(swatch, UI_SS(6), 0);
   lv_obj_set_style_border_color(swatch, lv_color_hex(UI_COL_LINE), 0);
   lv_obj_set_style_border_width(swatch, UI_SS(1), 0);
@@ -446,12 +447,13 @@ void showRemoteLinkPopup(int spool_id) {
   lv_obj_center(lbl_ok);
 
   lv_obj_t *btn_cancel = lv_btn_create(box);
-  lv_obj_set_size(btn_cancel, UI_SX(420), UI_SY(44));
-  lv_obj_align(btn_cancel, LV_ALIGN_TOP_MID, 0, y_after_head + UI_SY(56));
+  lv_obj_set_size(btn_cancel, UI_HD(616, UI_SX(420)), UI_HD(52, UI_SY(44)));
+  lv_obj_align(btn_cancel, LV_ALIGN_TOP_MID, 0,
+               y_after_head + UI_HD(68, UI_SY(56)));
   lv_obj_set_style_bg_color(btn_cancel, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_bg_color(btn_cancel, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_cancel, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn_cancel, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(btn_cancel, 0, 0);
   lv_obj_set_style_border_width(btn_cancel, UI_SS(1), 0);
   lv_obj_set_style_border_color(btn_cancel, lv_color_hex(UI_COL_LINE), 0);

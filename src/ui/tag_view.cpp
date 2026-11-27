@@ -21,6 +21,41 @@
 // them too: this answers the same kind of question about the same spool, and
 // one set of measurements is one thing to keep in step. What differs is the
 // bottom row, which holds the two buttons instead of a third row of fields.
+#if UI_IS_HD
+#define TV_BOX_W 820
+#define TV_BOX_H 500
+#define TV_BOX_X 102
+#define TV_BOX_Y 50
+#define TV_HDR_H 74
+#define TV_PAD 22
+#define TV_CLOSE 44
+
+#define TV_CA 22
+#define TV_CB 420
+#define TV_CW 378
+#define TV_FULL_W (TV_BOX_W - 2 * TV_PAD)
+#define TV_VF 22
+
+#define TV_SWATCH 50
+#define TV_MAT_X 86
+#define TV_MAT_W 310
+
+#define TV_IDENT_CAP_Y 90
+#define TV_IDENT_VAL_Y 114
+#define TV_DIV1_Y 152
+#define TV_R1 166
+#define TV_R2 240
+#define TV_R3 314
+#define TV_ROW_STEP (TV_R2 - TV_R1)
+#define TV_ITEMS_MAX 16
+#define TV_DIV2_Y 396
+#define TV_BTN_Y 416
+#define TV_BTN_H 58
+#define TV_BTN_W ((TV_BOX_W - 3 * TV_PAD) / 2)
+
+#define TV_FMT_W 260
+#define TV_FMT_CAP_Y 14
+#else
 #define TV_BOX_W UI_SX(464)
 #define TV_BOX_H UI_SY(300)
 #define TV_BOX_X UI_SX(8)
@@ -58,6 +93,7 @@
 // swatch and the filament. As wide as the room left of the centred title.
 #define TV_FMT_W UI_SX(150)
 #define TV_FMT_CAP_Y UI_SY(8)
+#endif
 
 // What the capability container reports for the three NTAG21x sizes: the NDEF
 // area, which is what tagCachedBytes() hands out, and which names the chip.

@@ -9,6 +9,21 @@
 #include "lang.h"
 #include "theme.h"
 
+#if UI_IS_HD
+#define CG_BOX_W 760
+#define CG_HDR_H 52
+#define CG_PAD 14
+#define CG_GAP 10
+#define CG_CELL_H 86
+#define CG_CELL_H_SHAPE 144
+#define CG_SHAPE_PX_PER_MM_X10 15 // 50 mm draws 75 px
+#define CG_SHAPE_SLOT_PX 78
+#define CG_SHAPE_LINE_PX 2
+#define CG_CLOSE_SIZE 44
+#define CG_SCREEN_W DISPLAY_W_PX
+#define CG_SCREEN_H DISPLAY_H_PX
+#define CG_MARGIN 16
+#else
 #define CG_BOX_W UI_SX(460)
 #define CG_HDR_H UI_SY(44)
 #define CG_PAD UI_SS(8)
@@ -23,6 +38,7 @@
 #define CG_SCREEN_W DISPLAY_W_PX
 #define CG_SCREEN_H DISPLAY_H_PX
 #define CG_MARGIN UI_SS(8) // between the box and the screen's edge
+#endif
 
 static lv_obj_t *s_scr = nullptr;
 static ChoicePickCb s_cb = nullptr;

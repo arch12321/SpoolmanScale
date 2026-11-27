@@ -27,6 +27,39 @@
 // ---- geometry ------------------------------------------------
 // Everything is derived from the 480x320 panel and the four bays of an AMS,
 // so a change to one number keeps the grid intact.
+#if UI_IS_HD
+#define AMSV_MARGIN 20
+#define AMSV_MARGIN_R 24
+#define AMSV_TILE_GAP 12
+#define AMSV_TILE_W                                                            \
+  ((DISPLAY_W_PX - AMSV_MARGIN - AMSV_MARGIN_R - 3 * AMSV_TILE_GAP) / 4)
+#define AMSV_TILE_H 92
+#define AMSV_UNIT_HDR_H 24
+#define AMSV_UNIT_H (AMSV_UNIT_HDR_H + AMSV_TILE_H + 14)
+#define AMSV_BODY_TOP 62
+#define AMSV_HEADLINE_H 32
+#define AMSV_STATUS_ROW_H 46
+#define AMSV_CHIP_H 38
+#define AMSV_CHIP_PAD_X 16
+#define AMSV_CHIP_TXT_SLACK 14
+#define AMSV_CHIP_GAP 14
+#define AMSV_STATUS_MIN_W 220
+#define AMSV_RELOAD_W 120
+#define AMSV_HDR_MID 33
+#define AMSV_HDR_BTN_W 46
+#define AMSV_HDR_BTN_IN 12
+#define AMSV_STATUS_EXT_CLICK 6
+#define AMSV_CHIP_AIR 12
+#define AMSV_STATUS_W (DISPLAY_W_PX - AMSV_MARGIN - AMSV_MARGIN_R)
+#define AMSV_PUMP_PASSES 5
+#define AMSV_PUMP_MS 5
+#define AMSV_HEADLINE_MAX 80
+#define AMSV_FOOT_H 58
+#define AMSV_FOOT_BTN_W 220
+#define AMSV_FOOT_BTN_H 46
+#define AMSV_FOOT_BTN_EXT 6
+#define AMSV_FOOT_GAP 16
+#else
 #define AMSV_MARGIN UI_SX(8)
 // The scrollbar is drawn inside the body, so anything aligned to its right
 // edge has to stay clear of it or the last glyph disappears under the bar.
@@ -87,6 +120,7 @@
 #define AMSV_FOOT_BTN_H UI_SY(30)
 #define AMSV_FOOT_BTN_EXT UI_SS(6)
 #define AMSV_FOOT_GAP UI_SX(12)
+#endif
 
 // Palette, from the one table in theme.h. The local names stay so the
 // drawing code below reads as before; what they mean is decided there.

@@ -44,12 +44,12 @@ static lv_obj_t *makeValueRow(lv_obj_t *parent, const char *label,
                               const char *hint, const char *value,
                               uint32_t color, int y, lv_event_cb_t cb) {
   lv_obj_t *row = lv_btn_create(parent);
-  lv_obj_set_size(row, UI_SX(456), UI_SY(56));
-  lv_obj_set_pos(row, UI_SX(12), y);
+  lv_obj_set_size(row, UI_HD(760, UI_SX(456)), UI_HD(70, UI_SY(56)));
+  lv_obj_set_pos(row, UI_HD((DISPLAY_W_PX - 760) / 2, UI_SX(12)), y);
   lv_obj_set_style_bg_color(row, lv_color_hex(UI_COL_ROW), 0);
   lv_obj_set_style_bg_color(row, lv_color_hex(UI_COL_ROW_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(row, UI_SS(10), 0);
+  lv_obj_set_style_radius(row, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(row, 0, 0);
   lv_obj_set_style_border_width(row, UI_SS(1), 0);
   lv_obj_set_style_border_color(row, lv_color_hex(color), 0);
@@ -59,19 +59,21 @@ static lv_obj_t *makeValueRow(lv_obj_t *parent, const char *label,
   lv_label_set_text(lbl, label);
   lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COL_INK), 0);
   lv_obj_set_style_text_font(lbl, UI_FONT_16, 0);
-  lv_obj_align(lbl, LV_ALIGN_LEFT_MID, UI_SX(16), UI_SY(-8));
+  lv_obj_align(lbl, LV_ALIGN_LEFT_MID, UI_HD(22, UI_SX(16)),
+               UI_HD(-12, UI_SY(-8)));
 
   lv_obj_t *slbl = lv_label_create(row);
   lv_label_set_text(slbl, hint);
   lv_obj_set_style_text_color(slbl, lv_color_hex(UI_COL_INK_FAINT), 0);
   lv_obj_set_style_text_font(slbl, UI_FONT_12, 0);
-  lv_obj_align(slbl, LV_ALIGN_LEFT_MID, UI_SX(16), UI_SY(12));
+  lv_obj_align(slbl, LV_ALIGN_LEFT_MID, UI_HD(22, UI_SX(16)),
+               UI_HD(14, UI_SY(12)));
 
   lv_obj_t *vlbl = lv_label_create(row);
   lv_label_set_text(vlbl, value);
   lv_obj_set_style_text_color(vlbl, lv_color_hex(color), 0);
   lv_obj_set_style_text_font(vlbl, UI_FONT_20, 0);
-  lv_obj_align(vlbl, LV_ALIGN_RIGHT_MID, UI_SX(-16), 0);
+  lv_obj_align(vlbl, LV_ALIGN_RIGHT_MID, UI_HD(-22, UI_SX(-16)), 0);
 
   if (cb)
     lv_obj_add_event_cb(row, cb, LV_EVENT_CLICKED, NULL);
@@ -118,9 +120,10 @@ static void buildAmsWindowNumpad() {
   lv_obj_set_style_text_font(s_ams_numpad_lbl, UI_FONT_24, 0);
   lv_obj_align(s_ams_numpad_lbl, LV_ALIGN_CENTER, 0, 0);
 
-  const int NP_W = UI_SX(136), NP_H = UI_SY(36), NP_GAP = UI_SS(4);
+  const int NP_W = UI_HD(176, UI_SX(136)), NP_H = UI_HD(76, UI_SY(36)),
+            NP_GAP = UI_HD(12, UI_SS(4));
   const int NP_X0 = (DISPLAY_W_PX - 3 * NP_W - 2 * NP_GAP) / 2;
-  const int NP_Y0 = UI_SY(122);
+  const int NP_Y0 = UI_HD(210, UI_SY(122));
   static const char *keys[] = {"1", "2", "3", "4",   "5", "6",
                                "7", "8", "9", "DEL", "0", "OK"};
   for (int i = 0; i < 12; i++) {
@@ -260,8 +263,8 @@ void buildAmsAssignScreen() {
   copyT(ml1, sizeof(ml1), STR_AMS_MODE_ASK);
   copyT(ml2, sizeof(ml2), STR_AMS_MODE_ALWAYS);
   const char *mode_labels[] = {ml0, ml1, ml2};
-  const int btn_w = UI_SX(144), btn_h = UI_SY(36), btn_y = UI_SY(64),
-            btn_gap = UI_SX(6);
+  const int btn_w = UI_HD(220, UI_SX(144)), btn_h = UI_HD(48, UI_SY(36)),
+            btn_y = UI_HD(76, UI_SY(64)), btn_gap = UI_HD(14, UI_SX(6));
   const int btn_x0 = (DISPLAY_W_PX - (3 * btn_w + 2 * btn_gap)) / 2;
   for (int m = 0; m < AMS_MODE_COUNT; m++) {
     bool active = (g_ams_mode == m);
@@ -337,7 +340,7 @@ void buildAmsAssignScreen() {
     lv_obj_clear_flag(s_ams_numpad_scr, LV_OBJ_FLAG_HIDDEN);
   };
 
-  int desc_y = UI_SY(132);
+  int desc_y = UI_HD(152, UI_SY(132));
 
   if (g_ams_mode == AMS_ASK) {
     char tl[24];
@@ -348,7 +351,8 @@ void buildAmsAssignScreen() {
     copyT(tv, sizeof(tv),
           g_ams_timer_yes ? STR_AMS_TIMER_YES : STR_AMS_TIMER_NO);
     makeValueRow(scr_ams_assign, tl, th, tv,
-                 g_ams_timer_yes ? UI_COL_ACCENT : UI_COL_WARN, UI_SY(124),
+                 g_ams_timer_yes ? UI_COL_ACCENT : UI_COL_WARN,
+                 UI_HD(152, UI_SY(124)),
                  [](lv_event_t *e) {
                    g_ams_timer_yes = !g_ams_timer_yes;
                    prefsPutBool("ams_tmr_yes", g_ams_timer_yes);
@@ -357,12 +361,12 @@ void buildAmsAssignScreen() {
                    show_ams_assign_pending = true;
                  });
     makeValueRow(scr_ams_assign, win_lbl, win_hint, win_val, UI_COL_ACCENT,
-                 UI_SY(186), windowRowCb);
-    desc_y = UI_SY(250);
+                 UI_HD(238, UI_SY(186)), windowRowCb);
+    desc_y = UI_HD(332, UI_SY(250));
   } else if (g_ams_mode == AMS_ALWAYS) {
     makeValueRow(scr_ams_assign, win_lbl, win_hint, win_val, UI_COL_ACCENT,
-                 UI_SY(124), windowRowCb);
-    desc_y = UI_SY(188);
+                 UI_HD(152, UI_SY(124)), windowRowCb);
+    desc_y = UI_HD(246, UI_SY(188));
   }
 
   // Description of the active mode, plus the auto weighing caveat: without
@@ -378,7 +382,7 @@ void buildAmsAssignScreen() {
     lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COL_CAPTION), 0);
     lv_obj_set_style_text_font(lbl, UI_FONT_12, 0);
     lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_set_width(lbl, UI_SX(452));
+    lv_obj_set_width(lbl, UI_HD(760, UI_SX(452)));
     lv_label_set_long_mode(lbl, LV_LABEL_LONG_WRAP);
     lv_obj_align(lbl, LV_ALIGN_TOP_MID, 0, desc_y);
   }

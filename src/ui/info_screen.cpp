@@ -125,8 +125,9 @@ void showQRPopup(int idx) {
   lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, UI_SY(12));
 
   lv_obj_t *btn_x = lv_btn_create(popup);
-  lv_obj_set_size(btn_x, UI_SS(44), UI_SS(44));
-  lv_obj_align(btn_x, LV_ALIGN_TOP_RIGHT, UI_SX(-4), UI_SY(2));
+  lv_obj_set_size(btn_x, UI_HD(46, UI_SS(44)), UI_HD(46, UI_SS(44)));
+  lv_obj_align(btn_x, LV_ALIGN_TOP_RIGHT, UI_HD(-12, UI_SX(-4)),
+               UI_HD(10, UI_SY(2)));
   lv_obj_set_style_bg_color(btn_x, lv_color_hex(UI_COL_BAD_BG), 0);
   lv_obj_set_style_bg_color(btn_x, lv_color_hex(UI_COL_BAD_BG_PRESSED),
                             LV_STATE_PRESSED);
@@ -156,27 +157,28 @@ void showQRPopup(int idx) {
   lv_obj_set_style_text_font(lbl_desc, UI_FONT_16, 0);
   lv_obj_set_style_text_align(lbl_desc, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(lbl_desc, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(lbl_desc, UI_SX(440));
-  lv_obj_align(lbl_desc, LV_ALIGN_TOP_MID, 0, UI_SY(50));
+  lv_obj_set_width(lbl_desc, UI_HD(680, UI_SX(440)));
+  lv_obj_align(lbl_desc, LV_ALIGN_TOP_MID, 0, UI_HD(84, UI_SY(50)));
 
   lv_obj_t *lbl_url = lv_label_create(popup);
   lv_label_set_text(lbl_url, qrUrlDisplay(idx));
   lv_obj_set_style_text_color(lbl_url, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_url, UI_FONT_16, 0);
   lv_obj_set_style_text_align(lbl_url, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(lbl_url, LV_ALIGN_TOP_MID, 0, UI_SY(84));
+  lv_obj_align(lbl_url, LV_ALIGN_TOP_MID, 0, UI_HD(146, UI_SY(84)));
 
   size_t url_len = strlen(qrUrl(idx));
   logSDf("QR: %s about to create url_len=%u heap=%d PSRAM=%d", names[idx],
          (unsigned)url_len, ESP.getFreeHeap(), ESP.getFreePsram());
   lv_obj_t *qr =
-      lv_qrcode_create(popup, UI_SS(160), lv_color_hex(UI_COL_QR_DARK),
+      lv_qrcode_create(popup, UI_HD(240, UI_SS(160)),
+                       lv_color_hex(UI_COL_QR_DARK),
                        lv_color_hex(UI_COL_QR_LIGHT));
   logSDf("QR: %s create OK heap=%d", names[idx], ESP.getFreeHeap());
   lv_res_t qr_res = lv_qrcode_update(qr, qrUrl(idx), url_len);
   logSDf("QR: %s update done res=%d heap=%d", names[idx], (int)qr_res,
          ESP.getFreeHeap());
-  lv_obj_align(qr, LV_ALIGN_BOTTOM_MID, 0, UI_SY(-20));
+  lv_obj_align(qr, LV_ALIGN_BOTTOM_MID, 0, UI_HD(-44, UI_SY(-20)));
   logSDf("QR: %s align done", names[idx]);
 }
 

@@ -38,7 +38,7 @@ static void buildBanner() {
   banner = lv_obj_create(banner_parent);
   // Fills the status bar exactly, so the line underneath is covered rather
   // than crowded.
-  lv_obj_set_size(banner, DISPLAY_W_PX, UI_SY(22));
+  lv_obj_set_size(banner, DISPLAY_W_PX, UI_HD(34, UI_SY(22)));
   lv_obj_set_pos(banner, 0, 0);
   lv_obj_set_style_bg_color(banner, lv_color_hex(UI_COL_BAD_BG), 0);
   lv_obj_set_style_bg_color(banner, lv_color_hex(UI_COL_ALERT_BG_PRESSED),
@@ -56,11 +56,11 @@ static void buildBanner() {
   lv_label_set_text(banner_lbl, "");
   lv_obj_set_style_text_color(banner_lbl, lv_color_hex(UI_COL_ALERT_TEXT), 0);
   lv_obj_set_style_text_font(banner_lbl, UI_FONT_14, 0);
-  lv_obj_align(banner_lbl, LV_ALIGN_LEFT_MID, UI_SX(8), 0);
+  lv_obj_align(banner_lbl, LV_ALIGN_LEFT_MID, UI_HD(16, UI_SX(8)), 0);
   // Bounded like every other label in this row. A long translation has to run
   // out of room rather than off the panel.
   lv_label_set_long_mode(banner_lbl, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(banner_lbl, UI_SX(464));
+  lv_obj_set_width(banner_lbl, UI_HD(DISPLAY_W_PX - 32, UI_SX(464)));
 }
 
 void updateDiagBanner() {

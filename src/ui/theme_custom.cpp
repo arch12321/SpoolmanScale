@@ -269,3 +269,19 @@ void uiThemeApplyCustom(const UiThemeCustom& c) {
     UI_COL_WEIGHT_COUNT = on_fill;
   }
 }
+
+static const UiThemePreset PRESETS[] = {
+    {"Electric Purple", UI_PRESET_PURPLE_ACCENT, UI_PRESET_PURPLE_GROUND, 222, 100},
+    {"Clay Orange",     UI_PRESET_CLAY_ACCENT,   UI_PRESET_CLAY_GROUND,    90,  50},
+    {"Dusty Rose",      UI_PRESET_ROSE_ACCENT,   UI_PRESET_ROSE_GROUND,    15,  50},
+    {"Blue Ribbon",     UI_PRESET_BLUE_ACCENT,   UI_PRESET_BLUE_GROUND,   261,  50},
+    {"Ultra Violet",    UI_PRESET_VIOLET_ACCENT, UI_PRESET_VIOLET_GROUND, 101, 100},
+    {"Machine Red",     UI_PRESET_RED_ACCENT,    UI_PRESET_RED_GROUND,    220,  60},
+    {"Neon Orange",     UI_PRESET_ORANGE_ACCENT, UI_PRESET_ORANGE_GROUND, 265,  50},
+};
+
+size_t uiThemePresetCount() { return sizeof(PRESETS) / sizeof(PRESETS[0]); }
+
+const UiThemePreset &uiThemePreset(size_t i) {
+  return PRESETS[i < uiThemePresetCount() ? i : 0];
+}

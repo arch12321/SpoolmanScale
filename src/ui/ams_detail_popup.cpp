@@ -31,6 +31,41 @@
 // thing to keep in step. What is new is the weight block in the middle: this
 // card exists because a bay can show no weight at all, so the weight is the
 // one figure that gets a row of its own.
+#if UI_IS_HD
+#define AMSD_BOX_W 820
+#define AMSD_BOX_H 500
+#define AMSD_BOX_X 102
+#define AMSD_BOX_Y 50
+#define AMSD_HDR_H 74
+#define AMSD_PAD 22
+#define AMSD_CLOSE 44
+
+#define AMSD_CA 22
+#define AMSD_CB 420
+#define AMSD_CW 378
+#define AMSD_VF 22
+
+#define AMSD_SWATCH 50
+#define AMSD_ID_X 86
+#define AMSD_ID_W 74
+#define AMSD_MAT_X 168
+#define AMSD_MAT_W 230
+
+#define AMSD_IDENT_CAP_Y 90
+#define AMSD_IDENT_VAL_Y 114
+#define AMSD_DIV1_Y 154
+#define AMSD_WEIGHT_CAP_Y 166
+#define AMSD_WEIGHT_VAL_Y 188
+#define AMSD_BAR_Y 228
+#define AMSD_BAR_W (AMSD_BOX_W - 2 * AMSD_PAD)
+#define AMSD_BAR_H 10
+#define AMSD_NOTE_Y 246
+#define AMSD_NOTE_H 22
+#define AMSD_DIV2_Y 278
+#define AMSD_R1 290
+#define AMSD_R2 358
+#define AMSD_R3 426
+#else
 #define AMSD_BOX_W UI_SX(464)
 #define AMSD_BOX_H UI_SY(300)
 #define AMSD_BOX_X UI_SX(8)
@@ -74,6 +109,7 @@
 #define AMSD_R1 UI_SY(180)
 #define AMSD_R2 UI_SY(220)
 #define AMSD_R3 UI_SY(260)
+#endif
 
 // Below this share the bar turns amber. Not a backend threshold - FilaMan
 // keeps one per spool and the card does not fetch it - just the point at
@@ -178,6 +214,30 @@ static bool offerDriedAll() {
 // the main screen the spool is the one lying on the pad and needs no naming;
 // here a bay was tapped, and a tap one bay over would write the date onto the
 // wrong spool without ever looking wrong.
+#if UI_IS_HD
+#define AMSD_ASK_W UI_POPUP_W
+#define AMSD_ASK_H 380
+#define AMSD_ASK_BTN_H UI_POPUP_BTN_H
+#define AMSD_ASK_SWATCH 24
+#define AMSD_ASK_ID_CHARS 48
+#define AMSD_ASK_ID_KEEP 45
+
+#define AMSD_ASK_H_ALL 440
+#define AMSD_ASK_Q_Y_ALL 72
+#define AMSD_ASK_Q_SLOT_H 58
+#define AMSD_ASK_ROW_Y 168
+#define AMSD_ASK_ROW_Y_ALL 152
+#define AMSD_ASK_ICON_Y 20
+#define AMSD_ASK_Q_Y 82
+#define AMSD_ASK_BTN_W UI_POPUP_BTN_W
+#define AMSD_ASK_BTN_X_L UI_CARD_ROW_X
+#define AMSD_ASK_BTN_X_R (UI_POPUP_W - UI_CARD_ROW_X - UI_POPUP_BTN_W)
+#define AMSD_ASK_BTN_GAP_B 24
+#define AMSD_ASK_ALL_Y 224
+#define AMSD_ASK_ALL_H 60
+#define AMSD_ASK_ALL_W (UI_POPUP_W - 2 * UI_CARD_ROW_X)
+#define AMSD_ASK_ALL_TEXT_W (AMSD_ASK_ALL_W - 28)
+#else
 #define AMSD_ASK_W UI_SX(400)
 #define AMSD_ASK_H UI_SY(250)
 #define AMSD_ASK_BTN_H UI_SY(56)
@@ -214,6 +274,7 @@ static bool offerDriedAll() {
 #define AMSD_ASK_ALL_H UI_SY(48)
 #define AMSD_ASK_ALL_W UI_SX(376)
 #define AMSD_ASK_ALL_TEXT_W (AMSD_ASK_ALL_W - UI_SX(24))
+#endif
 
 static void oneLine(lv_obj_t *l, int w, const lv_font_t *font);
 

@@ -19,6 +19,20 @@
 #define SLEEP_TIMEOUT_DEFAULT 1200000
 #define OFF_TIMEOUT_DEFAULT 0 // 0 = stage skipped
 
+#if UI_IS_HD
+#define MAIN_BAR_W 412
+#define MAIN_NOSCALE_X 486
+#define MAIN_NOSCALE_W 506
+#define MAIN_ZONE4_Y 356
+#define MAIN_ZONE4_H 136
+#define MAIN_AMS_BTN_Y 418
+#define MAIN_AMS_BTN_H 54
+#define MAIN_AMS_FILL_W (MAIN_NOSCALE_W - 2)
+#define MAIN_AMS_FILL_H (MAIN_AMS_BTN_H - 2)
+#define HDR_AMS_H 26
+#define HDR_AMS_PAD_X 10
+#define HDR_AMS_TOUCH_PAD 8
+#else
 // Main screen zone 4: the fill of the remaining-filament bar is written from
 // two places in spoolman_lookup.cpp and created in main_screen.cpp. It used to
 // be a bare 190 in all three, which is how the bar and its background came to
@@ -49,6 +63,7 @@
 #define HDR_AMS_H UI_SY(18)
 #define HDR_AMS_PAD_X UI_SX(7)
 #define HDR_AMS_TOUCH_PAD UI_SS(8)
+#endif
 
 #define CAL_FACTOR_DEFAULT 1.0f
 #define SCALE_FILTER_SIZE 8

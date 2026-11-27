@@ -148,16 +148,16 @@ static void showTarePad() {
 
   // Keys on the left, the value above them; what the value means and the
   // two ways out on the right.
-  const int KEY_W = UI_SX(90), KEY_H = UI_SY(48), GAP = UI_SS(6),
-            EDGE = UI_SX(10);
+  const int KEY_W = UI_HD(146, UI_SX(90)), KEY_H = UI_HD(84, UI_SY(48)),
+            GAP = UI_HD(14, UI_SS(6)), EDGE = UI_HD(48, UI_SX(10));
   const int PAD_W = 3 * KEY_W + 2 * GAP;
-  const int KEYS_Y = UI_SY(100);
-  const int COL_X = EDGE + PAD_W + EDGE;
+  const int KEYS_Y = UI_HD(164, UI_SY(100));
+  const int COL_X = EDGE + PAD_W + UI_HD(36, EDGE);
   const int COL_W = DISPLAY_W_PX - COL_X - EDGE;
 
   lv_obj_t *box = lv_obj_create(scr);
-  lv_obj_set_size(box, PAD_W, UI_SY(52));
-  lv_obj_set_pos(box, EDGE, UI_SY(38));
+  lv_obj_set_size(box, PAD_W, UI_HD(72, UI_SY(52)));
+  lv_obj_set_pos(box, EDGE, UI_HD(70, UI_SY(38)));
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_border_width(box, UI_SS(1), 0);
@@ -172,7 +172,7 @@ static void showTarePad() {
   s_lbl_info = lv_label_create(scr);
   lv_label_set_long_mode(s_lbl_info, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(s_lbl_info, COL_W);
-  lv_obj_set_pos(s_lbl_info, COL_X, UI_SY(38));
+  lv_obj_set_pos(s_lbl_info, COL_X, UI_HD(70, UI_SY(38)));
   lv_obj_set_style_text_font(s_lbl_info, UI_FONT_CAPTION, 0);
 
   static const char *const KEYS[12] = {"1", "2", "3", "4", "5", "6",
@@ -246,7 +246,7 @@ static lv_obj_t *choiceButton(lv_obj_t *box, int y, int w, int h,
                               const char *text) {
   lv_obj_t *b = lv_btn_create(box);
   lv_obj_set_size(b, w, h);
-  lv_obj_set_pos(b, UI_SX(12), y);
+  lv_obj_set_pos(b, UI_HD(24, UI_SX(12)), y);
   lv_obj_set_style_bg_color(b, lv_color_hex(UI_COL_CHIP), 0);
   lv_obj_set_style_bg_color(b, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
@@ -273,8 +273,8 @@ void showTareChoice() {
   lv_obj_set_style_pad_all(scrim, 0, 0);
   lv_obj_clear_flag(scrim, LV_OBJ_FLAG_SCROLLABLE);
 
-  const int BOX_W = UI_SX(440), BOX_H = UI_SY(262), BTN_H = UI_SY(70),
-            GAP = UI_SY(10);
+  const int BOX_W = UI_HD(620, UI_SX(440)), BOX_H = UI_HD(380, UI_SY(262)),
+            BTN_H = UI_HD(96, UI_SY(70)), GAP = UI_HD(18, UI_SY(10));
   lv_obj_t *box = lv_obj_create(scrim);
   lv_obj_set_size(box, BOX_W, BOX_H);
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
@@ -284,15 +284,15 @@ void showTareChoice() {
   lv_obj_set_style_radius(box, UI_RADIUS_BOX, 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
-  const int BTN_W = BOX_W - 2 * UI_SX(12);
+  const int BTN_W = BOX_W - 2 * UI_HD(24, UI_SX(12));
 
   lv_obj_t *title = lv_label_create(box);
   lv_label_set_text(title, T(STR_TARE_CHOICE_TITLE));
   lv_obj_set_style_text_color(title, lv_color_hex(UI_COL_INK), 0);
   lv_obj_set_style_text_font(title, UI_FONT_TITLE, 0);
-  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, UI_SY(12));
+  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, UI_HD(18, UI_SY(12)));
 
-  int y = UI_SY(44);
+  int y = UI_HD(66, UI_SY(44));
   char weigh_buf[96];
   snprintf(weigh_buf, sizeof(weigh_buf), T(STR_TARE_CHOICE_WEIGH),
            scale_weight_g);

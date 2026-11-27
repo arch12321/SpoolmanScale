@@ -38,8 +38,8 @@ static void neverCb(lv_event_t *e) {
 static void mkButton(lv_obj_t *box, int x, int w, int str_id, bool primary,
                      lv_event_cb_t cb) {
   lv_obj_t *btn = lv_btn_create(box);
-  lv_obj_set_size(btn, w, UI_SY(48));
-  lv_obj_set_pos(btn, x, UI_SY(230));
+  lv_obj_set_size(btn, w, UI_HD(54, UI_SY(48)));
+  lv_obj_set_pos(btn, x, UI_HD(336, UI_SY(230)));
   lv_obj_set_style_bg_color(
       btn, lv_color_hex(primary ? UI_COL_GO_BG : UI_COL_LINE), 0);
   lv_obj_set_style_bg_color(
@@ -79,7 +79,7 @@ void showNfcResetHint() {
   lv_obj_clear_flag(pop, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *box = lv_obj_create(pop);
-  lv_obj_set_size(box, UI_SX(440), UI_SY(292));
+  lv_obj_set_size(box, UI_HD(640, UI_SX(440)), UI_HD(410, UI_SY(292)));
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   // Blue, not the diagnosis amber: nothing here is wrong with the device.
@@ -96,12 +96,12 @@ void showNfcResetHint() {
   lv_obj_set_style_text_color(title, lv_color_hex(UI_COL_INK), 0);
   lv_obj_set_style_text_font(title, UI_FONT_18, 0);
   lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_width(title, UI_SX(424));
-  lv_obj_set_pos(title, UI_SX(8), UI_SY(16));
+  lv_obj_set_width(title, UI_HD(608, UI_SX(424)));
+  lv_obj_set_pos(title, UI_HD(16, UI_SX(8)), UI_HD(18, UI_SY(16)));
 
   lv_obj_t *scroll = lv_obj_create(box);
-  lv_obj_set_size(scroll, UI_SX(424), UI_SY(178));
-  lv_obj_set_pos(scroll, UI_SX(8), UI_SY(46));
+  lv_obj_set_size(scroll, UI_HD(608, UI_SX(424)), UI_HD(258, UI_SY(178)));
+  lv_obj_set_pos(scroll, UI_HD(16, UI_SX(8)), UI_HD(58, UI_SY(46)));
   lv_obj_set_style_bg_opa(scroll, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(scroll, 0, 0);
   lv_obj_set_style_pad_all(scroll, 0, 0);
@@ -117,9 +117,11 @@ void showNfcResetHint() {
   lv_obj_set_style_text_font(info, UI_FONT_14, 0);
   lv_obj_set_style_text_align(info, LV_TEXT_ALIGN_LEFT, 0);
   lv_label_set_long_mode(info, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(info, UI_SX(410));
+  lv_obj_set_width(info, UI_HD(588, UI_SX(410)));
   lv_obj_set_pos(info, 0, 0);
 
-  mkButton(box, UI_SX(12), UI_SX(200), STR_NFCRST_NEVER, false, neverCb);
-  mkButton(box, UI_SX(228), UI_SX(200), STR_NFCRST_LATER, true, laterCb);
+  mkButton(box, UI_HD(20, UI_SX(12)), UI_HD(288, UI_SX(200)), STR_NFCRST_NEVER,
+           false, neverCb);
+  mkButton(box, UI_HD(332, UI_SX(228)), UI_HD(288, UI_SX(200)),
+           STR_NFCRST_LATER, true, laterCb);
 }

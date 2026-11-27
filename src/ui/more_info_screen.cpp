@@ -75,8 +75,8 @@ static char unlink_erase_uid[26] =
     ""; // ... and for this tag, as the question saw it
 static bool loc_patch_pending = false;
 static char loc_patch_name[LOCATION_NAME_MAX] = ""; // empty: clear the location
-// The picker row is 370 px wide; its label keeps 10 px off each edge.
-#define LOC_ROW_LABEL_W UI_SX(350)
+// The picker row label keeps padding clear of the edges.
+#define LOC_ROW_LABEL_W UI_HD(540, UI_SX(350))
 // Most rows the picker shows, the upper bound of location_list_limit.
 #define LOC_ROWS_MAX 100
 
@@ -210,9 +210,25 @@ static lv_obj_t *loc_status_obj = nullptr;
 // Opened from More Info it waits: somebody asked for it. The clock restarts
 // when the list has loaded and whenever it is scrolled, and does not count
 // the time a blocking fetch held the loop.
+#if UI_IS_HD
+#define LOC_BOX_W 620
+#define LOC_BOX_H 440
+#define LOC_HDR_H 60
+#define LOC_LIST_W 580
+#define LOC_ROW_W 564
+#define LOC_CANCEL_H 54
+#define LOC_CANCEL_GAP 12
+#define LOC_CANCEL_W 580
+#else
+#define LOC_BOX_W UI_SX(400)
+#define LOC_BOX_H UI_SY(280)
+#define LOC_HDR_H UI_SY(44)
+#define LOC_LIST_W UI_SX(380)
+#define LOC_ROW_W UI_SX(370)
 #define LOC_CANCEL_H UI_SY(44)
 #define LOC_CANCEL_GAP UI_SY(8)
 #define LOC_CANCEL_W UI_SX(380)
+#endif
 #define LOC_FILL_W                                                             \
   (LOC_CANCEL_W - 2 * UI_SS(1)) // inside the button's 1 px border
 #define LOC_FILL_H (LOC_CANCEL_H - 2 * UI_SS(1))
@@ -428,12 +444,12 @@ void showLocationPicker() {
 
   // Inner box
   lv_obj_t *box = lv_obj_create(scr_location_picker);
-  lv_obj_set_size(box, UI_SX(400), UI_SY(280));
+  lv_obj_set_size(box, LOC_BOX_W, LOC_BOX_H);
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_border_width(box, UI_SS(1), 0);
-  lv_obj_set_style_radius(box, UI_SS(10), 0);
+  lv_obj_set_style_radius(box, UI_RADIUS_BOX, 0);
   // The header strip inside is square; clipped here it follows the
   // rounded corners instead of poking out past them.
   lv_obj_set_style_clip_corner(box, true, 0);
@@ -442,7 +458,7 @@ void showLocationPicker() {
 
   // Header
   lv_obj_t *hdr = lv_obj_create(box);
-  lv_obj_set_size(hdr, UI_SX(400), UI_SY(44));
+  lv_obj_set_size(hdr, LOC_BOX_W, LOC_HDR_H);
   lv_obj_set_pos(hdr, 0, 0);
   lv_obj_set_style_bg_color(hdr, lv_color_hex(UI_COL_GROUND), 0);
   lv_obj_set_style_border_width(hdr, 0, 0);
@@ -459,14 +475,14 @@ void showLocationPicker() {
   lv_obj_align(lbl_title, LV_ALIGN_CENTER, 0, 0);
 
   lv_obj_t *btn_x = lv_btn_create(hdr);
-  lv_obj_set_size(btn_x, UI_SS(40), UI_SS(40));
-  lv_obj_align(btn_x, LV_ALIGN_RIGHT_MID, -UI_SX(4), 0);
+  lv_obj_set_size(btn_x, UI_HD(42, UI_SS(40)), UI_HD(42, UI_SS(40)));
+  lv_obj_align(btn_x, LV_ALIGN_RIGHT_MID, UI_HD(-10, -UI_SX(4)), 0);
   lv_obj_set_style_bg_color(btn_x, lv_color_hex(UI_COL_BAD_BG), 0);
   lv_obj_set_style_bg_color(btn_x, lv_color_hex(UI_COL_BAD_BG_PRESSED),
                             LV_STATE_PRESSED);
   lv_obj_set_style_border_width(btn_x, UI_SS(1), 0);
   lv_obj_set_style_border_color(btn_x, lv_color_hex(UI_COL_CLOSE_LINE), 0);
-  lv_obj_set_style_radius(btn_x, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn_x, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(btn_x, 0, 0);
   lv_obj_add_event_cb(
       btn_x,
@@ -490,15 +506,17 @@ void showLocationPicker() {
   lv_label_set_text(lbl_loc_status, status_buf);
   lv_obj_set_style_text_color(lbl_loc_status, lv_color_hex(UI_COL_CAPTION), 0);
   lv_obj_set_style_text_font(lbl_loc_status, UI_FONT_16, 0);
-  lv_obj_align(lbl_loc_status, LV_ALIGN_CENTER, 0, UI_SY(10));
+  lv_obj_align(lbl_loc_status, LV_ALIGN_CENTER, 0, UI_HD(16, UI_SY(10)));
 
   // Scrollable list container, shorter by the Cancel row when there is one.
   const bool with_cancel = g_loc_picker_from_popup;
+  const int list_y = UI_HD(72, UI_SY(50));
+  const int base_list_h = UI_HD(348, UI_SY(220));
   lv_obj_t *list = lv_obj_create(box);
-  lv_obj_set_size(list, UI_SX(380),
-                  with_cancel ? UI_SY(220) - LOC_CANCEL_H - LOC_CANCEL_GAP
-                              : UI_SY(220));
-  lv_obj_set_pos(list, UI_SX(10), UI_SY(50));
+  lv_obj_set_size(list, LOC_LIST_W,
+                  with_cancel ? base_list_h - LOC_CANCEL_H - LOC_CANCEL_GAP
+                              : base_list_h);
+  lv_obj_set_pos(list, UI_HD(20, UI_SX(10)), list_y);
   lv_obj_set_style_bg_color(list, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_width(list, 0, 0);
   lv_obj_set_style_radius(list, 0, 0);
@@ -516,7 +534,8 @@ void showLocationPicker() {
 
     lv_obj_t *btn_c = lv_btn_create(box);
     lv_obj_set_size(btn_c, LOC_CANCEL_W, LOC_CANCEL_H);
-    lv_obj_set_pos(btn_c, UI_SX(10), UI_SY(270) - LOC_CANCEL_H);
+    lv_obj_set_pos(btn_c, UI_HD(20, UI_SX(10)),
+                   UI_HD(LOC_BOX_H - 18, UI_SY(270)) - LOC_CANCEL_H);
     lv_obj_set_style_bg_color(btn_c, lv_color_hex(UI_COL_SURFACE), 0);
     lv_obj_set_style_bg_color(btn_c, lv_color_hex(UI_COL_PRESS_FILL),
                               LV_STATE_PRESSED);
@@ -636,7 +655,7 @@ void fetchAndFillLocationList() {
     logSD("LOC: LVGL pool exhausted, no rows built");
     return;
   }
-  lv_obj_set_size(btn_none, UI_SX(370), UI_SY(44));
+  lv_obj_set_size(btn_none, LOC_ROW_W, UI_HD(54, UI_SY(44)));
   lv_obj_set_style_bg_color(btn_none, lv_color_hex(UI_COL_CHIP), 0);
   lv_obj_set_style_bg_color(btn_none, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
@@ -692,7 +711,7 @@ void fetchAndFillLocationList() {
       logSDf("LOC: no room for a row, list cut at %d", loc_shown);
       break;
     }
-    lv_obj_set_size(row, UI_SX(370), UI_SY(44));
+    lv_obj_set_size(row, LOC_ROW_W, UI_HD(54, UI_SY(44)));
     bool is_current = (strlen(sm_location_name) > 0 &&
                        strcmp(loc_name, sm_location_name) == 0);
     lv_obj_set_style_bg_color(
@@ -746,7 +765,8 @@ void fetchAndFillLocationList() {
   // Hinweis: Limit erreicht
   if (loc_limit_hit) {
     lv_obj_t *limit_row = lv_obj_create(loc_list_obj);
-    lv_obj_set_size(limit_row, UI_SX(360), UI_SY(40));
+    lv_obj_set_size(limit_row, LOC_ROW_W - UI_HD(12, UI_SX(10)),
+                    UI_HD(52, UI_SY(40)));
     lv_obj_set_style_bg_color(limit_row, lv_color_hex(UI_COL_DANGER_ROW), 0);
     lv_obj_set_style_radius(limit_row, UI_SS(6), 0);
     lv_obj_set_style_border_width(limit_row, UI_SS(1), 0);
@@ -762,7 +782,7 @@ void fetchAndFillLocationList() {
     lv_obj_set_style_text_font(limit_lbl, UI_FONT_12, 0);
     lv_obj_set_style_text_align(limit_lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(limit_lbl, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(limit_lbl, UI_SX(350));
+    lv_obj_set_width(limit_lbl, LOC_ROW_W - UI_HD(24, UI_SX(20)));
     lv_obj_center(limit_lbl);
   }
   // Hint that empty locations are hidden. Only true for Spoolman, which
@@ -773,7 +793,8 @@ void fetchAndFillLocationList() {
     return;
 
   lv_obj_t *hint_row = lv_obj_create(loc_list_obj);
-  lv_obj_set_size(hint_row, UI_SX(360), UI_SY(40));
+  lv_obj_set_size(hint_row, LOC_ROW_W - UI_HD(12, UI_SX(10)),
+                  UI_HD(52, UI_SY(40)));
   lv_obj_set_style_bg_color(hint_row, lv_color_hex(UI_COL_AMBER_ROW), 0);
   lv_obj_set_style_radius(hint_row, UI_SS(6), 0);
   lv_obj_set_style_border_width(hint_row, UI_SS(1), 0);
@@ -788,7 +809,7 @@ void fetchAndFillLocationList() {
   lv_obj_set_style_text_font(hint_lbl, UI_FONT_14, 0);
   lv_obj_set_style_text_align(hint_lbl, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(hint_lbl, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(hint_lbl, UI_SX(350));
+  lv_obj_set_width(hint_lbl, LOC_ROW_W - UI_HD(24, UI_SX(20)));
   lv_obj_center(hint_lbl);
 }
 

@@ -489,9 +489,9 @@ void showCopySpoolList() {
   }
 
   lv_obj_t *list = lv_obj_create(scr_copy_list);
-  lv_obj_set_size(list, UI_SX(460),
+  lv_obj_set_size(list, UI_HD(DISPLAY_W_PX - 48, UI_SX(460)),
                   s_cf_list_cached ? LINK_LIST_H - LINK_STRIP_H : LINK_LIST_H);
-  lv_obj_set_pos(list, UI_SX(10), UI_SY(56));
+  lv_obj_set_pos(list, UI_HD(24, UI_SX(10)), UI_HD(68, UI_SY(56)));
   lv_obj_set_style_bg_color(list, lv_color_hex(UI_COL_GROUND), 0);
   lv_obj_set_style_border_width(list, 0, 0);
   lv_obj_set_style_pad_all(list, UI_SS(2), 0);
@@ -524,11 +524,12 @@ void showCopySpoolList() {
       logSDf("CopySpoolList: no room for a row, list cut at %d", i);
       break;
     }
-    lv_obj_set_size(row, UI_SX(452), UI_SY(56));
+    lv_obj_set_size(row, UI_HD(DISPLAY_W_PX - 64, UI_SX(452)),
+                    UI_HD(74, UI_SY(56)));
     lv_obj_set_style_bg_color(row, lv_color_hex(UI_COL_SURFACE), 0);
     lv_obj_set_style_bg_color(row, lv_color_hex(UI_COL_PRESS_FILL),
                               LV_STATE_PRESSED);
-    lv_obj_set_style_radius(row, UI_SS(6), 0);
+    lv_obj_set_style_radius(row, UI_RADIUS_ROW, 0);
     lv_obj_set_style_shadow_width(row, 0, 0);
     lv_obj_set_style_border_width(row, UI_SS(1), 0);
     lv_obj_set_style_border_color(row, lv_color_hex(UI_COL_LINE_SOFT), 0);
@@ -540,7 +541,8 @@ void showCopySpoolList() {
     lv_label_set_text(lbl_id, id_buf);
     lv_obj_set_style_text_color(lbl_id, lv_color_hex(UI_COL_ACCENT), 0);
     lv_obj_set_style_text_font(lbl_id, UI_FONT_16, 0);
-    lv_obj_align(lbl_id, LV_ALIGN_TOP_LEFT, UI_SX(6), UI_SY(5));
+    lv_obj_align(lbl_id, LV_ALIGN_TOP_LEFT, UI_HD(14, UI_SX(6)),
+                 UI_HD(8, UI_SY(5)));
 
     lv_obj_t *lbl_name = lv_label_create(row);
     char full_name[64];
@@ -553,13 +555,15 @@ void showCopySpoolList() {
     lv_label_set_text(lbl_name, full_name);
     lv_obj_set_style_text_color(lbl_name, lv_color_hex(UI_COL_INK), 0);
     lv_obj_set_style_text_font(lbl_name, UI_FONT_16, 0);
-    lv_obj_align(lbl_name, LV_ALIGN_TOP_LEFT, UI_SX(50), UI_SY(5));
+    lv_obj_align(lbl_name, LV_ALIGN_TOP_LEFT, UI_HD(86, UI_SX(50)),
+                 UI_HD(8, UI_SY(5)));
     lv_label_set_long_mode(lbl_name, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(lbl_name, UI_SX(396));
+    lv_obj_set_width(lbl_name, UI_HD(DISPLAY_W_PX - 170, UI_SX(396)));
 
     lv_obj_t *swatch = lv_obj_create(row);
-    lv_obj_set_size(swatch, UI_SS(14), UI_SS(14));
-    lv_obj_align(swatch, LV_ALIGN_BOTTOM_LEFT, UI_SX(6), UI_SY(-6));
+    lv_obj_set_size(swatch, UI_HD(18, UI_SS(14)), UI_HD(18, UI_SS(14)));
+    lv_obj_align(swatch, LV_ALIGN_BOTTOM_LEFT, UI_HD(14, UI_SX(6)),
+                 UI_HD(-10, UI_SY(-6)));
     lv_obj_set_style_radius(swatch, UI_SS(3), 0);
     lv_obj_set_style_border_width(swatch, UI_SS(1), 0);
     lv_obj_set_style_border_color(swatch, lv_color_hex(UI_COL_RULE), 0);

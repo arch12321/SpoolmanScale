@@ -130,12 +130,12 @@ void buildFactorScreen() {
 
   // Input field - y=94 (below status row)
   lv_obj_t *input_box_f = lv_obj_create(scr_factor);
-  lv_obj_set_size(input_box_f, UI_SX(260), UI_SY(34));
-  lv_obj_align(input_box_f, LV_ALIGN_TOP_MID, 0, UI_SY(94));
+  lv_obj_set_size(input_box_f, UI_HD(380, UI_SX(260)), UI_HD(52, UI_SY(34)));
+  lv_obj_align(input_box_f, LV_ALIGN_TOP_MID, 0, UI_HD(148, UI_SY(94)));
   lv_obj_set_style_bg_color(input_box_f, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(input_box_f, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_border_width(input_box_f, UI_SS(1), 0);
-  lv_obj_set_style_radius(input_box_f, UI_SS(6), 0);
+  lv_obj_set_style_radius(input_box_f, UI_RADIUS_INPUT, 0);
   lv_obj_set_style_pad_all(input_box_f, 0, 0);
   lv_obj_clear_flag(input_box_f, LV_OBJ_FLAG_SCROLLABLE);
 
@@ -147,10 +147,11 @@ void buildFactorScreen() {
   lv_obj_set_style_text_align(lbl_factor_display, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_center(lbl_factor_display);
 
-  // ── Numpad (104x30, start y=132) ──
-  const int NP_W = UI_SX(104), NP_H = UI_SY(30), NP_GAP = UI_SS(4);
+  // Numpad
+  const int NP_W = UI_HD(176, UI_SX(104)), NP_H = UI_HD(58, UI_SY(30)),
+            NP_GAP = UI_HD(10, UI_SS(4));
   const int NP_PAD_X = (DISPLAY_W_PX - 3 * NP_W - 2 * NP_GAP) / 2;
-  const int NP_START_Y = UI_SY(132);
+  const int NP_START_Y = UI_HD(218, UI_SY(132));
 
   const char *np_labels_f[] = {"1", "2", "3", "4", "5", "6",
                                "7", "8", "9", ".", "0", "T"};

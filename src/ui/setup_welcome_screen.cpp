@@ -137,15 +137,22 @@ void buildWelcomeScreen() {
   // (480 - 16 - 20) / 3 = 148. Nothing else on this screen moves. The labels
   // drop their "EN " / "DE " prefix to make room - "Deutsch" is 76 px at this
   // font and "Français" 76, well inside 148.
-  const int LB_W = UI_SX(148), LB_H = UI_SY(52), LB_Y = UI_SY(76);
-  const int LB_X_EN = UI_SX(8), LB_X_DE = UI_SX(166), LB_X_FR = UI_SX(324);
+  const int COL_W = UI_HD(760, UI_SX(464));
+  const int COL_X = (DISPLAY_W_PX - COL_W) / 2;
+  const int LB_GAP = UI_HD(20, UI_SX(10));
+  const int LB_W = (COL_W - 2 * LB_GAP) / 3;
+  const int LB_H = UI_HD(72, UI_SY(52));
+  const int LB_Y = UI_HD(124, UI_SY(76));
+  const int LB_X_EN = COL_X;
+  const int LB_X_DE = COL_X + LB_W + LB_GAP;
+  const int LB_X_FR = COL_X + 2 * (LB_W + LB_GAP);
 
   wel_btn_en = lv_btn_create(scr_welcome);
   lv_obj_set_size(wel_btn_en, LB_W, LB_H);
   lv_obj_set_pos(wel_btn_en, LB_X_EN, LB_Y);
   lv_obj_set_style_bg_color(wel_btn_en, lv_color_hex(UI_COL_CHOICE_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(wel_btn_en, UI_SS(10), 0);
+  lv_obj_set_style_radius(wel_btn_en, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(wel_btn_en, 0, 0);
   lv_obj_set_style_border_width(wel_btn_en, UI_SS(2), 0);
   wel_lbl_en = lv_label_create(wel_btn_en);
@@ -170,7 +177,7 @@ void buildWelcomeScreen() {
   lv_obj_set_pos(wel_btn_de, LB_X_DE, LB_Y);
   lv_obj_set_style_bg_color(wel_btn_de, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(wel_btn_de, UI_SS(10), 0);
+  lv_obj_set_style_radius(wel_btn_de, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(wel_btn_de, 0, 0);
   lv_obj_set_style_border_width(wel_btn_de, UI_SS(2), 0);
   wel_lbl_de = lv_label_create(wel_btn_de);
@@ -196,7 +203,7 @@ void buildWelcomeScreen() {
   lv_obj_set_pos(wel_btn_fr, LB_X_FR, LB_Y);
   lv_obj_set_style_bg_color(wel_btn_fr, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(wel_btn_fr, UI_SS(10), 0);
+  lv_obj_set_style_radius(wel_btn_fr, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(wel_btn_fr, 0, 0);
   lv_obj_set_style_border_width(wel_btn_fr, UI_SS(2), 0);
   wel_lbl_fr = lv_label_create(wel_btn_fr);
@@ -222,15 +229,15 @@ void buildWelcomeScreen() {
   }
   lv_obj_set_style_text_color(lbl_tzc, lv_color_hex(UI_COL_INK_2), 0);
   lv_obj_set_style_text_font(lbl_tzc, UI_FONT_14, 0);
-  lv_obj_set_pos(lbl_tzc, UI_SX(12), UI_SY(140));
+  lv_obj_set_pos(lbl_tzc, COL_X + UI_HD(6, UI_SX(4)), UI_HD(226, UI_SY(140)));
 
   lv_obj_t *btn_tz = lv_btn_create(scr_welcome);
-  lv_obj_set_size(btn_tz, UI_SX(464), UI_SY(44));
-  lv_obj_set_pos(btn_tz, UI_SX(8), UI_SY(160));
+  lv_obj_set_size(btn_tz, COL_W, UI_HD(64, UI_SY(44)));
+  lv_obj_set_pos(btn_tz, COL_X, UI_HD(260, UI_SY(160)));
   lv_obj_set_style_bg_color(btn_tz, lv_color_hex(UI_COL_ROW), 0);
   lv_obj_set_style_bg_color(btn_tz, lv_color_hex(UI_COL_ROW_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_tz, UI_SS(10), 0);
+  lv_obj_set_style_radius(btn_tz, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(btn_tz, 0, 0);
   lv_obj_set_style_border_width(btn_tz, UI_SS(1), 0);
   lv_obj_set_style_border_color(btn_tz, lv_color_hex(UI_COL_ROW_PRESSED), 0);
@@ -239,13 +246,13 @@ void buildWelcomeScreen() {
   lv_label_set_text(wel_lbl_tz, "");
   lv_obj_set_style_text_color(wel_lbl_tz, lv_color_hex(UI_COL_INK), 0);
   lv_obj_set_style_text_font(wel_lbl_tz, UI_FONT_16, 0);
-  lv_obj_align(wel_lbl_tz, LV_ALIGN_LEFT_MID, UI_SX(14), 0);
+  lv_obj_align(wel_lbl_tz, LV_ALIGN_LEFT_MID, UI_HD(20, UI_SX(14)), 0);
 
   lv_obj_t *lbl_tz_arr = lv_label_create(btn_tz);
   lv_label_set_text(lbl_tz_arr, LV_SYMBOL_RIGHT);
   lv_obj_set_style_text_color(lbl_tz_arr, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_tz_arr, UI_FONT_16, 0);
-  lv_obj_align(lbl_tz_arr, LV_ALIGN_RIGHT_MID, UI_SX(-14), 0);
+  lv_obj_align(lbl_tz_arr, LV_ALIGN_RIGHT_MID, UI_HD(-20, UI_SX(-14)), 0);
 
   lv_obj_add_event_cb(
       btn_tz,
@@ -269,17 +276,17 @@ void buildWelcomeScreen() {
   lv_obj_set_style_text_font(lbl_hint, UI_FONT_12, 0);
   lv_obj_set_style_text_align(lbl_hint, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(lbl_hint, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(lbl_hint, UI_SX(440));
-  lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0, UI_SY(214));
+  lv_obj_set_width(lbl_hint, COL_W);
+  lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0, UI_HD(352, UI_SY(214)));
 
   // ---- one commit point for both answers -----------------------------
   lv_obj_t *btn_next = lv_btn_create(scr_welcome);
-  lv_obj_set_size(btn_next, UI_SX(200), UI_SY(50));
-  lv_obj_align(btn_next, LV_ALIGN_BOTTOM_MID, 0, UI_SY(-10));
+  lv_obj_set_size(btn_next, UI_HD(280, UI_SX(200)), UI_HD(64, UI_SY(50)));
+  lv_obj_align(btn_next, LV_ALIGN_BOTTOM_MID, 0, UI_HD(-28, UI_SY(-10)));
   lv_obj_set_style_bg_color(btn_next, lv_color_hex(UI_COL_CHOICE_BG), 0);
   lv_obj_set_style_bg_color(btn_next, lv_color_hex(UI_COL_CHOICE_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_next, UI_SS(10), 0);
+  lv_obj_set_style_radius(btn_next, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(btn_next, 0, 0);
   lv_obj_set_style_border_width(btn_next, UI_SS(2), 0);
   lv_obj_set_style_border_color(btn_next, lv_color_hex(UI_COL_ACCENT), 0);
@@ -406,13 +413,19 @@ void buildFirstBootScreen() {
     lv_obj_center(lbl_cx);
   }
 
+  const int FB_BW = UI_HD(310, UI_SX(226));
+  const int FB_BH = UI_HD(68, UI_SY(48));
+  const int FB_GAP = UI_HD(24, UI_SX(4));
+  const int FB_X0 = (DISPLAY_W_PX - 2 * FB_BW - FB_GAP) / 2;
+  const int FB_BY = UI_HD(420, UI_SY(252));
+
   lv_obj_t *btn_start = lv_btn_create(scr_first_boot);
-  lv_obj_set_size(btn_start, UI_SX(226), UI_SY(48));
-  lv_obj_set_pos(btn_start, UI_SX(12), UI_SY(252));
+  lv_obj_set_size(btn_start, FB_BW, FB_BH);
+  lv_obj_set_pos(btn_start, FB_X0, FB_BY);
   lv_obj_set_style_bg_color(btn_start, lv_color_hex(UI_COL_GO_BG), 0);
   lv_obj_set_style_bg_color(btn_start, lv_color_hex(UI_COL_GO_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_start, UI_SS(10), 0);
+  lv_obj_set_style_radius(btn_start, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(btn_start, 0, 0);
   lv_obj_set_style_border_width(btn_start, UI_SS(1), 0);
   lv_obj_set_style_border_color(btn_start, lv_color_hex(UI_COL_GO_BG_PRESSED),
@@ -438,12 +451,12 @@ void buildFirstBootScreen() {
   lv_obj_align(lbl_start, LV_ALIGN_CENTER, 0, 0);
 
   lv_obj_t *btn_skip = lv_btn_create(scr_first_boot);
-  lv_obj_set_size(btn_skip, UI_SX(226), UI_SY(48));
-  lv_obj_set_pos(btn_skip, UI_SX(242), UI_SY(252));
+  lv_obj_set_size(btn_skip, FB_BW, FB_BH);
+  lv_obj_set_pos(btn_skip, FB_X0 + FB_BW + FB_GAP, FB_BY);
   lv_obj_set_style_bg_color(btn_skip, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_bg_color(btn_skip, lv_color_hex(UI_COL_LINE_SOFT),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_skip, UI_SS(10), 0);
+  lv_obj_set_style_radius(btn_skip, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(btn_skip, 0, 0);
   lv_obj_set_style_border_width(btn_skip, UI_SS(1), 0);
   lv_obj_set_style_border_color(btn_skip, lv_color_hex(UI_COL_LINE_SOFT), 0);

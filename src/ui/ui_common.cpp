@@ -117,18 +117,22 @@ lv_obj_t *addInfoRow(lv_obj_t *parent, int y, const char *label,
 lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
                       const char *sub, bool toggle_active,
                       lv_obj_t **out_help) {
-  // The help button eats 30 px on the right, so the text has to give way.
-  // Only when there is one - a row without help keeps its old width and its
-  // old line breaks.
-  const int text_w = out_help ? UI_SX(290) : UI_SX(320);
+  // The help button eats room on the right, so the text gives way when there is
+  // one.
+  const bool has_sub = sub && strlen(sub) > 0;
+  const int row_w = UI_HD(DISPLAY_W_PX - 48, UI_SX(456));
+  const int row_h = UI_HD(68, UI_SY(64));
+  const int text_x = UI_HD(58, UI_SX(52));
+  const int text_w = UI_HD(DISPLAY_W_PX - (out_help ? 260 : 196),
+                           out_help ? UI_SX(290) : UI_SX(320));
   lv_obj_t *btn = lv_btn_create(list);
-  lv_obj_set_size(btn, UI_SX(456), UI_SY(64));
+  lv_obj_set_size(btn, row_w, row_h);
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_ROW), 0);
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_ROW_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn, UI_SS(10), 0);
+  lv_obj_set_style_radius(btn, UI_RADIUS_ROW, 0);
   lv_obj_set_style_shadow_width(btn, 0, 0);
-  lv_obj_set_style_border_width(btn, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn,
                                 toggle_active
                                     ? lv_color_hex(UI_COL_ACCENT)
@@ -140,17 +144,17 @@ lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
   lv_label_set_text(ico, ico_sym);
   lv_obj_set_style_text_color(ico, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(ico, UI_FONT_20, 0);
-  lv_obj_align(ico, LV_ALIGN_LEFT_MID, UI_SX(14), 0);
+  lv_obj_align(ico, LV_ALIGN_LEFT_MID, UI_HD(18, UI_SX(14)), 0);
 
   lv_obj_t *lbl = lv_label_create(btn);
   lv_label_set_text(lbl, title);
   lv_obj_set_style_text_color(lbl, lv_color_hex(UI_COL_INK), 0);
   lv_obj_set_style_text_font(lbl, UI_FONT_16, 0);
   lv_obj_set_width(lbl, text_w);
-  lv_obj_align(lbl, LV_ALIGN_LEFT_MID, UI_SX(52),
-               sub && strlen(sub) > 0 ? UI_SY(-10) : 0);
+  lv_obj_align(lbl, LV_ALIGN_LEFT_MID, text_x,
+               has_sub ? UI_HD(-11, UI_SY(-10)) : 0);
 
-  if (sub && strlen(sub) > 0) {
+  if (has_sub) {
     lv_obj_t *slbl = lv_label_create(btn);
     lv_label_set_text(slbl, sub);
     lv_obj_set_style_text_color(slbl,
@@ -159,34 +163,28 @@ lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
                                 0);
     lv_obj_set_style_text_font(slbl, UI_FONT_12, 0);
     lv_obj_set_width(slbl, text_w);
-    lv_obj_align(slbl, LV_ALIGN_LEFT_MID, UI_SX(52), UI_SY(12));
+    lv_obj_align(slbl, LV_ALIGN_LEFT_MID, text_x, UI_HD(12, UI_SY(12)));
   }
 
   // Built BEFORE the arrow on purpose. Three call sites reach for the arrow
   // with lv_obj_get_child(btn, -1) to turn it into ON/OFF; appending here
   // instead would hand them this button and the toggles would lose their
   // state display.
-  //
-  // A circled ASCII "?" rather than an icon: FontAwesome's question-circle is
-  // in none of the 23 generated fonts and adding it would mean regenerating
-  // all of them, while 0x20-0x7F is in every one. The web UI already draws its
-  // help trigger exactly like this, so the two now match.
   if (out_help) {
+    const int help_sz = UI_HD(36, UI_SS(34));
     lv_obj_t *help = lv_btn_create(btn);
-    lv_obj_set_size(help, UI_SS(34), UI_SS(34));
-    lv_obj_align(help, LV_ALIGN_RIGHT_MID, UI_SX(-56), 0);
+    lv_obj_set_size(help, help_sz, help_sz);
+    lv_obj_align(help, LV_ALIGN_RIGHT_MID, UI_HD(-72, UI_SX(-56)), 0);
     lv_obj_set_style_bg_opa(help, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_color(help, lv_color_hex(UI_COL_ROW_PRESS_FILL),
                               LV_STATE_PRESSED);
     lv_obj_set_style_bg_opa(help, LV_OPA_COVER, LV_STATE_PRESSED);
     lv_obj_set_style_border_color(help, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_border_width(help, UI_SS(1), 0);
+    lv_obj_set_style_border_width(help, UI_HD(1, UI_SS(1)), 0);
     lv_obj_set_style_radius(help, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_shadow_width(help, 0, 0);
     lv_obj_set_style_pad_all(help, 0, 0);
-    // Below the 44 px touch minimum by design - a circle that big crowds the
-    // row. The hit area is widened instead, which costs nothing visually.
-    lv_obj_set_ext_click_area(help, UI_SS(6));
+    lv_obj_set_ext_click_area(help, UI_HD(8, UI_SS(6)));
     lv_obj_t *q = lv_label_create(help);
     lv_label_set_text(q, "?");
     lv_obj_set_style_text_color(q, lv_color_hex(UI_COL_ACCENT), 0);
@@ -199,13 +197,9 @@ lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
   lv_label_set_text(arr, LV_SYMBOL_RIGHT);
   lv_obj_set_style_text_color(arr, lv_color_hex(UI_COL_INK_FAINT), 0);
   lv_obj_set_style_text_font(arr, UI_FONT_16, 0);
-  lv_obj_align(arr, LV_ALIGN_RIGHT_MID, UI_SX(-14), 0);
-  // Bounded, because callers overwrite this with words. Without a width the
-  // label is LV_SIZE_CONTENT pinned to the right edge, so it grows leftwards
-  // and walks straight through the help circle - which sits 42 px away. The
-  // text stays right aligned inside the box, so every existing row with its
-  // ON/OFF or symbol renders exactly as before.
-  lv_obj_set_width(arr, out_help ? UI_SX(42) : UI_SX(120));
+  lv_obj_align(arr, LV_ALIGN_RIGHT_MID, UI_HD(-18, UI_SX(-14)), 0);
+  lv_obj_set_width(arr, out_help ? UI_HD(56, UI_SX(42))
+                                 : UI_HD(130, UI_SX(120)));
   lv_obj_set_style_text_align(arr, LV_TEXT_ALIGN_RIGHT, 0);
   lv_label_set_long_mode(arr, LV_LABEL_LONG_DOT);
   return btn;
@@ -222,12 +216,13 @@ void markListBtnChosen(lv_obj_t *btn, bool active) {
 
 void addBackButton(lv_obj_t *parent, lv_event_cb_t cb) {
   lv_obj_t *btn = lv_btn_create(parent);
-  lv_obj_set_size(btn, UI_SS(44), UI_SS(44));
-  lv_obj_align(btn, LV_ALIGN_TOP_LEFT, UI_SX(4), UI_SY(2));
+  lv_obj_set_size(btn, UI_HD(46, UI_SS(44)), UI_HD(46, UI_SS(44)));
+  lv_obj_align(btn, LV_ALIGN_TOP_LEFT, UI_HD(10, UI_SX(4)),
+               UI_HD(6, UI_SY(2)));
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_PRESS_FILL),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(btn, 0, 0);
   lv_obj_set_style_border_width(btn, 0, 0);
   lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, NULL);
@@ -240,12 +235,13 @@ void addBackButton(lv_obj_t *parent, lv_event_cb_t cb) {
 
 void addCloseButton(lv_obj_t *parent) {
   lv_obj_t *btn = lv_btn_create(parent);
-  lv_obj_set_size(btn, UI_SS(44), UI_SS(44));
-  lv_obj_align(btn, LV_ALIGN_TOP_RIGHT, UI_SX(-4), UI_SY(2));
+  lv_obj_set_size(btn, UI_HD(46, UI_SS(44)), UI_HD(46, UI_SS(44)));
+  lv_obj_align(btn, LV_ALIGN_TOP_RIGHT, UI_HD(-10, UI_SX(-4)),
+               UI_HD(6, UI_SY(2)));
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_BAD_BG), 0);
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_BAD_BG_PRESSED),
                             LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn, UI_SS(8), 0);
+  lv_obj_set_style_radius(btn, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(btn, 0, 0);
   lv_obj_set_style_border_width(btn, 0, 0);
   lv_obj_add_event_cb(
@@ -268,7 +264,7 @@ void uiSecondaryFill(lv_obj_t *btn) {
     return;
   }
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_ROW), 0);
-  lv_obj_set_style_border_width(btn, UI_SS(1), 0);
+  lv_obj_set_style_border_width(btn, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_border_color(btn, lv_color_hex(UI_COL_ROW_PRESSED), 0);
   // Under the finger a shade darker than the row, not the dark frame colour
   // the callers set for the dark palettes: on a light one that flashed black.
@@ -285,7 +281,7 @@ void buildSubHeader(lv_obj_t *parent, const char *title, lv_event_cb_t back_cb,
   lv_label_set_text(lbl_title, title);
   lv_obj_set_style_text_color(lbl_title, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_title, UI_FONT_18, 0);
-  lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, UI_SY(12));
+  lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, UI_HD(16, UI_SY(12)));
 
   addCloseButton(parent);
 }
@@ -348,21 +344,23 @@ uint32_t filamanStatusColor(int status_id) {
 }
 
 lv_obj_t *addHeaderHelp(lv_obj_t *scr, int title_id, int text_id) {
+  const int help_sz = UI_HD(38, UI_SS(34));
   lv_obj_t *help = lv_btn_create(scr);
-  lv_obj_set_size(help, UI_SS(34), UI_SS(34));
-  lv_obj_set_pos(help, UI_SX(386), UI_SY(5));
+  lv_obj_set_size(help, help_sz, help_sz);
+  lv_obj_set_pos(help, UI_HD(DISPLAY_W_PX - 104, UI_SX(386)),
+                 UI_HD(10, UI_SY(5)));
   lv_obj_set_style_bg_opa(help, LV_OPA_TRANSP, 0);
   lv_obj_set_style_bg_color(help, lv_color_hex(UI_COL_ROW_PRESS_FILL),
                             LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(help, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_border_color(help, lv_color_hex(UI_COL_ACCENT), 0);
-  lv_obj_set_style_border_width(help, UI_SS(1), 0);
+  lv_obj_set_style_border_width(help, UI_HD(1, UI_SS(1)), 0);
   lv_obj_set_style_radius(help, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_shadow_width(help, 0, 0);
   lv_obj_set_style_pad_all(help, 0, 0);
   // Below the 44 px touch minimum by design, like the row help: the hit area
   // is widened instead.
-  lv_obj_set_ext_click_area(help, UI_SS(6));
+  lv_obj_set_ext_click_area(help, UI_HD(8, UI_SS(6)));
   lv_obj_add_event_cb(help, infoPopupEventCb, LV_EVENT_CLICKED,
                       INFO_POPUP_ARG(title_id, text_id));
   lv_obj_t *q = lv_label_create(help);
@@ -412,16 +410,17 @@ lv_obj_t *buildOverlayScreen() {
 // The list body every settings screen uses. These fourteen lines stood word
 // for word in seven files, each with the same warning comment attached.
 lv_obj_t *buildOptionList(lv_obj_t *parent) {
+  const int list_y = UI_HD(60, UI_SY(57));
   lv_obj_t *list = lv_obj_create(parent);
-  lv_obj_set_size(list, DISPLAY_W_PX, DISPLAY_H_PX - UI_SY(57));
-  lv_obj_set_pos(list, 0, UI_SY(57));
+  lv_obj_set_size(list, DISPLAY_W_PX, DISPLAY_H_PX - list_y);
+  lv_obj_set_pos(list, 0, list_y);
   lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_width(list, 0, 0);
-  lv_obj_set_style_pad_left(list, UI_SX(12), 0);
-  lv_obj_set_style_pad_right(list, UI_SX(12), 0);
-  lv_obj_set_style_pad_top(list, UI_SY(6), 0);
-  lv_obj_set_style_pad_bottom(list, UI_SY(6), 0);
-  lv_obj_set_style_pad_row(list, UI_SY(6), 0);
+  lv_obj_set_style_pad_left(list, UI_HD(24, UI_SX(12)), 0);
+  lv_obj_set_style_pad_right(list, UI_HD(24, UI_SX(12)), 0);
+  lv_obj_set_style_pad_top(list, UI_HD(10, UI_SY(6)), 0);
+  lv_obj_set_style_pad_bottom(list, UI_HD(12, UI_SY(6)), 0);
+  lv_obj_set_style_pad_row(list, UI_HD(8, UI_SY(6)), 0);
   // makeListBtn() never positions its button, it relies on the parent's
   // layout. Without a flex flow every entry lands on the content origin and
   // only the last one added is visible.

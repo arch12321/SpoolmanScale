@@ -14,6 +14,16 @@
 // Busy, the card is as short as the wait card, which looked empty at the
 // house card's height (Nikolai, 23.09.2026). The answer takes the house
 // card's height and rows: icon, title, text, a button across.
+#if UI_IS_HD
+#define PC_BUSY_H 250
+#define PC_ARC_SIZE 54
+#define PC_ARC_Y 32
+#define PC_ARC_W 6
+#define PC_ARC_DEG 70
+#define PC_ARC_STEP_DEG 18
+#define PC_BUSY_TITLE_Y 112
+#define PC_BUSY_TEXT_Y 162
+#else
 #define PC_BUSY_H UI_SY(170)
 #define PC_ARC_SIZE UI_SS(44)
 #define PC_ARC_Y UI_SY(18)
@@ -22,6 +32,7 @@
 #define PC_ARC_STEP_DEG 18
 #define PC_BUSY_TITLE_Y UI_SY(76)
 #define PC_BUSY_TEXT_Y UI_SY(120)
+#endif
 #define PC_TEXT_W (UI_POPUP_W - UI_CARD_TEXT_PAD)
 
 // The session calls back far more often than a frame is worth drawing.

@@ -80,6 +80,7 @@
 #include "ui/confirm_popup.h"
 #include "ui/connection_screen.h"
 #include "ui/diag_banner.h"
+#include "ui/display_screen.h"
 #include "ui/dried_action.h"
 #include "ui/drying_reminder_screen.h"
 #include "ui/extra_fields_screen.h"
@@ -125,6 +126,7 @@
 #include "ui/theme.h"
 #include "ui/timezone_screen.h"
 #include "ui/unknown_spool_popup.h"
+#include "ui/update_badges.h"
 #include "ui/weight_format.h"
 #include "ui/wifi_menu_screen.h"
 #include "ui/wifi_portal_screen.h"
@@ -1318,6 +1320,62 @@ void appLoop() {
   if (finish_setup_pending) {
     finish_setup_pending = false;
     showMainScreen();
+  }
+  if (apply_theme_live_pending) {
+    apply_theme_live_pending = false;
+    logSD("UI: Applying theme live");
+    showMainScreen();
+    statusClearSync(false);
+    lbl_ok_ptr = nullptr;
+    tare_msg_ms = 0;
+    lv_obj_clean(lv_scr_act());
+    lbl_hdr_sd = nullptr;
+    lbl_hdr_wifi = nullptr;
+    lbl_hdr_bt = nullptr;
+    lbl_hdr_nfc = nullptr;
+    lbl_hdr_scl = nullptr;
+    lbl_hdr_scans = nullptr;
+    lbl_hdr_ip = nullptr;
+    lbl_hdr_sm = nullptr;
+    lbl_no_scale = nullptr;
+    btn_ams_main = nullptr;
+    lbl_ams_main = nullptr;
+    bar_ams_main_fill = nullptr;
+    lbl_burger_badge = nullptr;
+    btn_location = nullptr;
+    btn_weight_main = nullptr;
+    lbl_weight_main_lbl = nullptr;
+    lbl_scale_weight = nullptr;
+    lbl_scale_diff = nullptr;
+    lbl_spoolman_dried = nullptr;
+    lbl_keys = nullptr;
+    lbl_raw_info = nullptr;
+    lbl_bag_sm_diff = nullptr;
+    lbl_spool_tare = nullptr;
+    uiThemeBegin();
+    buildUI();
+    updateHeaderStatus();
+    updateLinkButton();
+    updateAmsAffordance();
+    showUpdateBadges(update_available);
+    if (tag_present) {
+      updateDisplay();
+      if (sm_found) {
+        tagLookupForget();
+      }
+      paintTagStatus();
+    } else {
+      paintTagStatus();
+      if (lbl_spoolman_weight) {
+        lv_label_set_text(lbl_spoolman_weight,
+                          wifi_ok ? "---" : T(STR_NO_WIFI));
+      }
+    }
+    buildSettingsScreen();
+    buildDisplayScreen();
+    hideAllOverlays();
+    lv_obj_clear_flag(scr_display, LV_OBJ_FLAG_HIDDEN);
+    resetActivityTimer();
   }
   // Hide tare confirmation
   if (tare_msg_ms > 0 && millis() - tare_msg_ms > 800) {

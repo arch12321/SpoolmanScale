@@ -18,6 +18,18 @@
 // Two columns, one per step: a QR code in a white frame with its text below.
 // The frame is the quiet zone a phone camera needs on the dark screen; the
 // code itself fills its canvas almost to the edge.
+#if UI_IS_HD
+#define PORTAL_QR_SIZE 200
+#define PORTAL_QR_FRAME 10
+#define PORTAL_COL_OFFSET 240
+#define PORTAL_STEP_Y 78
+#define PORTAL_QR_Y 114
+#define PORTAL_LINE1_Y 352
+#define PORTAL_LINE2_Y 386
+#define PORTAL_HINT_Y 448
+#define PORTAL_STATUS_Y 508
+#define PORTAL_TEXT_W 780
+#else
 #define PORTAL_QR_SIZE UI_SS(120)
 #define PORTAL_QR_FRAME UI_SS(6)
 #define PORTAL_COL_OFFSET UI_SX(120) // column centres at 240 -/+ this
@@ -28,6 +40,7 @@
 #define PORTAL_HINT_Y UI_SY(262)
 #define PORTAL_STATUS_Y UI_SY(288)
 #define PORTAL_TEXT_W UI_SX(440)
+#endif
 
 static lv_obj_t *lbl_portal_status = nullptr;
 static bool portal_start_pending = false;

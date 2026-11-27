@@ -7,12 +7,11 @@
 #include "app/app_state.h"
 #include "ui/theme.h"
 
-// The bar is 22 px high and catches nothing outside itself, so the button
-// takes the bar's height and gets its width for the finger.
-#define SC_CHIP_W UI_SX(40)
-#define SC_CHIP_H UI_SY(20)
-#define SC_CHIP_GAP UI_SX(8)
-#define SC_CHIP_EXT_X UI_SS(12)
+// On HD the status bar is taller, so keep the button proportional.
+#define SC_CHIP_W UI_HD(48, UI_SX(40))
+#define SC_CHIP_H UI_HD(26, UI_SY(20))
+#define SC_CHIP_GAP UI_HD(12, UI_SX(8))
+#define SC_CHIP_EXT_X UI_HD(14, UI_SS(12))
 #define SC_TEXT_MAX 64
 
 static lv_obj_t *s_chip = nullptr;

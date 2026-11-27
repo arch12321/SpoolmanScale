@@ -6,8 +6,8 @@
 #include <lvgl.h>
 
 namespace {
-constexpr int BADGE_SIZE = UI_SS(18);
-constexpr int BADGE_BORDER = UI_SS(2);
+constexpr int BADGE_SIZE = UI_HD(16, UI_SS(18));
+constexpr int BADGE_BORDER = UI_HD(2, UI_SS(2));
 } // namespace
 
 static void setBadgeVisible(lv_obj_t *badge, bool show) {

@@ -77,8 +77,21 @@ void buildSettingsScreen() {
       {LV_SYMBOL_SETTINGS, T(STR_TILE_SYSTEM), T(STR_TILE_SYSTEM_SUB),
        UI_COL_ROW},
   };
+#if UI_IS_HD
+  const int tx[] = {28, 524, 28, 524};
+  const int ty[] = {76, 76, 330, 330};
+  const int tw = 472;
+  const int th = 236;
+  const int ico_dy = -42;
+  const int sub_dy = 34;
+#else
   int tx[] = {UI_SX(8), UI_SX(242), UI_SX(8), UI_SX(242)};
   int ty[] = {UI_SY(60), UI_SY(60), UI_SY(186), UI_SY(186)};
+  const int tw = UI_SX(226);
+  const int th = UI_SY(118);
+  const int ico_dy = UI_SY(-30);
+  const int sub_dy = UI_SY(22);
+#endif
 
   // Kept so the update dot can be anchored to it after the loop.
   lv_obj_t *tile_system = nullptr;
@@ -87,15 +100,15 @@ void buildSettingsScreen() {
     lv_obj_t *tile = lv_btn_create(scr_settings);
     if (i == 3)
       tile_system = tile;
-    lv_obj_set_size(tile, UI_SX(226), UI_SY(118));
+    lv_obj_set_size(tile, tw, th);
     lv_obj_set_pos(tile, tx[i], ty[i]);
     lv_obj_set_style_bg_color(tile, lv_color_hex(tiles[i].col), 0);
     lv_obj_set_style_bg_color(
         tile, lv_color_hex(uiShade(tiles[i].col, UI_SHADE_PRESSED)),
         LV_STATE_PRESSED);
-    lv_obj_set_style_radius(tile, UI_RADIUS_ROW, 0);
+    lv_obj_set_style_radius(tile, UI_RADIUS_BOX, 0);
     lv_obj_set_style_shadow_width(tile, 0, 0);
-    lv_obj_set_style_border_width(tile, UI_SS(1), 0);
+    lv_obj_set_style_border_width(tile, UI_HD(1, UI_SS(1)), 0);
     lv_obj_set_style_border_color(
         tile, lv_color_hex(uiShade(tiles[i].col, UI_SHADE_BORDER)), 0);
 
@@ -103,7 +116,7 @@ void buildSettingsScreen() {
     lv_label_set_text(ico, tiles[i].icon);
     lv_obj_set_style_text_color(ico, lv_color_hex(UI_COL_ACCENT), 0);
     lv_obj_set_style_text_font(ico, UI_FONT_24, 0);
-    lv_obj_align(ico, LV_ALIGN_CENTER, 0, UI_SY(-30));
+    lv_obj_align(ico, LV_ALIGN_CENTER, 0, ico_dy);
 
     lv_obj_t *lbl = lv_label_create(tile);
     lv_label_set_text(lbl, tiles[i].label);
@@ -115,7 +128,7 @@ void buildSettingsScreen() {
     lv_label_set_text(sub, tiles[i].sub);
     lv_obj_set_style_text_color(sub, lv_color_hex(UI_COL_CAPTION), 0);
     lv_obj_set_style_text_font(sub, UI_FONT_12, 0);
-    lv_obj_align(sub, LV_ALIGN_CENTER, 0, UI_SY(22));
+    lv_obj_align(sub, LV_ALIGN_CENTER, 0, sub_dy);
 
     lv_obj_add_event_cb(
         tile,

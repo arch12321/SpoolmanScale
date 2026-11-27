@@ -66,9 +66,10 @@ static void buildDryNumpadScreen(int target) {
 
   // Numpad 3x4 Grid: 1-9, DEL, 0, SAVE (standard pattern)
   // Row4: [DEL][0][SAVE] - SAVE replaces separate button below
-  const int NP_W = UI_SX(136), NP_H = UI_SY(36), NP_GAP = UI_SS(4);
+  const int NP_W = UI_HD(176, UI_SX(136)), NP_H = UI_HD(76, UI_SY(36)),
+            NP_GAP = UI_HD(12, UI_SS(4));
   const int NP_X0 = (DISPLAY_W_PX - 3 * NP_W - 2 * NP_GAP) / 2;
-  const int NP_Y0 = UI_SY(122);
+  const int NP_Y0 = UI_HD(210, UI_SY(122));
   static const char *keys[] = {"1", "2", "3", "4",   "5", "6",
                                "7", "8", "9", "DEL", "0", "OK"};
   int kx = 0, ky = 0, kw = NP_W, kh = NP_H,
