@@ -33,18 +33,17 @@ static_assert(BOARD_PANEL_ALIGN_X == 1 && BOARD_PANEL_ALIGN_Y == 1,
 static_assert(DISPLAY_W_PX == PANEL_W && DISPLAY_H_PX == PANEL_H,
               "UI resolution does not match the 1024x600 panel");
 
-// Standard ST7262 1024x600 porches with a 16 MHz pixel clock: 1344 x 635
-// clocks per frame (~18.75 Hz). With 10-line bounce buffers (20.48 KB), each
-// bounce refill window lasts 10 * 1344 / 16 MHz = 840 us against ~670 us of
-// octal PSRAM copy time, leaving headroom so WiFi/flash writes do not roll
-// the picture.
-static constexpr uint32_t LCD_PCLK_HZ = 16000000;
+// Max-refresh ST7262 1024x600 timings on 80 MHz octal PSRAM + XIP-from-PSRAM:
+// 1194 x 619 clocks per frame at 18 MHz (~17.78 MHz actual from 160 MHz / 9)
+// gives ~24.0 Hz and a ~671 us 10-line bounce refill window, sitting right at
+// the ~670 us octal PSRAM copy ceiling.
+static constexpr uint32_t LCD_PCLK_HZ = 18000000;
 static constexpr uint32_t LCD_HSYNC_PULSE = 20;
-static constexpr uint32_t LCD_HSYNC_BACK = 140;
-static constexpr uint32_t LCD_HSYNC_FRONT = 160;
+static constexpr uint32_t LCD_HSYNC_BACK = 70;
+static constexpr uint32_t LCD_HSYNC_FRONT = 80;
 static constexpr uint32_t LCD_VSYNC_PULSE = 3;
-static constexpr uint32_t LCD_VSYNC_BACK = 20;
-static constexpr uint32_t LCD_VSYNC_FRONT = 12;
+static constexpr uint32_t LCD_VSYNC_BACK = 8;
+static constexpr uint32_t LCD_VSYNC_FRONT = 8;
 
 static constexpr size_t LCD_BOUNCE_LINES = 10;
 static constexpr size_t LCD_DMA_BURST_BYTES = 64;
@@ -167,6 +166,10 @@ void panelWrite(int32_t x, int32_t y, int32_t w, int32_t h,
                 const uint16_t *px) {
   if (!s_fb)
     return;
+  if (x == 0 && w == PANEL_W) {
+    memcpy(s_fb + y * PANEL_W, px, (size_t)w * (size_t)h * sizeof(uint16_t));
+    return;
+  }
   for (int32_t row = 0; row < h; row++) {
     memcpy(s_fb + (y + row) * PANEL_W + x, px + row * w,
            (size_t)w * sizeof(uint16_t));

@@ -28,7 +28,6 @@
 #include "hardware/scale.h"
 #include "hardware/scale_state.h"
 #include "hardware/sd_logger.h"
-#include "lang.h"
 #include "services/ams_assign.h"
 #include "services/ams_pick.h"
 #include "services/ams_presence.h"
@@ -133,6 +132,7 @@
 #include "web/web_access.h"
 #include "web/web_jobs.h"
 #include "web/web_server.h"
+#include "lang.h"
 
 namespace {
 constexpr unsigned long NO_TAG_CLEAR_MS = 60000;
@@ -522,7 +522,7 @@ void appLoop() {
   prefsDeferWrites(true);
   perfLoopMark();
   perfSection("ui");
-  lv_timer_handler();
+  const uint32_t lv_wait_ms = lv_timer_handler();
   perfUiDone();
   renderBenchTick();
   screenshotTick();
@@ -2539,5 +2539,5 @@ void appLoop() {
   }
 
   perfSection("tail");
-  delay(5);
+  delay(lv_wait_ms < 5 ? (lv_wait_ms > 0 ? lv_wait_ms : 1) : 5);
 }

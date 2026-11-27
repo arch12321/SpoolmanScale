@@ -20,13 +20,20 @@
 
 #include "lang.h"
 
-// The page's frame is the CrowPanel's: four pixels of air around everything
-// and a header of 36 over the page.
-#define AMSB_PAD          4
-#define AMSB_HDR_H        36
-#define AMSB_HDR_GAP      10
-#define AMSB_TITLE_W      140
-#define AMSB_TOUCH_PAD    12
+// The page's frame scales with the native panel resolution.
+static inline int amsBoardScaleY(int v) {
+  const int h = displayNativeH() > 0 ? displayNativeH() : 480;
+  return (h == 480) ? v : (v * h + 240) / 480;
+}
+static inline int amsBoardScaleX(int v) {
+  const int w = displayNativeW() > 0 ? displayNativeW() : 800;
+  return (w == 800) ? v : (v * w + 400) / 800;
+}
+#define AMSB_PAD          amsBoardScaleX(8)
+#define AMSB_HDR_H        amsBoardScaleY(38)
+#define AMSB_HDR_GAP      amsBoardScaleX(12)
+#define AMSB_TITLE_W      amsBoardScaleX(160)
+#define AMSB_TOUCH_PAD    amsBoardScaleY(12)
 
 // How often the page asks the server again while it stands, the CrowPanel's
 // ten seconds, and how long a request may hold the loop. Shorter than the AMS
@@ -98,7 +105,8 @@ static void setStatus(const char* text) {
 static lv_obj_t* headerSymbol(lv_obj_t* header, const char* symbol, lv_event_cb_t cb) {
   lv_obj_t* l = lv_label_create(header);
   if (!l) return nullptr;
-  lv_obj_set_style_text_font(l, &lv_font_montserrat_ext_18, 0);
+  const bool large = displayNativeH() >= 600;
+  lv_obj_set_style_text_font(l, large ? &lv_font_montserrat_ext_22 : &lv_font_montserrat_ext_18, 0);
   lv_obj_set_style_text_color(l, lv_color_hex(amsboard::viewAccentRgb()), 0);
   lv_label_set_text(l, symbol);
   lv_obj_add_flag(l, LV_OBJ_FLAG_CLICKABLE);
@@ -159,9 +167,10 @@ static void buildScreen() {
     s_close_pending = true;
   });
 
+  const bool large = displayNativeH() >= 600;
   lv_obj_t* title = lv_label_create(header);
   if (title) {
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_ext_22, 0);
+    lv_obj_set_style_text_font(title, large ? &lv_font_montserrat_ext_24 : &lv_font_montserrat_ext_20, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(amsboard::viewTextRgb()), 0);
     lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
     lv_obj_set_width(title, AMSB_TITLE_W);
@@ -172,7 +181,7 @@ static void buildScreen() {
   // the next one.
   s_status = lv_label_create(header);
   if (s_status) {
-    lv_obj_set_style_text_font(s_status, &lv_font_montserrat_ext_12, 0);
+    lv_obj_set_style_text_font(s_status, large ? &lv_font_montserrat_ext_16 : &lv_font_montserrat_ext_12, 0);
     lv_obj_set_style_text_color(s_status, lv_color_hex(amsboard::viewAccentRgb()), 0);
     lv_label_set_long_mode(s_status, LV_LABEL_LONG_DOT);
     lv_obj_set_flex_grow(s_status, 1);

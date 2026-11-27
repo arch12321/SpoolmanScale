@@ -13,7 +13,6 @@
 #include "app/backend_switch.h"
 #include "app_config.h"
 #include "hardware/sd_logger.h"
-#include "lang.h"
 #include "services/backend_api.h"
 #include "services/server_reach.h"
 #include "services/spool_cache.h"
@@ -23,6 +22,8 @@
 #include "services/user_options.h"
 #include "ui/main_screen_helpers.h"
 #include "ui/price_pad.h"
+
+#include "lang.h"
 #include "ui/spool_flow_internal.h"
 #include "ui/spoolman_lookup.h"
 #include "ui/tag_db_diff_popup.h"

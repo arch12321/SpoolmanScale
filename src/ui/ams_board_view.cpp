@@ -270,6 +270,7 @@ void applyHeaderClimate(OverviewCard &card, const String &temperature, const Str
                         bool drying) {
   const bool showTemp = temperature.length() > 0;
   const bool showHum = humidity.length() > 0;
+  setHiddenIfChanged(card.climateBox, !showTemp && !showHum && !drying);
   setHiddenIfChanged(card.tempIcon, !showTemp);
   setHiddenIfChanged(card.tempText, !showTemp && !drying);
   if (card.tempText && (showTemp || drying)) {
@@ -557,11 +558,9 @@ void refreshOverviewBay(OverviewBay &bay, const OverviewUnit &unit, int index, b
       lv_obj_set_height(bay.root, lv_pct(100));
     }
     if (bay.swatch) {
-      // A thin bar on an AMS slot as on an AMS-HT one: the 16 pixels it gives
-      // up are the second line of a colour name that does not fit on one.
-      int swatchH = 22;
-      if (cellBay && !isHtKind(unit.amsKind)) {
-        swatchH = 28;
+      int swatchH = amsSy(54);
+      if (cellBay) {
+        swatchH = isHtKind(unit.amsKind) ? amsSy(36) : amsSy(44);
       }
       lv_obj_set_height(bay.swatch, swatchH);
     }
@@ -582,10 +581,12 @@ void refreshOverviewBay(OverviewBay &bay, const OverviewUnit &unit, int index, b
     setBorderWidthIfChanged(bay.root, 1);
     applyColorSwatch(bay.swatch, &bay.swatchFill, &bay.frost, &bay.highlight, &bay.overlay,
                      &bay.paint, bay.swatchSig, nullptr, 0, SwatchStyle::Flat, SwatchFinish::None,
-                     SwatchSparkle::None, SwatchFiber::None, COL_AMS_SOFT, true);
+                     SwatchSparkle::None, SwatchFiber::None, COL_AMS_CARD, true, false);
+    setHiddenIfChanged(bay.activePill, true);
+    setBgOpaIfChanged(bay.bayPill, LV_OPA_TRANSP);
     setTextColorIfChanged(bay.bayLabel, COL_MUTED);
-    if (bay.bayLabel) {
-      lv_obj_move_foreground(bay.bayLabel);
+    if (bay.bayPill) {
+      lv_obj_move_foreground(bay.bayPill);
     }
     setLabelIfChanged(bay.material, String("Empty"));
     setTextColorIfChanged(bay.material, COL_MUTED);
@@ -596,16 +597,20 @@ void refreshOverviewBay(OverviewBay &bay, const OverviewUnit &unit, int index, b
   }
 
   const uint32_t color = slot.colorCount > 0 ? slot.colors[0] : parseColor(slot.color);
-  const uint32_t ink = swatchInk(color);
   setBgColorIfChanged(bay.root, COL_AMS_SOFT);
   setBorderColorIfChanged(bay.root, spoolBorderColor(slot));
   setBorderWidthIfChanged(bay.root, slot.active ? 2 : 1);
   applyColorSwatch(bay.swatch, &bay.swatchFill, &bay.frost, &bay.highlight, &bay.overlay, &bay.paint,
                    bay.swatchSig, slot.colors, slot.colorCount, slot.colorStyle, slot.finish,
-                   slot.sparkle, slot.fiber, color, false);
-  setTextColorIfChanged(bay.bayLabel, ink);
-  if (bay.bayLabel) {
-    lv_obj_move_foreground(bay.bayLabel);
+                   slot.sparkle, slot.fiber, color, false, slot.active);
+  setBgOpaIfChanged(bay.bayPill, LV_OPA_70);
+  setTextColorIfChanged(bay.bayLabel, 0xFFFFFF);
+  setHiddenIfChanged(bay.activePill, !slot.active);
+  if (bay.bayPill) {
+    lv_obj_move_foreground(bay.bayPill);
+  }
+  if (bay.activePill) {
+    lv_obj_move_foreground(bay.activePill);
   }
   setLabelIfChanged(bay.material, slot.material.length() ? slot.material : String("--"));
   setTextColorIfChanged(bay.material, COL_TEXT);

@@ -36,13 +36,22 @@ static lv_disp_draw_buf_t draw_buf;
 // scrolling, a frame took 78 ms and over 60 of them were rendering, not the
 // bus. 20 lines cut the time per drawn line by 30 %.
 //
-// The buffer lives in PSRAM, which measured within 4 % of internal RAM at this
-// size and leaves the internal heap to WiFi and TLS. It is not larger because
-// of the data cache: 32 kB, shared with the fonts read from flash. 19 kB fit,
-// and an 80 line buffer (77 kB) rendered a quarter slower per line than this.
+// The buffer lives in PSRAM by default, which measured within 4 % of internal
+// RAM at 480 px wide and leaves the internal heap to WiFi and TLS. It is sized
+// to fit in the 32 kB data cache (shared with fonts read from flash): 20 lines
+// at 480 px is 19 kB, whereas an 80-line buffer (77 kB) rendered a quarter
+// slower per line. Wider panels (e.g. 1024 px) override BOARD_DRAW_BUF_LINES
+// and optionally BOARD_DRAW_BUF_INTERNAL to stay inside the cache and off the
+// PSRAM bus during bounce refills.
+#ifdef BOARD_DRAW_BUF_LINES
+static constexpr uint32_t DRAW_BUF_LINES          = BOARD_DRAW_BUF_LINES;
+#else
 static constexpr uint32_t DRAW_BUF_LINES          = 20;
-// Only for a device whose PSRAM does not answer, taken from the internal heap
-// at boot, when there is plenty of it.
+#endif
+#ifndef BOARD_DRAW_BUF_INTERNAL
+#define BOARD_DRAW_BUF_INTERNAL 0
+#endif
+// Fallback strip height when the primary heap allocation fails at boot.
 static constexpr uint32_t DRAW_BUF_FALLBACK_LINES = 10;
 static char draw_buf_info[16] = "";
 
@@ -239,15 +248,21 @@ bool displayHardwareBegin(void (*touch_activity_cb)()) {
 
   lv_init();
   uint32_t buf_lines = DRAW_BUF_LINES;
-  const char* buf_where = "psram";
+  const uint32_t primary_caps =
+      (BOARD_DRAW_BUF_INTERNAL ? MALLOC_CAP_INTERNAL : MALLOC_CAP_SPIRAM) | MALLOC_CAP_8BIT;
+  const uint32_t fallback_caps =
+      (BOARD_DRAW_BUF_INTERNAL ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL) | MALLOC_CAP_8BIT;
+  const char* buf_where = BOARD_DRAW_BUF_INTERNAL ? "int" : "psram";
   lv_color_t* buf = (lv_color_t*)heap_caps_malloc(
-      DRAW_BUF_W * buf_lines * sizeof(lv_color_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+      DRAW_BUF_W * buf_lines * sizeof(lv_color_t), primary_caps);
   if (!buf) {
-    Serial.println("Display: no PSRAM for the draw buffer, using internal RAM");
+    Serial.println(BOARD_DRAW_BUF_INTERNAL
+                       ? "Display: no internal RAM for the draw buffer, using PSRAM"
+                       : "Display: no PSRAM for the draw buffer, using internal RAM");
     buf_lines = DRAW_BUF_FALLBACK_LINES;
-    buf_where = "int";
+    buf_where = BOARD_DRAW_BUF_INTERNAL ? "psram" : "int";
     buf = (lv_color_t*)heap_caps_malloc(
-        DRAW_BUF_W * buf_lines * sizeof(lv_color_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        DRAW_BUF_W * buf_lines * sizeof(lv_color_t), fallback_caps);
   }
   if (!buf) {
     Serial.println("Display: no memory for the draw buffer");

@@ -2,6 +2,7 @@
 
 #include <lvgl.h>
 
+#include "hardware/display.h"
 #include "ui/ams_board_model.h"
 #include "ui/theme.h"
 
@@ -19,13 +20,37 @@
 namespace amsboard {
 
 
-// The page is laid out for this size. The board only opens on a panel that
-// has it.
-constexpr int SCREEN_WIDTH = 800;
-constexpr int SCREEN_HEIGHT = 480;
+// Base design dimensions (800x480) scaled at runtime to the panel's native
+// resolution (e.g. 1024x600 on Waveshare 7B).
+constexpr int BASE_WIDTH = 800;
+constexpr int BASE_HEIGHT = 480;
+constexpr int SCREEN_WIDTH = 1280;
+constexpr int SCREEN_HEIGHT = 800;
 constexpr int AMS2PRO_COUNT = 4;
 constexpr int SPOOL_LOW_PERCENT = 30;
 constexpr int SPOOL_CRITICAL_PERCENT = 15;
+
+inline int amsSx(int v) {
+  const int w = displayNativeW() > 0 ? displayNativeW() : BASE_WIDTH;
+  return (w == BASE_WIDTH) ? v : (v * w + BASE_WIDTH / 2) / BASE_WIDTH;
+}
+
+inline int amsSy(int v) {
+  const int h = displayNativeH() > 0 ? displayNativeH() : BASE_HEIGHT;
+  return (h == BASE_HEIGHT) ? v : (v * h + BASE_HEIGHT / 2) / BASE_HEIGHT;
+}
+
+inline int amsSs(int v) { return amsSy(v); }
+
+inline bool amsIsLargePanel() {
+  const int h = displayNativeH() > 0 ? displayNativeH() : BASE_HEIGHT;
+  return h >= 600;
+}
+
+#define AMSB_FONT_TITLE  (amsIsLargePanel() ? &lv_font_montserrat_ext_24 : &lv_font_montserrat_ext_20)
+#define AMSB_FONT_MAT    (amsIsLargePanel() ? &lv_font_montserrat_ext_18 : &lv_font_montserrat_ext_14)
+#define AMSB_FONT_BODY   (amsIsLargePanel() ? &lv_font_montserrat_ext_14 : &lv_font_montserrat_ext_12)
+#define AMSB_FONT_SMALL  (amsIsLargePanel() ? &lv_font_montserrat_ext_12 : &lv_font_montserrat_ext_10)
 
 // The page's palette by the names its code uses, each one a colour of the
 // running theme (ui/theme_palette.h). They are variables filled at boot, so
@@ -56,6 +81,8 @@ struct SwatchPaint {
   uint8_t style = 0;  // SwatchStyle
   uint8_t sparkle = 0;  // SwatchSparkle
   uint8_t fiber = 0;    // SwatchFiber
+  bool empty = true;
+  bool active = false;
   uint32_t colors[MAX_SLOT_COLORS] = {};
 };
 
@@ -66,7 +93,9 @@ struct OverviewBay {
   lv_obj_t *frost = nullptr;
   lv_obj_t *highlight = nullptr;
   lv_obj_t *overlay = nullptr;
+  lv_obj_t *bayPill = nullptr;
   lv_obj_t *bayLabel = nullptr;
+  lv_obj_t *activePill = nullptr;
   lv_obj_t *material = nullptr;
   lv_obj_t *desc = nullptr;
   lv_obj_t *climate = nullptr;
@@ -107,7 +136,7 @@ void applyColorSwatch(lv_obj_t *swatch, lv_obj_t **fillOut, lv_obj_t **frostOut,
                       lv_obj_t **highlightOut, lv_obj_t **overlayOut, SwatchPaint *paint,
                       uint32_t &sig, const uint32_t *colors, uint8_t count, SwatchStyle style,
                       SwatchFinish finish, SwatchSparkle sparkle, SwatchFiber fiber,
-                      uint32_t fallback, bool empty);
+                      uint32_t fallback, bool empty, bool active);
 
 // ams_board_build.cpp
 void buildOverviewPage(lv_obj_t *parent);

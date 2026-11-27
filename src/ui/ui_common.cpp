@@ -11,7 +11,6 @@
 #include "hardware/lvgl_mem.h"
 #include "hardware/sd_logger.h"
 #include "info_popup.h"
-#include "lang.h"
 #include "second_tag_popup.h"
 #include "services/backend.h"
 #include "services/filaman_api.h"
@@ -21,6 +20,8 @@
 #include "tare_entry.h"
 #include "theme.h"
 #include <esp_heap_caps.h>
+
+#include "lang.h"
 
 bool uiModalWaiting() {
   // Every popup that asks something and has no countdown of its own to fall

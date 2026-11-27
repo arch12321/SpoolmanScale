@@ -10,7 +10,6 @@
 // before lang.h, which defines T().
 #include "app/app_state.h"
 #include "hardware/sd_logger.h"
-#include "lang.h"
 #include "services/backend_api.h"
 #include "services/filament_db.h"
 #include "ui/db_pick_core_popup.h"
@@ -20,6 +19,8 @@
 #include "ui/tag_create_popup.h"
 #include "ui/theme.h"
 #include "ui/ui_common.h"
+
+#include "lang.h"
 
 // A list longer than this is cut by colour family first.
 #define DBP_FAMILY_MIN_ROWS 20

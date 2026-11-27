@@ -9,10 +9,11 @@ namespace {
 
 uint32_t swatchSignature(const uint32_t *colors, uint8_t count, SwatchStyle style,
                          SwatchFinish finish, SwatchSparkle sparkle, SwatchFiber fiber,
-                         uint32_t fallback) {
+                         uint32_t fallback, bool empty, bool active) {
   uint32_t h = (static_cast<uint32_t>(count) << 16) | (static_cast<uint32_t>(style) << 8) |
                static_cast<uint32_t>(finish);
   h ^= (static_cast<uint32_t>(sparkle) << 4) | static_cast<uint32_t>(fiber);
+  h ^= (empty ? 0x10000000u : 0u) | (active ? 0x20000000u : 0u);
   h ^= fallback * 2654435761u;
   for (uint8_t i = 0; i < count; ++i) {
     h ^= colors[i] * (0x9E3779B9u + i * 0x85EBCA6Bu);
@@ -134,7 +135,7 @@ void swatchOverlayDrawCb(lv_event_t *e) {
   lv_obj_t *obj = lv_event_get_target(e);
   lv_draw_ctx_t *draw_ctx = lv_event_get_draw_ctx(e);
   auto *paint = static_cast<SwatchPaint *>(lv_obj_get_user_data(obj));
-  if (!paint || !draw_ctx || (paint->sparkle == 0 && paint->fiber == 0)) {
+  if (!paint || !draw_ctx) {
     return;
   }
 
@@ -149,6 +150,85 @@ void swatchOverlayDrawCb(lv_event_t *e) {
   // The detail-page rail is a few pixels wide; ticks there read as noise.
   if (w < 24 || h < 8 || w > SCREEN_WIDTH || h > SCREEN_HEIGHT) {
     return;
+  }
+
+  // Spool reel geometry: left/right flanges, cylindrical sheen, and center hub.
+  const int flangeW = w >= 60 ? 5 : 3;
+  lv_draw_rect_dsc_t dsc;
+  lv_draw_rect_dsc_init(&dsc);
+  dsc.border_width = 0;
+
+  if (paint->empty) {
+    // Empty bay: muted spool flanges + hollow center hub silhouette.
+    dsc.bg_color = lv_color_hex(COL_DIM);
+    dsc.bg_opa = LV_OPA_30;
+    lv_area_t leftF = {coords.x1, coords.y1, static_cast<lv_coord_t>(coords.x1 + flangeW - 1),
+                       coords.y2};
+    lv_area_t rightF = {static_cast<lv_coord_t>(coords.x2 - flangeW + 1), coords.y1, coords.x2,
+                        coords.y2};
+    lv_draw_rect(draw_ctx, &dsc, &leftF);
+    lv_draw_rect(draw_ctx, &dsc, &rightF);
+
+    if (w >= 48 && h >= 28) {
+      const int r = (h / 3 < 13) ? (h / 3) : 13;
+      const lv_coord_t cx = static_cast<lv_coord_t>(coords.x1 + w / 2);
+      const lv_coord_t cy = static_cast<lv_coord_t>(coords.y1 + h / 2);
+      dsc.radius = LV_RADIUS_CIRCLE;
+      dsc.bg_opa = LV_OPA_TRANSP;
+      dsc.border_width = 2;
+      dsc.border_color = lv_color_hex(COL_DIM);
+      dsc.border_opa = LV_OPA_50;
+      lv_area_t hub = {static_cast<lv_coord_t>(cx - r), static_cast<lv_coord_t>(cy - r),
+                       static_cast<lv_coord_t>(cx + r), static_cast<lv_coord_t>(cy + r)};
+      lv_draw_rect(draw_ctx, &dsc, &hub);
+    }
+    return;
+  }
+
+  // Filled spool: top specular sheen + bottom shadow for cylindrical depth.
+  const int sheenH = h >= 40 ? 4 : 2;
+  dsc.bg_color = lv_color_hex(UI_COL_AMSB_SHINE);
+  dsc.bg_opa = LV_OPA_20;
+  lv_area_t topSheen = {coords.x1, coords.y1, coords.x2,
+                        static_cast<lv_coord_t>(coords.y1 + sheenH - 1)};
+  lv_draw_rect(draw_ctx, &dsc, &topSheen);
+
+  dsc.bg_color = lv_color_hex(UI_COL_AMSB_SHADE);
+  dsc.bg_opa = LV_OPA_20;
+  lv_area_t botShade = {coords.x1, static_cast<lv_coord_t>(coords.y2 - sheenH + 1), coords.x2,
+                        coords.y2};
+  lv_draw_rect(draw_ctx, &dsc, &botShade);
+
+  // Spool flanges on left and right edges.
+  dsc.bg_color = lv_color_hex(UI_COL_AMSB_SHADE);
+  dsc.bg_opa = LV_OPA_30;
+  lv_area_t leftFlange = {coords.x1, coords.y1, static_cast<lv_coord_t>(coords.x1 + flangeW - 1),
+                          coords.y2};
+  lv_area_t rightFlange = {static_cast<lv_coord_t>(coords.x2 - flangeW + 1), coords.y1, coords.x2,
+                           coords.y2};
+  lv_draw_rect(draw_ctx, &dsc, &leftFlange);
+  lv_draw_rect(draw_ctx, &dsc, &rightFlange);
+
+  // Subtle inner rim highlight next to each flange.
+  dsc.bg_color = lv_color_hex(UI_COL_AMSB_SHINE);
+  dsc.bg_opa = LV_OPA_20;
+  lv_area_t leftRim = {static_cast<lv_coord_t>(coords.x1 + flangeW), coords.y1,
+                       static_cast<lv_coord_t>(coords.x1 + flangeW), coords.y2};
+  lv_area_t rightRim = {static_cast<lv_coord_t>(coords.x2 - flangeW), coords.y1,
+                        static_cast<lv_coord_t>(coords.x2 - flangeW), coords.y2};
+  lv_draw_rect(draw_ctx, &dsc, &leftRim);
+  lv_draw_rect(draw_ctx, &dsc, &rightRim);
+
+  // Subtle horizontal winding ribs across the filament body.
+  if (h >= 36) {
+    dsc.bg_color = lv_color_hex(UI_COL_AMSB_SHADE);
+    dsc.bg_opa = LV_OPA_10;
+    for (int rib = 1; rib <= 3; ++rib) {
+      const lv_coord_t ry = static_cast<lv_coord_t>(coords.y1 + (h * rib) / 4);
+      lv_area_t ribArea = {static_cast<lv_coord_t>(coords.x1 + flangeW + 1), ry,
+                           static_cast<lv_coord_t>(coords.x2 - flangeW - 1), ry};
+      lv_draw_rect(draw_ctx, &dsc, &ribArea);
+    }
   }
 
   if (paint->fiber != 0) {
@@ -189,6 +269,35 @@ void swatchOverlayDrawCb(lv_event_t *e) {
       const lv_coord_t cy = static_cast<lv_coord_t>(coords.y1 + (h * specks[i][1]) / 100);
       drawSpeck(draw_ctx, cx, cy);
     }
+  }
+
+  // Center spool hub ring + bore (drawn last so it sits cleanly over the spool).
+  if (w >= 48 && h >= 28) {
+    const int outerR = (h / 3 < 13) ? (h / 3) : 13;
+    const int innerR = (outerR >= 8) ? (outerR / 2) : 4;
+    const lv_coord_t cx = static_cast<lv_coord_t>(coords.x1 + w / 2);
+    const lv_coord_t cy = static_cast<lv_coord_t>(coords.y1 + h / 2);
+
+    lv_draw_rect_dsc_t hubDsc;
+    lv_draw_rect_dsc_init(&hubDsc);
+    hubDsc.radius = LV_RADIUS_CIRCLE;
+    hubDsc.bg_color = lv_color_hex(UI_COL_AMSB_SHADE);
+    hubDsc.bg_opa = LV_OPA_40;
+    hubDsc.border_width = 2;
+    hubDsc.border_color = lv_color_hex(UI_COL_AMSB_SHINE);
+    hubDsc.border_opa = LV_OPA_30;
+    lv_area_t outerHub = {static_cast<lv_coord_t>(cx - outerR), static_cast<lv_coord_t>(cy - outerR),
+                          static_cast<lv_coord_t>(cx + outerR), static_cast<lv_coord_t>(cy + outerR)};
+    lv_draw_rect(draw_ctx, &hubDsc, &outerHub);
+
+    hubDsc.bg_color = lv_color_hex(COL_AMS_SOFT);
+    hubDsc.bg_opa = LV_OPA_90;
+    hubDsc.border_width = 1;
+    hubDsc.border_color = lv_color_hex(UI_COL_AMSB_SHADE);
+    hubDsc.border_opa = LV_OPA_50;
+    lv_area_t innerBore = {static_cast<lv_coord_t>(cx - innerR), static_cast<lv_coord_t>(cy - innerR),
+                           static_cast<lv_coord_t>(cx + innerR), static_cast<lv_coord_t>(cy + innerR)};
+    lv_draw_rect(draw_ctx, &hubDsc, &innerBore);
   }
 }
 
@@ -275,7 +384,7 @@ void applyColorSwatch(lv_obj_t *swatch, lv_obj_t **fillOut, lv_obj_t **frostOut,
                       lv_obj_t **highlightOut, lv_obj_t **overlayOut, SwatchPaint *paint,
                       uint32_t &sig, const uint32_t *colors, uint8_t count, SwatchStyle style,
                       SwatchFinish finish, SwatchSparkle sparkle, SwatchFiber fiber,
-                      uint32_t fallback, bool empty) {
+                      uint32_t fallback, bool empty, bool active) {
   if (!swatch || !paint) {
     return;
   }
@@ -309,14 +418,16 @@ void applyColorSwatch(lv_obj_t *swatch, lv_obj_t **fillOut, lv_obj_t **frostOut,
 
   const SwatchSparkle useSparkle = empty ? SwatchSparkle::None : sparkle;
   const SwatchFiber useFiber = empty ? SwatchFiber::None : fiber;
-  const uint32_t nextSig =
-      swatchSignature(useColors, useCount, useStyle, useFinish, useSparkle, useFiber, fallback);
+  const uint32_t nextSig = swatchSignature(useColors, useCount, useStyle, useFinish, useSparkle,
+                                           useFiber, fallback, empty, active);
   if (nextSig != sig) {
     sig = nextSig;
     paint->count = useCount;
     paint->style = static_cast<uint8_t>(useStyle);
     paint->sparkle = static_cast<uint8_t>(useSparkle);
     paint->fiber = static_cast<uint8_t>(useFiber);
+    paint->empty = empty;
+    paint->active = active;
     for (uint8_t i = 0; i < useCount; ++i) {
       paint->colors[i] = useColors[i];
     }
@@ -350,13 +461,9 @@ void applyColorSwatch(lv_obj_t *swatch, lv_obj_t **fillOut, lv_obj_t **frostOut,
 
     if (overlayOut && *overlayOut) {
       lv_obj_set_user_data(*overlayOut, paint);
-      if (useSparkle == SwatchSparkle::None && useFiber == SwatchFiber::None) {
-        lv_obj_add_flag(*overlayOut, LV_OBJ_FLAG_HIDDEN);
-      } else {
-        lv_obj_clear_flag(*overlayOut, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_move_foreground(*overlayOut);
-        lv_obj_invalidate(*overlayOut);
-      }
+      lv_obj_clear_flag(*overlayOut, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_move_foreground(*overlayOut);
+      lv_obj_invalidate(*overlayOut);
     }
   }
 

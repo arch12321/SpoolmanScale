@@ -12,10 +12,9 @@
 #include "hardware/sd_logger.h"
 #include "services/auto_weight_state.h"
 #include "services/backend.h"
-// Before lang.h: it pulls in ArduinoJson, whose template parameter T
-// collides with the T() macro.
+// Before lang.h: backend_api.h pulls in ArduinoJson, whose template
+// parameter T collides with the T() macro.
 #include "info_popup.h"
-#include "lang.h"
 #include "services/ams_presence.h"
 #include "services/backend_api.h"
 #include "services/drying_config.h"
@@ -25,6 +24,8 @@
 #include "tare_mark.h"
 #include "theme.h"
 #include "ui_common.h"
+
+#include "lang.h"
 
 // The list of this screen, kept so the scroll position can be put back after a
 // rebuild. A toggle row rebuilds the whole screen, and a freshly built flex

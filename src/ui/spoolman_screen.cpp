@@ -13,7 +13,6 @@
 #include "extra_fields_screen.h"
 #include "hardware/sd_logger.h"
 #include "header_status.h"
-#include "lang.h"
 #include "ota_browser.h"
 #include "services/app_settings.h"
 #include "services/backend.h"
@@ -25,6 +24,8 @@
 #include "theme.h"
 #include "ui_common.h"
 #include "web/web_access.h"
+
+#include "lang.h"
 
 // Input buffer for Spoolman IP
 static char sp_ip_input[64] = "";

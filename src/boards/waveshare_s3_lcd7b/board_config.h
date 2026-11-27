@@ -31,8 +31,12 @@
 #define BOARD_NATIVE_H 600
 
 // 8 MB of octal PSRAM, so list rows may be built there once internal RAM is
-// short.
+// short. Keep the LVGL draw buffer at 12 lines (24.5 KB) in PSRAM so it fits
+// inside the 32 KB data cache without stealing internal heap from WiFi/TLS and
+// the 60 KB background-job heap reserve.
 #define BOARD_LIST_ROWS_IN_PSRAM 1
+#define BOARD_DRAW_BUF_LINES 12
+#define BOARD_DRAW_BUF_INTERNAL 0
 
 // The board's own I2C bus and the CH32V003 expander, before the SD card
 // (whose chip select is an expander pin) and the display (whose power, reset,
