@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "services/backend.h"
+#include "ui/ui_scale.h"
 
 // ============================================================
 //  THEME
@@ -32,11 +33,13 @@
 // ============================================================
 
 // ---- colours -------------------------------------------------
-#define UI_COLOUR(name, dark, light, sm_dark, sm_light, fm_dark, fm_light, bb_dark, bb_light) extern uint32_t UI_COL_##name;
+#define UI_COLOUR(name, dark, light, sm_dark, sm_light, fm_dark, fm_light,     \
+                  bb_dark, bb_light)                                           \
+  extern uint32_t UI_COL_##name;
 #include "theme_palette.h"
 #undef UI_COLOUR
 
-#define UI_OPA_SCRIM           LV_OPA_70
+#define UI_OPA_SCRIM LV_OPA_70
 
 // Steps added to a tile's own colour, per channel, for its pressed state and
 // its border: lighter on a dark palette, darker on a light one.
@@ -48,13 +51,13 @@ uint32_t uiShade(uint32_t colour, int step);
 // Stored in NVS by number: append, never reorder. The columns of
 // theme_palette.h follow this order.
 enum UiThemeId : uint8_t {
-  UI_THEME_DARK           = 0,
-  UI_THEME_LIGHT          = 1,
-  UI_THEME_SPOOLMAN_DARK  = 2,
+  UI_THEME_DARK = 0,
+  UI_THEME_LIGHT = 1,
+  UI_THEME_SPOOLMAN_DARK = 2,
   UI_THEME_SPOOLMAN_LIGHT = 3,
-  UI_THEME_FILAMAN_DARK   = 4,
-  UI_THEME_FILAMAN_LIGHT  = 5,
-  UI_THEME_BAMBUDDY_DARK  = 6,
+  UI_THEME_FILAMAN_DARK = 4,
+  UI_THEME_FILAMAN_LIGHT = 5,
+  UI_THEME_BAMBUDDY_DARK = 6,
   UI_THEME_BAMBUDDY_LIGHT = 7,
   UI_THEME_COUNT
 };
@@ -70,10 +73,10 @@ UiThemeId uiThemeStored();
 // Stores the choice for the next boot. The running palette stays.
 bool uiThemeStore(UiThemeId id);
 // "dark", "light", "spoolman_dark", "spoolman_light", "filaman_dark",
-// "filaman_light", "bambuddy_dark", "bambuddy_light": the id the web interface speaks, and the data-theme of
-// its pages.
-const char* uiThemeKey(UiThemeId id);
-bool uiThemeFromKey(const char* key, UiThemeId* out);
+// "filaman_light", "bambuddy_dark", "bambuddy_light": the id the web interface
+// speaks, and the data-theme of its pages.
+const char *uiThemeKey(UiThemeId id);
+bool uiThemeFromKey(const char *key, UiThemeId *out);
 
 // The same family in the other lightness: palettes come in pairs, dark first.
 UiThemeId uiThemeInFamily(UiThemeId id, bool dark);
@@ -86,7 +89,7 @@ bool uiWebFollowsSystemStore(bool on);
 
 // The palette as a table, for the web preview.
 size_t uiPaletteCount();
-const char* uiPaletteName(size_t i);
+const char *uiPaletteName(size_t i);
 uint32_t uiPaletteValue(UiThemeId id, size_t i);
 
 // ---- own colours ---------------------------------------------
@@ -95,22 +98,22 @@ uint32_t uiPaletteValue(UiThemeId id, size_t i);
 // the ground, as a fill as chosen. The tone turns the hue of the ground, the
 // surfaces, the lines and the grey text while every colour keeps its
 // lightness, so no contrast changes. Strength scales their saturation.
-#define UI_TONE_NONE          -1     // the palette's own hue
-#define UI_TONE_STRENGTH_SAME 50     // the palette's own saturation
-#define UI_TONE_STRENGTH_MAX  100
-#define UI_RGB_MASK           0xFFFFFFu
+#define UI_TONE_NONE -1          // the palette's own hue
+#define UI_TONE_STRENGTH_SAME 50 // the palette's own saturation
+#define UI_TONE_STRENGTH_MAX 100
+#define UI_RGB_MASK 0xFFFFFFu
 // The label on an accent the user chose: whichever reads better on it.
-#define UI_COL_ON_ACCENT_DARK  0x0b0f0d
+#define UI_COL_ON_ACCENT_DARK 0x0b0f0d
 #define UI_COL_ON_ACCENT_LIGHT 0xffffff
 struct UiThemeCustom {
-  bool     has_accent;
-  uint32_t accent;        // 0xRRGGBB
-  int16_t  tone;          // UI_TONE_NONE or a hue, 0..359
-  uint8_t  strength;      // 0 grey .. UI_TONE_STRENGTH_SAME .. UI_TONE_STRENGTH_MAX
-  bool     follow;        // the palette's family follows the backend
+  bool has_accent;
+  uint32_t accent;  // 0xRRGGBB
+  int16_t tone;     // UI_TONE_NONE or a hue, 0..359
+  uint8_t strength; // 0 grey .. UI_TONE_STRENGTH_SAME .. UI_TONE_STRENGTH_MAX
+  bool follow;      // the palette's family follows the backend
 };
 UiThemeCustom uiThemeCustomStored();
-bool uiThemeCustomStore(const UiThemeCustom& c);
+bool uiThemeCustomStore(const UiThemeCustom &c);
 // The palette that runs for a stored choice: with follow on, the backend's
 // family in the choice's lightness.
 UiThemeId uiThemeResolve(UiThemeId chosen, bool follow);
@@ -122,40 +125,40 @@ bool uiThemeFollowMoves(BackendMode to);
 // follow on, for the note after a backend switch.
 bool uiThemeFollowWaits();
 // Own colours set beyond the palette: an accent, a tone or a strength.
-bool uiThemeCustomIsSet(const UiThemeCustom& c);
+bool uiThemeCustomIsSet(const UiThemeCustom &c);
 // Over the palette that was just applied. Nothing to do for a default.
-void uiThemeApplyCustom(const UiThemeCustom& c);
+void uiThemeApplyCustom(const UiThemeCustom &c);
 // What uiThemeApplyCustom() laid over the running palette at boot.
 UiThemeCustom uiThemeCustomActive();
 
 // ---- content -------------------------------------------------
 // Fixed colours next to data, not part of the look: a palette may
 // leave them alone. Colours that come from a spool are never here.
-#define UI_COL_ON_BRIGHT_FILL  0x000000   // a label on a light filament colour
-#define UI_COL_ON_DARK_FILL    0xffffff   // a label on a dark one
-#define UI_COL_QR_DARK         0x000000   // a QR code must stay black on white to scan
-#define UI_COL_QR_LIGHT        0xffffff
-#define UI_COL_SWATCH_NONE     0x333333   // a spool without a colour
-#define UI_COL_SWATCH_GLASS    0xdce6f0   // a transparent filament
+#define UI_COL_ON_BRIGHT_FILL 0x000000 // a label on a light filament colour
+#define UI_COL_ON_DARK_FILL 0xffffff   // a label on a dark one
+#define UI_COL_QR_DARK 0x000000 // a QR code must stay black on white to scan
+#define UI_COL_QR_LIGHT 0xffffff
+#define UI_COL_SWATCH_NONE 0x333333  // a spool without a colour
+#define UI_COL_SWATCH_GLASS 0xdce6f0 // a transparent filament
 
 // ---- type ----------------------------------------------------
-#define UI_FONT_CAPTION        (&lv_font_montserrat_ext_12)
-#define UI_FONT_SMALL          (&lv_font_montserrat_ext_14)
-#define UI_FONT_BODY           (&lv_font_montserrat_ext_16)
-#define UI_FONT_TITLE          (&lv_font_montserrat_ext_18)
-#define UI_FONT_HEADLINE       (&lv_font_montserrat_ext_20)
-#define UI_FONT_ICON           (&lv_font_montserrat_ext_24)
+#define UI_FONT_CAPTION UI_FONT_12
+#define UI_FONT_SMALL UI_FONT_14
+#define UI_FONT_BODY UI_FONT_16
+#define UI_FONT_TITLE UI_FONT_18
+#define UI_FONT_HEADLINE UI_FONT_20
+#define UI_FONT_ICON UI_FONT_24
 
 // ---- shapes --------------------------------------------------
-#define UI_RADIUS_BOX          12   // a popup's box, a settings tile
-#define UI_RADIUS_ROW          10   // a settings row
-#define UI_RADIUS_BTN          8
-#define UI_RADIUS_INPUT        6
-#define UI_RADIUS_OUTLINE      4    // a label outline drawn to scale
-#define UI_TOUCH_MIN           44   // the smallest thing a finger is asked to hit
-#define UI_POPUP_W             400  // a two button question
-#define UI_POPUP_BTN_W         170
-#define UI_POPUP_BTN_H         56
+#define UI_RADIUS_BOX UI_SS(12) // a popup's box, a settings tile
+#define UI_RADIUS_ROW UI_SS(10) // a settings row
+#define UI_RADIUS_BTN UI_SS(8)
+#define UI_RADIUS_INPUT UI_SS(6)
+#define UI_RADIUS_OUTLINE UI_SS(4) // a label outline drawn to scale
+#define UI_TOUCH_MIN UI_SS(44) // the smallest thing a finger is asked to hit
+#define UI_POPUP_W UI_SX(400)  // a two button question
+#define UI_POPUP_BTN_W UI_SX(170)
+#define UI_POPUP_BTN_H UI_SY(56)
 
 // ---- the card: question, waiting, result ---------------------
 // One footprint for the three stages of something the user set off: the
@@ -164,13 +167,14 @@ UiThemeCustom uiThemeCustomActive();
 // stage appears exactly where the one before stood and only its contents
 // change. The row of answers is where the waiting card's bar runs and where
 // the result's OK button counts down.
-#define UI_CARD_H              260
-#define UI_CARD_ICON_Y          14
-#define UI_CARD_TITLE_Y         52
-#define UI_CARD_TEXT_Y          98
-#define UI_CARD_TEXT_PAD        40   // what the text stays clear of, left and right together
-#define UI_CARD_ROW_X           12   // the answer row's inset, left and right
-#define UI_CARD_ROW_Y          186   // its top, UI_POPUP_BTN_H high
+#define UI_CARD_H UI_SY(260)
+#define UI_CARD_ICON_Y UI_SY(14)
+#define UI_CARD_TITLE_Y UI_SY(52)
+#define UI_CARD_TEXT_Y UI_SY(98)
+#define UI_CARD_TEXT_PAD                                                       \
+  UI_SX(40) // what the text stays clear of, left and right together
+#define UI_CARD_ROW_X UI_SX(12)  // the answer row's inset, left and right
+#define UI_CARD_ROW_Y UI_SY(186) // its top, UI_POPUP_BTN_H high
 
 // ---- the AMS board -------------------------------------------
 // The AMS View page (ui/ams_board_view.cpp) takes its colours from the
@@ -178,8 +182,9 @@ UiThemeCustom uiThemeCustomActive();
 // which has the filament's colour and not the page's: it has to read on that
 // colour in every palette. The bay's name on it uses UI_COL_ON_ACCENT_DARK
 // and UI_COL_ON_ACCENT_LIGHT above.
-#define UI_COL_AMSB_SHINE        0xFFFFFF   // frost, the glass corner, a fibre, a speck
-#define UI_COL_AMSB_SHADE        0x000000   // a fibre's shadow, the line inside a glow
-#define UI_COL_AMSB_SPECK_RING   0x080A12   // what a speck stands in
-#define UI_COL_AMSB_GLOW_FRAME   0xD6FF3A   // chartreuse phosphor rim (FilaMan AMS View)
-#define UI_COL_AMSB_NO_COLOUR    0x202020   // a filament whose colour cannot be read
+#define UI_COL_AMSB_SHINE 0xFFFFFF // frost, the glass corner, a fibre, a speck
+#define UI_COL_AMSB_SHADE 0x000000 // a fibre's shadow, the line inside a glow
+#define UI_COL_AMSB_SPECK_RING 0x080A12 // what a speck stands in
+#define UI_COL_AMSB_GLOW_FRAME                                                 \
+  0xD6FF3A // chartreuse phosphor rim (FilaMan AMS View)
+#define UI_COL_AMSB_NO_COLOUR 0x202020 // a filament whose colour cannot be read

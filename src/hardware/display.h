@@ -2,9 +2,16 @@
 
 #include <Arduino.h>
 
+#include "boards/board.h"
+
 // The panel as LVGL sees it, after the rotation in displayHardwareBegin().
+#ifdef BOARD_DISPLAY_W
+static constexpr int DISPLAY_W_PX = BOARD_DISPLAY_W;
+static constexpr int DISPLAY_H_PX = BOARD_DISPLAY_H;
+#else
 static constexpr int DISPLAY_W_PX = 480;
 static constexpr int DISPLAY_H_PX = 320;
+#endif
 
 bool displayHardwareBegin(void (*touch_activity_cb)() = nullptr);
 void displaySetBrightness(uint8_t brightness);

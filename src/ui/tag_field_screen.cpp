@@ -1,11 +1,11 @@
 #include "tag_field_screen.h"
-#include "navigation.h"
 #include "app/app_state.h"
 #include "app/deferred_actions.h"
+#include "navigation.h"
 
 #include <Arduino.h>
-#include <lvgl.h>
 #include <cstring>
+#include <lvgl.h>
 
 // backend_api.h pulls in ArduinoJson, which must be parsed before lang.h
 // defines the T() macro - ArduinoJson uses T as a template parameter and the
@@ -20,8 +20,8 @@
 #include "services/prefs_store.h"
 #include "services/tag_field.h"
 #include "services/user_options.h"
-#include "ui_common.h"
 #include "theme.h"
+#include "ui_common.h"
 
 // Set by the extra fields menu before it defers to this screen, so the header
 // can leave the back button out during first setup the way every other setup
@@ -31,25 +31,7 @@ static bool tag_field_setup_flow = false;
 void setTagFieldSetupFlow(bool in_setup) { tag_field_setup_flow = in_setup; }
 
 // The list body every option screen uses. makeListBtn() never positions its
-// button and relies on the parent's flex flow - without these lines every row
-// lands on the content origin and only the last one is visible.
-static lv_obj_t* buildList(lv_obj_t *parent) {
-  lv_obj_t *list = lv_obj_create(parent);
-  lv_obj_set_size(list, 480, 263);
-  lv_obj_set_pos(list, 0, 57);
-  lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0);
-  lv_obj_set_style_border_width(list, 0, 0);
-  lv_obj_set_style_pad_left(list, 12, 0);
-  lv_obj_set_style_pad_right(list, 12, 0);
-  lv_obj_set_style_pad_top(list, 6, 0);
-  lv_obj_set_style_pad_bottom(list, 6, 0);
-  lv_obj_set_style_pad_row(list, 6, 0);
-  lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_scroll_dir(list, LV_DIR_VER);
-  lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_AUTO);
-  lv_obj_clear_flag(list, LV_OBJ_FLAG_SCROLL_ELASTIC);
-  return list;
-}
+// button and relies on the parent's flex flow.
 
 // ============================================================
 //  TAG FIELD
@@ -64,7 +46,7 @@ static lv_obj_t* buildList(lv_obj_t *parent) {
 //  up with, and that is not something a subtitle can carry.
 // ============================================================
 static void addFieldRow(lv_obj_t *list, uint8_t value) {
-  const TagFieldSpec& spec = tagFieldSpec(value);
+  const TagFieldSpec &spec = tagFieldSpec(value);
   // What is in force, not what is stored. The two part when the native source
   // is selected on a server that turned out not to have it: the tick has to
   // sit on the field that is actually being written, or the screen says the
@@ -81,11 +63,12 @@ static void addFieldRow(lv_obj_t *list, uint8_t value) {
   //
   // The native source is either supported or it is not, and there is nothing
   // to create - so it says which, and nothing else.
-  const bool available = spec.is_native ? backendHasNativeTags()
-                                        : backendHasExtraField(spec.key);
+  const bool available =
+      spec.is_native ? backendHasNativeTags() : backendHasExtraField(spec.key);
   char buf_s[64];
   if (spec.is_native) {
-    copyT(buf_s, sizeof(buf_s), available ? STR_TF_NATIVE_SUB : STR_TF_NATIVE_NA);
+    copyT(buf_s, sizeof(buf_s),
+          available ? STR_TF_NATIVE_SUB : STR_TF_NATIVE_NA);
   } else {
     char who[40];
     copyT(who, sizeof(who), (StringID)spec.str_sub);
@@ -96,8 +79,9 @@ static void addFieldRow(lv_obj_t *list, uint8_t value) {
 
   lv_obj_t *help = nullptr;
   lv_obj_t *btn = makeListBtn(list, "", buf_t, buf_s, active, &help);
-  if (help) lv_obj_add_event_cb(help, infoPopupEventCb, LV_EVENT_CLICKED,
-                                INFO_POPUP_ARG(spec.str_name, spec.str_info));
+  if (help)
+    lv_obj_add_event_cb(help, infoPopupEventCb, LV_EVENT_CLICKED,
+                        INFO_POPUP_ARG(spec.str_name, spec.str_info));
 
   // The arrow becomes the tick of the chosen entry; the row has a help button
   // too, which makeListBtn() builds before the arrow for this reason.
@@ -113,40 +97,49 @@ static void addFieldRow(lv_obj_t *list, uint8_t value) {
   }
 
   lv_obj_set_user_data(btn, (void *)(intptr_t)value);
-  lv_obj_add_event_cb(btn, [](lv_event_t *e) {
-    uint8_t v = (uint8_t)(intptr_t)lv_obj_get_user_data(lv_event_get_target(e));
-    if (v == g_tag_field) return;
-    tagCompanionNoteSourceChange(g_tag_field, v);
-    g_tag_field = v;
-    g_tag_field_chosen = true;
-    prefsPutUChar("tag_field", v);
-    tagFieldNoteChoice();
+  lv_obj_add_event_cb(
+      btn,
+      [](lv_event_t *e) {
+        uint8_t v =
+            (uint8_t)(intptr_t)lv_obj_get_user_data(lv_event_get_target(e));
+        if (v == g_tag_field)
+          return;
+        tagCompanionNoteSourceChange(g_tag_field, v);
+        g_tag_field = v;
+        g_tag_field_chosen = true;
+        prefsPutUChar("tag_field", v);
+        tagFieldNoteChoice();
 
-    // The multi tag switch only means anything on a list field. Clearing it
-    // here rather than leaving it set keeps a stale "on" from reaching a write
-    // that would put a comma separated value into a single valued field.
-    if (!tagFieldIsList() && g_card_uids_write) {
-      g_card_uids_write = false;
-      prefsPutBool("cu_write", false);
-      logSD("Tag field: not a list, multi tag switched off");
-    }
-    logSDf("BTN: Tag field -> %s", tagFieldKeyName());
+        // The multi tag switch only means anything on a list field. Clearing it
+        // here rather than leaving it set keeps a stale "on" from reaching a
+        // write that would put a comma separated value into a single valued
+        // field.
+        if (!tagFieldIsList() && g_card_uids_write) {
+          g_card_uids_write = false;
+          prefsPutBool("cu_write", false);
+          logSD("Tag field: not a list, multi tag switched off");
+        }
+        logSDf("BTN: Tag field -> %s", tagFieldKeyName());
 
-    // Rebuild rather than patch the ticks, same as the other option screens -
-    // but through the loop, not from here. The rebuild asks whether the newly
-    // selected field exists on the server, and that can reach the network.
-    show_tag_field_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
+        // Rebuild rather than patch the ticks, same as the other option screens
+        // - but through the loop, not from here. The rebuild asks whether the
+        // newly selected field exists on the server, and that can reach the
+        // network.
+        show_tag_field_pending = true;
+      },
+      LV_EVENT_CLICKED, NULL);
 }
 
 // The row that creates the selected field, shown only while the server does
 // not have it. Once it is there this row would be a button with nothing to do,
 // and the field's own row above already says "present".
 static void addCreateRow(lv_obj_t *list) {
-  const TagFieldSpec& spec = tagFieldSelected();
+  const TagFieldSpec &spec = tagFieldSelected();
   // Nothing to create for the native source: it is a relation, not a field.
-  if (spec.is_native || !spec.key) return;
-  if (backendHasExtraField(spec.key)) return;
+  if (spec.is_native || !spec.key)
+    return;
+  if (backendHasExtraField(spec.key))
+    return;
 
   char buf_t[48];
   copyT(buf_t, sizeof(buf_t), STR_EF_CREATE_ROW);
@@ -154,15 +147,19 @@ static void addCreateRow(lv_obj_t *list) {
   lv_obj_t *btn = makeListBtn(list, LV_SYMBOL_WARNING, buf_t, spec.key);
 
   lv_obj_t *arr_lbl = lv_obj_get_child(btn, -1);
-  if (arr_lbl) lv_label_set_text(arr_lbl, LV_SYMBOL_RIGHT);
+  if (arr_lbl)
+    lv_label_set_text(arr_lbl, LV_SYMBOL_RIGHT);
 
-  lv_obj_add_event_cb(btn, [](lv_event_t *e) {
-    logSDf("BTN: Tag field -> create '%s'", tagFieldKeyName());
-    // Creates it, rather than sending the user to the assistant to tap
-    // "create" a second time. The row says what it does. Deferred because it
-    // reaches the network and this is a button callback.
-    create_tag_field_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(
+      btn,
+      [](lv_event_t *e) {
+        logSDf("BTN: Tag field -> create '%s'", tagFieldKeyName());
+        // Creates it, rather than sending the user to the assistant to tap
+        // "create" a second time. The row says what it does. Deferred because
+        // it reaches the network and this is a button callback.
+        create_tag_field_pending = true;
+      },
+      LV_EVENT_CLICKED, NULL);
 }
 
 void buildTagFieldScreen() {
@@ -178,8 +175,8 @@ void buildTagFieldScreen() {
     copyT(buf, sizeof(buf), STR_TAG_FIELD);
     lv_label_set_text(title, buf);
     lv_obj_set_style_text_color(title, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_ext_18, 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 12);
+    lv_obj_set_style_text_font(title, UI_FONT_18, 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, UI_SY(12));
     addCloseButton(scr_tag_field);
   } else {
     buildSubHeader(scr_tag_field, T(STR_TAG_FIELD), [](lv_event_t *e) {
@@ -188,15 +185,15 @@ void buildTagFieldScreen() {
     });
   }
 
-  lv_obj_t *list = buildList(scr_tag_field);
+  lv_obj_t *list = buildOptionList(scr_tag_field);
 
   // Native first: it is the one the scale picks by itself where it can, and
   // the extra fields below it are the compatibility choices. The enum order is
   // the other way round because those values live in NVS and could not be
   // renumbered, so the order is spelled out here instead.
   static const uint8_t ORDER[TAG_FIELD_COUNT] = {
-    TAG_FIELD_NATIVE, TAG_FIELD_TAG, TAG_FIELD_NFC_ID, TAG_FIELD_CARD_UIDS
-  };
-  for (uint8_t i = 0; i < TAG_FIELD_COUNT; i++) addFieldRow(list, ORDER[i]);
+      TAG_FIELD_NATIVE, TAG_FIELD_TAG, TAG_FIELD_NFC_ID, TAG_FIELD_CARD_UIDS};
+  for (uint8_t i = 0; i < TAG_FIELD_COUNT; i++)
+    addFieldRow(list, ORDER[i]);
   addCreateRow(list);
 }

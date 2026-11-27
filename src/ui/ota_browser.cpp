@@ -1,32 +1,32 @@
 #include "ota_browser.h"
-#include "navigation.h"
 #include "app/app_state.h"
 #include "app/deferred_actions.h"
+#include "navigation.h"
 
 #include <Arduino.h>
 #include <IPAddress.h>
-#include <lvgl.h>
 #include <cstring>
+#include <lvgl.h>
 
 #include "hardware/sd_logger.h"
 #include "lang.h"
 #include "services/backend.h"
 #include "services/device_name.h"
-#include "web/web_server.h"
-#include "web/web_access.h"
 #include "services/wifi_manager.h"
-#include "ui_common.h"
 #include "theme.h"
+#include "ui_common.h"
+#include "web/web_access.h"
+#include "web/web_server.h"
 
 // The credential rows start below the address block. The address line grew
 // when the IP moved from font 14 to font 18, and at the old 158 the two
 // touched.
-#define CRED_ROW_Y0    168
-#define CRED_ROW_STEP   34
+#define CRED_ROW_Y0 UI_SY(168)
+#define CRED_ROW_STEP UI_SY(34)
 
 // One row of font 12. The notice is only ever one line, so everything below
 // it shifts by this fixed step rather than by a measured label height.
-#define GATE_NOTE_H     20
+#define GATE_NOTE_H UI_SY(20)
 
 // Which entry point brought the user here. Kept between show and build
 // because buildOtaBrowserScreen() is also reached through the generic
@@ -35,7 +35,7 @@ static WebScreenContext s_web_ctx = WEB_CTX_FIRMWARE;
 
 // Value labels of the two credential rows, refreshed while the user types on
 // the other side. Null whenever the rows are not on screen.
-static lv_obj_t *s_lbl_key_val   = nullptr;
+static lv_obj_t *s_lbl_key_val = nullptr;
 static lv_obj_t *s_lbl_token_val = nullptr;
 
 // True when opening this screen had to switch something on. Only affects what
@@ -48,15 +48,14 @@ static bool s_gate_opened = false;
 static bool showsCredentials() {
   // Spoolman has nothing to enter, so the rows are a FilaMan and BamBuddy
   // affair even in the contexts that would otherwise show them.
-  if (backendMode() == BACKEND_SPOOLMAN) return false;
+  if (backendMode() == BACKEND_SPOOLMAN)
+    return false;
   return s_web_ctx == WEB_CTX_BACKEND || s_web_ctx == WEB_CTX_SETUP;
 }
 
 // Everything except the firmware upload uses the neutral title and skips the
 // .bin hint and the stop button.
-static bool isFirmwareContext() {
-  return s_web_ctx == WEB_CTX_FIRMWARE;
-}
+static bool isFirmwareContext() { return s_web_ctx == WEB_CTX_FIRMWARE; }
 
 // What an entry point sends the user to, and which switch has to be on for
 // that page to answer at all.
@@ -64,14 +63,20 @@ static bool isFirmwareContext() {
 // The path used to be a two way "credentials or /ota", which quietly sent the
 // drying context to the firmware page - it is neither of the two. Keeping the
 // gate next to the path is what lets the screen open the right one below.
-struct WebTarget { const char *path; WebGate gate; };
+struct WebTarget {
+  const char *path;
+  WebGate gate;
+};
 
 static WebTarget webTargetFor(WebScreenContext ctx) {
   switch (ctx) {
-    case WEB_CTX_BACKEND:
-    case WEB_CTX_SETUP:   return { "/backend", GATE_CONFIG };
-    case WEB_CTX_DRYING:  return { "/drying",  GATE_CONFIG };
-    default:              return { "/ota",     GATE_MAINT  };
+  case WEB_CTX_BACKEND:
+  case WEB_CTX_SETUP:
+    return {"/backend", GATE_CONFIG};
+  case WEB_CTX_DRYING:
+    return {"/drying", GATE_CONFIG};
+  default:
+    return {"/ota", GATE_MAINT};
   }
 }
 
@@ -88,7 +93,10 @@ void showOtaBrowserScreen(WebScreenContext ctx) {
   // nothing, and "stop server" leaves the master off persistently.
   const WebTarget t = webTargetFor(ctx);
   s_gate_opened = false;
-  if (!webMasterEnabled()) { webSetMasterEnabled(true); s_gate_opened = true; }
+  if (!webMasterEnabled()) {
+    webSetMasterEnabled(true);
+    s_gate_opened = true;
+  }
   if (t.gate == GATE_MAINT && !webMaintenanceEnabled()) {
     webSetMaintenanceEnabled(true);
     s_gate_opened = true;
@@ -96,7 +104,8 @@ void showOtaBrowserScreen(WebScreenContext ctx) {
     webSetConfigEnabled(true);
     s_gate_opened = true;
   }
-  if (s_gate_opened) logSDf("Web: gate opened for %s (ctx=%d)", t.path, (int)ctx);
+  if (s_gate_opened)
+    logSDf("Web: gate opened for %s (ctx=%d)", t.path, (int)ctx);
 
   hideAllOverlays();
   lbl_ota_status = nullptr;
@@ -116,7 +125,7 @@ void showOtaBrowserScreen(WebScreenContext ctx) {
 
 // One credential row: name on the left, state on the right. Returns the value
 // label so it can be updated without rebuilding the screen.
-static lv_obj_t* addCredentialRow(lv_obj_t *parent, int y, const char *name,
+static lv_obj_t *addCredentialRow(lv_obj_t *parent, int y, const char *name,
                                   bool present) {
   char name_buf[32];
   strncpy(name_buf, name, sizeof(name_buf) - 1);
@@ -125,8 +134,8 @@ static lv_obj_t* addCredentialRow(lv_obj_t *parent, int y, const char *name,
   lv_obj_t *l = lv_label_create(parent);
   lv_label_set_text(l, name_buf);
   lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_INK_2), 0);
-  lv_obj_set_style_text_font(l, &lv_font_montserrat_ext_16, 0);
-  lv_obj_set_pos(l, 40, y);
+  lv_obj_set_style_text_font(l, UI_FONT_16, 0);
+  lv_obj_set_pos(l, UI_SX(40), y);
 
   char val_buf[24];
   strncpy(val_buf, present ? T(STR_BACKEND_SET) : T(STR_BACKEND_MISSING),
@@ -135,30 +144,34 @@ static lv_obj_t* addCredentialRow(lv_obj_t *parent, int y, const char *name,
 
   lv_obj_t *v = lv_label_create(parent);
   lv_label_set_text(v, val_buf);
-  lv_obj_set_style_text_color(v, lv_color_hex(present ? UI_COL_OK_TEXT_2 : UI_COL_WARN), 0);
-  lv_obj_set_style_text_font(v, &lv_font_montserrat_ext_16, 0);
-  lv_obj_align(v, LV_ALIGN_TOP_RIGHT, -40, y);
+  lv_obj_set_style_text_color(
+      v, lv_color_hex(present ? UI_COL_OK_TEXT_2 : UI_COL_WARN), 0);
+  lv_obj_set_style_text_font(v, UI_FONT_16, 0);
+  lv_obj_align(v, LV_ALIGN_TOP_RIGHT, UI_SX(-40), y);
   return v;
 }
 
 static void setCredentialRow(lv_obj_t *label, bool present) {
-  if (!label) return;
+  if (!label)
+    return;
   char val_buf[24];
   strncpy(val_buf, present ? T(STR_BACKEND_SET) : T(STR_BACKEND_MISSING),
           sizeof(val_buf) - 1);
   val_buf[sizeof(val_buf) - 1] = '\0';
   lv_label_set_text(label, val_buf);
-  lv_obj_set_style_text_color(label, lv_color_hex(present ? UI_COL_OK_TEXT_2 : UI_COL_WARN), 0);
+  lv_obj_set_style_text_color(
+      label, lv_color_hex(present ? UI_COL_OK_TEXT_2 : UI_COL_WARN), 0);
 }
 
 // Remembers what the rows currently say. Rewriting a label invalidates it and
 // forces a redraw, and this runs on every pass of the main loop, so the text
 // is only touched when it actually changed.
-static bool s_key_shown   = false;
+static bool s_key_shown = false;
 static bool s_token_shown = false;
 
 void refreshWebCredentialRows() {
-  if (!s_lbl_key_val && !s_lbl_token_val) return;
+  if (!s_lbl_key_val && !s_lbl_token_val)
+    return;
 
   // Several navigation paths delete this screen without knowing about the two
   // labels on it. They all null the screen pointer, so that is the reliable
@@ -169,13 +182,14 @@ void refreshWebCredentialRows() {
     s_lbl_token_val = nullptr;
     return;
   }
-  if (lv_obj_has_flag(scr_ota_browser, LV_OBJ_FLAG_HIDDEN)) return;
+  if (lv_obj_has_flag(scr_ota_browser, LV_OBJ_FLAG_HIDDEN))
+    return;
 
   // BamBuddy has a single key and no second row at all, so the token half
   // stays untouched there.
   const bool bb = backendIsBamBuddy();
-  bool key_now   = bb ? (bambuddyApiKey()[0] != '\0')
-                      : (filamanApiKey()[0]  != '\0');
+  bool key_now =
+      bb ? (bambuddyApiKey()[0] != '\0') : (filamanApiKey()[0] != '\0');
   bool token_now = bb ? false : (filamanDeviceToken()[0] != '\0');
 
   if (key_now != s_key_shown) {
@@ -198,7 +212,8 @@ void buildOtaBrowserScreen() {
   scr_ota_browser = buildOverlayScreen();
 
   char title_buf[40];
-  strncpy(title_buf, isFirmwareContext() ? T(STR_OTA_BROWSER_TITLE) : T(STR_WEB_TITLE),
+  strncpy(title_buf,
+          isFirmwareContext() ? T(STR_OTA_BROWSER_TITLE) : T(STR_WEB_TITLE),
           sizeof(title_buf) - 1);
   title_buf[sizeof(title_buf) - 1] = '\0';
 
@@ -208,22 +223,27 @@ void buildOtaBrowserScreen() {
     lv_obj_t *lbl_title = lv_label_create(scr_ota_browser);
     lv_label_set_text(lbl_title, title_buf);
     lv_obj_set_style_text_color(lbl_title, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_ext_18, 0);
-    lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, 12);
+    lv_obj_set_style_text_font(lbl_title, UI_FONT_18, 0);
+    lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, UI_SY(12));
   } else {
-    buildSubHeader(scr_ota_browser, title_buf,
-      [](lv_event_t *e){
-        logSD("BTN: Web interface -> Back");
-        // Back does not close the server. Whether it listens is the master
-        // switch's business, and closing it here behind that switch's back
-        // is exactly what used to leave port 80 dead until the next reboot.
-        // Back goes where the user came from, not always to the update menu.
-        switch (s_web_ctx) {
-          case WEB_CTX_BACKEND: show_backend_pending         = true; break;
-          case WEB_CTX_DRYING:  show_drying_reminder_pending  = true; break;
-          default:              show_ota_pending              = true; break;
-        }
-      });
+    buildSubHeader(scr_ota_browser, title_buf, [](lv_event_t *e) {
+      logSD("BTN: Web interface -> Back");
+      // Back does not close the server. Whether it listens is the master
+      // switch's business, and closing it here behind that switch's back
+      // is exactly what used to leave port 80 dead until the next reboot.
+      // Back goes where the user came from, not always to the update menu.
+      switch (s_web_ctx) {
+      case WEB_CTX_BACKEND:
+        show_backend_pending = true;
+        break;
+      case WEB_CTX_DRYING:
+        show_drying_reminder_pending = true;
+        break;
+      default:
+        show_ota_pending = true;
+        break;
+      }
+    });
   }
 
   if (!wifi_ok) {
@@ -232,7 +252,7 @@ void buildOtaBrowserScreen() {
     copyT(err_buf, sizeof(err_buf), STR_OTA_NO_WIFI);
     lv_label_set_text(lbl_err, err_buf);
     lv_obj_set_style_text_color(lbl_err, lv_color_hex(UI_COL_BAD_TEXT), 0);
-    lv_obj_set_style_text_font(lbl_err, &lv_font_montserrat_ext_16, 0);
+    lv_obj_set_style_text_font(lbl_err, UI_FONT_16, 0);
     lv_obj_set_style_text_align(lbl_err, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(lbl_err, LV_ALIGN_CENTER, 0, 0);
     return;
@@ -240,13 +260,14 @@ void buildOtaBrowserScreen() {
 
   char ip_buf[DEVICE_FQDN_MAX + 32];
   IPAddress ip = wifiManagerLocalIP();
-  if (ip == IPAddress(0,0,0,0) && wifi_ok) {
+  if (ip == IPAddress(0, 0, 0, 0) && wifi_ok) {
     // Only happens right after connecting. No lv_timer_handler() in here:
     // this screen is now also opened from button callbacks, and running the
     // LVGL handler from inside one would dispatch touch events again while
     // the screen is half built.
     unsigned long t = millis();
-    while (wifiManagerLocalIP() == IPAddress(0,0,0,0) && millis() - t < 3000) {
+    while (wifiManagerLocalIP() == IPAddress(0, 0, 0, 0) &&
+           millis() - t < 3000) {
       delay(50);
     }
     ip = wifiManagerLocalIP();
@@ -268,27 +289,28 @@ void buildOtaBrowserScreen() {
   deviceAltAddress(addr_buf, sizeof(addr_buf));
 
   char hint_buf[192];
-  const char* hint_src = !showsCredentials() ? T(STR_OTA_OPEN_BROWSER)
-                       : backendIsBamBuddy()  ? T(STR_WEB_SETUP_HINT_BB)
-                                              : T(STR_WEB_SETUP_HINT);
+  const char *hint_src = !showsCredentials()   ? T(STR_OTA_OPEN_BROWSER)
+                         : backendIsBamBuddy() ? T(STR_WEB_SETUP_HINT_BB)
+                                               : T(STR_WEB_SETUP_HINT);
   strncpy(hint_buf, hint_src, sizeof(hint_buf) - 1);
   hint_buf[sizeof(hint_buf) - 1] = '\0';
 
   lv_obj_t *lbl_hint = lv_label_create(scr_ota_browser);
   lv_label_set_text(lbl_hint, hint_buf);
   lv_obj_set_style_text_color(lbl_hint, lv_color_hex(UI_COL_CAPTION), 0);
-  lv_obj_set_style_text_font(lbl_hint, &lv_font_montserrat_ext_14, 0);
+  lv_obj_set_style_text_font(lbl_hint, UI_FONT_14, 0);
   lv_obj_set_style_text_align(lbl_hint, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(lbl_hint, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(lbl_hint, 440);
-  lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0, showsCredentials() ? 50 : 58);
+  lv_obj_set_width(lbl_hint, UI_SX(440));
+  lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0,
+               showsCredentials() ? UI_SY(50) : UI_SY(58));
 
-  const int addr_y = showsCredentials() ? 108 : 80;
+  const int addr_y = showsCredentials() ? UI_SY(108) : UI_SY(80);
 
   lv_obj_t *lbl_ip = lv_label_create(scr_ota_browser);
   lv_label_set_text(lbl_ip, ip_buf);
   lv_obj_set_style_text_color(lbl_ip, lv_color_hex(UI_COL_ACCENT), 0);
-  lv_obj_set_style_text_font(lbl_ip, &lv_font_montserrat_ext_20, 0);
+  lv_obj_set_style_text_font(lbl_ip, UI_FONT_20, 0);
   lv_obj_align(lbl_ip, LV_ALIGN_TOP_MID, 0, addr_y);
 
   if (addr_buf[0]) {
@@ -300,8 +322,8 @@ void buildOtaBrowserScreen() {
     lv_obj_t *lbl_fallback = lv_label_create(scr_ota_browser);
     lv_label_set_text(lbl_fallback, addr_buf);
     lv_obj_set_style_text_color(lbl_fallback, lv_color_hex(UI_COL_INK_2), 0);
-    lv_obj_set_style_text_font(lbl_fallback, &lv_font_montserrat_ext_18, 0);
-    lv_obj_align(lbl_fallback, LV_ALIGN_TOP_MID, 0, addr_y + 28);
+    lv_obj_set_style_text_font(lbl_fallback, UI_FONT_18, 0);
+    lv_obj_align(lbl_fallback, LV_ALIGN_TOP_MID, 0, addr_y + UI_SY(28));
   }
 
   // Says what just happened, right under the address it made reachable. Amber
@@ -316,12 +338,13 @@ void buildOtaBrowserScreen() {
     lv_obj_t *lbl_note = lv_label_create(scr_ota_browser);
     lv_label_set_text(lbl_note, note_buf);
     lv_obj_set_style_text_color(lbl_note, lv_color_hex(UI_COL_WARN), 0);
-    lv_obj_set_style_text_font(lbl_note, &lv_font_montserrat_ext_12, 0);
+    lv_obj_set_style_text_font(lbl_note, UI_FONT_12, 0);
     lv_obj_set_style_text_align(lbl_note, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(lbl_note, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(lbl_note, 440);
+    lv_obj_set_width(lbl_note, UI_SX(440));
     // Clears the fallback address, which is font 18 and ends around +50.
-    lv_obj_align(lbl_note, LV_ALIGN_TOP_MID, 0, addr_y + (addr_buf[0] ? 52 : 30));
+    lv_obj_align(lbl_note, LV_ALIGN_TOP_MID, 0,
+                 addr_y + (addr_buf[0] ? UI_SY(52) : UI_SY(30)));
   }
 
   if (showsCredentials()) {
@@ -329,42 +352,46 @@ void buildOtaBrowserScreen() {
       // One credential, so one row - and it is left where the FilaMan pair
       // starts rather than centred between them, which would make the screen
       // jump when switching backends.
-      s_key_shown   = (bambuddyApiKey()[0] != '\0');
+      s_key_shown = (bambuddyApiKey()[0] != '\0');
       s_token_shown = false;
-      s_lbl_key_val   = addCredentialRow(scr_ota_browser, CRED_ROW_Y0 + note_h,
-                                         T(STR_BACKEND_APIKEY), s_key_shown);
+      s_lbl_key_val = addCredentialRow(scr_ota_browser, CRED_ROW_Y0 + note_h,
+                                       T(STR_BACKEND_APIKEY), s_key_shown);
       s_lbl_token_val = nullptr;
     } else {
-      s_key_shown   = (filamanApiKey()[0]      != '\0');
+      s_key_shown = (filamanApiKey()[0] != '\0');
       s_token_shown = (filamanDeviceToken()[0] != '\0');
-      s_lbl_key_val   = addCredentialRow(scr_ota_browser, CRED_ROW_Y0 + note_h,
-                                         T(STR_BACKEND_APIKEY), s_key_shown);
-      s_lbl_token_val = addCredentialRow(scr_ota_browser,
-                                         CRED_ROW_Y0 + note_h + CRED_ROW_STEP,
-                                         T(STR_BACKEND_DEVICE_TOKEN), s_token_shown);
+      s_lbl_key_val = addCredentialRow(scr_ota_browser, CRED_ROW_Y0 + note_h,
+                                       T(STR_BACKEND_APIKEY), s_key_shown);
+      s_lbl_token_val = addCredentialRow(
+          scr_ota_browser, CRED_ROW_Y0 + note_h + CRED_ROW_STEP,
+          T(STR_BACKEND_DEVICE_TOKEN), s_token_shown);
     }
 
     if (s_web_ctx == WEB_CTX_SETUP) {
       lv_obj_t *btn_done = lv_btn_create(scr_ota_browser);
-      lv_obj_set_size(btn_done, 200, 48);
-      lv_obj_align(btn_done, LV_ALIGN_BOTTOM_MID, 0, -20);
+      lv_obj_set_size(btn_done, UI_SX(200), UI_SY(48));
+      lv_obj_align(btn_done, LV_ALIGN_BOTTOM_MID, 0, UI_SY(-20));
       lv_obj_set_style_bg_color(btn_done, lv_color_hex(UI_COL_GO_BG), 0);
-      lv_obj_set_style_bg_color(btn_done, lv_color_hex(UI_COL_GO_BG_PRESSED), LV_STATE_PRESSED);
-      lv_obj_set_style_radius(btn_done, 8, 0);
+      lv_obj_set_style_bg_color(btn_done, lv_color_hex(UI_COL_GO_BG_PRESSED),
+                                LV_STATE_PRESSED);
+      lv_obj_set_style_radius(btn_done, UI_SS(8), 0);
       lv_obj_set_style_shadow_width(btn_done, 0, 0);
       lv_obj_set_style_border_width(btn_done, 0, 0);
-      lv_obj_add_event_cb(btn_done, [](lv_event_t *e){
-        logSD("BTN: Web interface -> Setup done");
-        // Deferred: showMainScreen() deletes this very screen, which must not
-        // happen while its own button callback is still running.
-        finish_setup_pending = true;
-      }, LV_EVENT_CLICKED, NULL);
+      lv_obj_add_event_cb(
+          btn_done,
+          [](lv_event_t *e) {
+            logSD("BTN: Web interface -> Setup done");
+            // Deferred: showMainScreen() deletes this very screen, which must
+            // not happen while its own button callback is still running.
+            finish_setup_pending = true;
+          },
+          LV_EVENT_CLICKED, NULL);
       lv_obj_t *lbl_done = lv_label_create(btn_done);
       char done_buf[24];
       copyT(done_buf, sizeof(done_buf), STR_BTN_FINISH);
       lv_label_set_text(lbl_done, done_buf);
       lv_obj_set_style_text_color(lbl_done, lv_color_hex(UI_COL_OK_TEXT_2), 0);
-      lv_obj_set_style_text_font(lbl_done, &lv_font_montserrat_ext_16, 0);
+      lv_obj_set_style_text_font(lbl_done, UI_FONT_16, 0);
       lv_obj_center(lbl_done);
     }
     return;
@@ -373,51 +400,57 @@ void buildOtaBrowserScreen() {
   // Only the firmware context continues below: the .bin hint, the upload
   // status and the stop button make no sense when the browser is opened to
   // edit drying thresholds.
-  if (!isFirmwareContext()) return;
+  if (!isFirmwareContext())
+    return;
 
   lv_obj_t *lbl_hint2 = lv_label_create(scr_ota_browser);
   char file_buf[160];
   copyT(file_buf, sizeof(file_buf), STR_OTA_FILE_HINT);
   lv_label_set_text(lbl_hint2, file_buf);
   lv_obj_set_style_text_color(lbl_hint2, lv_color_hex(UI_COL_INK_FAINT), 0);
-  lv_obj_set_style_text_font(lbl_hint2, &lv_font_montserrat_ext_12, 0);
+  lv_obj_set_style_text_font(lbl_hint2, UI_FONT_12, 0);
   lv_obj_set_style_text_align(lbl_hint2, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(lbl_hint2, LV_ALIGN_TOP_MID, 0, (addr_buf[0] ? 134 : 112) + note_h);
+  lv_obj_align(lbl_hint2, LV_ALIGN_TOP_MID, 0,
+               (addr_buf[0] ? UI_SY(134) : UI_SY(112)) + note_h);
   lv_label_set_long_mode(lbl_hint2, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(lbl_hint2, 440);
+  lv_obj_set_width(lbl_hint2, UI_SX(440));
 
   lbl_ota_status = lv_label_create(scr_ota_browser);
   char wait_buf[64];
   copyT(wait_buf, sizeof(wait_buf), STR_OTA_WAITING);
   lv_label_set_text(lbl_ota_status, wait_buf);
   lv_obj_set_style_text_color(lbl_ota_status, lv_color_hex(UI_COL_WARN), 0);
-  lv_obj_set_style_text_font(lbl_ota_status, &lv_font_montserrat_ext_16, 0);
+  lv_obj_set_style_text_font(lbl_ota_status, UI_FONT_16, 0);
   lv_obj_set_style_text_align(lbl_ota_status, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(lbl_ota_status, LV_ALIGN_CENTER, 0, 40);
+  lv_obj_align(lbl_ota_status, LV_ALIGN_CENTER, 0, UI_SY(40));
 
   lv_obj_t *btn_stop = lv_btn_create(scr_ota_browser);
-  lv_obj_set_size(btn_stop, 200, 48);
-  lv_obj_align(btn_stop, LV_ALIGN_BOTTOM_MID, 0, -20);
+  lv_obj_set_size(btn_stop, UI_SX(200), UI_SY(48));
+  lv_obj_align(btn_stop, LV_ALIGN_BOTTOM_MID, 0, UI_SY(-20));
   lv_obj_set_style_bg_color(btn_stop, lv_color_hex(UI_COL_BAD_BG), 0);
-  lv_obj_set_style_bg_color(btn_stop, lv_color_hex(UI_COL_BAD_BG_PRESSED), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_stop, 8, 0);
+  lv_obj_set_style_bg_color(btn_stop, lv_color_hex(UI_COL_BAD_BG_PRESSED),
+                            LV_STATE_PRESSED);
+  lv_obj_set_style_radius(btn_stop, UI_SS(8), 0);
   lv_obj_set_style_shadow_width(btn_stop, 0, 0);
   lv_obj_set_style_border_width(btn_stop, 0, 0);
-  lv_obj_add_event_cb(btn_stop, [](lv_event_t *e){
-    logSD("BTN: OtaBrowser -> Stop server");
-    // Turns the master switch off rather than the socket. A socket closed
-    // behind the switch's back came straight back up on the next sync, so
-    // the button used to promise something it could not deliver. This is
-    // persistent and shows as OFF on Settings > System > Web interface.
-    webSetMasterEnabled(false);
-    webServerSyncState();
-    show_ota_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(
+      btn_stop,
+      [](lv_event_t *e) {
+        logSD("BTN: OtaBrowser -> Stop server");
+        // Turns the master switch off rather than the socket. A socket closed
+        // behind the switch's back came straight back up on the next sync, so
+        // the button used to promise something it could not deliver. This is
+        // persistent and shows as OFF on Settings > System > Web interface.
+        webSetMasterEnabled(false);
+        webServerSyncState();
+        show_ota_pending = true;
+      },
+      LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_stop = lv_label_create(btn_stop);
   char stop_buf[32];
   copyT(stop_buf, sizeof(stop_buf), STR_BTN_STOP_SERVER);
   lv_label_set_text(lbl_stop, stop_buf);
   lv_obj_set_style_text_color(lbl_stop, lv_color_hex(UI_COL_BAD_TEXT), 0);
-  lv_obj_set_style_text_font(lbl_stop, &lv_font_montserrat_ext_16, 0);
+  lv_obj_set_style_text_font(lbl_stop, UI_FONT_16, 0);
   lv_obj_center(lbl_stop);
 }

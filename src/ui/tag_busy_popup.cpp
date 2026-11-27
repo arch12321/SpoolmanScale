@@ -12,13 +12,13 @@
 // The card every question and every result uses, so it stands where the
 // question stood and the result takes its place without moving. The bar runs
 // in the row of answers, as wide as the OK button that replaces it.
-#define BUSY_BAR_W      (UI_POPUP_W - 2 * UI_CARD_ROW_X)
-#define BUSY_BAR_H       10
-#define BUSY_BAR_Y      (UI_CARD_ROW_Y + (UI_POPUP_BTN_H - BUSY_BAR_H) / 2)
+#define BUSY_BAR_W (UI_POPUP_W - 2 * UI_CARD_ROW_X)
+#define BUSY_BAR_H UI_SY(10)
+#define BUSY_BAR_Y (UI_CARD_ROW_Y + (UI_POPUP_BTN_H - BUSY_BAR_H) / 2)
 // How often the bar is redrawn at most. A page takes about 30 ms and a redraw
 // a few, so following every page would make the write one tenth longer for
 // steps nobody can see.
-#define BUSY_BAR_TICK_MS  120
+#define BUSY_BAR_TICK_MS 120
 
 static lv_obj_t *scr_tag_busy = nullptr;
 static lv_obj_t *bar_tag_busy = nullptr;
@@ -27,17 +27,21 @@ static lv_obj_t *bar_tag_busy = nullptr;
 // on the spot: the loop stands still until the job is done, so nothing else
 // would put a moved bar on the screen before the result replaces it.
 static void busyProgress(uint16_t done, uint16_t total) {
-  if (!bar_tag_busy || !total) return;
+  if (!bar_tag_busy || !total)
+    return;
   static unsigned long last = 0;
   const unsigned long now = millis();
-  if (done < total && done > 0 && now - last < BUSY_BAR_TICK_MS) return;
+  if (done < total && done > 0 && now - last < BUSY_BAR_TICK_MS)
+    return;
   last = now;
-  lv_bar_set_value(bar_tag_busy, (int32_t)((uint32_t)done * 100U / total), LV_ANIM_OFF);
+  lv_bar_set_value(bar_tag_busy, (int32_t)((uint32_t)done * 100U / total),
+                   LV_ANIM_OFF);
   lv_refr_now(NULL);
 }
 
 void tagBusyShow(bool erase) {
-  if (scr_tag_busy) return;
+  if (scr_tag_busy)
+    return;
   logSDf("SHOW: TagBusyPopup %s", erase ? "erase" : "write");
 
   scr_tag_busy = lv_obj_create(lv_scr_act());
@@ -55,7 +59,7 @@ void tagBusyShow(bool erase) {
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_POPUP_BORDER), 0);
-  lv_obj_set_style_border_width(box, 2, 0);
+  lv_obj_set_style_border_width(box, UI_SS(2), 0);
   lv_obj_set_style_radius(box, UI_RADIUS_BOX, 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
@@ -91,9 +95,11 @@ void tagBusyShow(bool erase) {
   lv_obj_align(bar_tag_busy, LV_ALIGN_TOP_MID, 0, BUSY_BAR_Y);
   lv_bar_set_range(bar_tag_busy, 0, 100);
   lv_bar_set_value(bar_tag_busy, 0, LV_ANIM_OFF);
-  lv_obj_set_style_bg_color(bar_tag_busy, lv_color_hex(UI_COL_LINE), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(bar_tag_busy, lv_color_hex(UI_COL_LINE),
+                            LV_PART_MAIN);
   lv_obj_set_style_bg_opa(bar_tag_busy, LV_OPA_COVER, LV_PART_MAIN);
-  lv_obj_set_style_bg_color(bar_tag_busy, lv_color_hex(UI_COL_ACCENT), LV_PART_INDICATOR);
+  lv_obj_set_style_bg_color(bar_tag_busy, lv_color_hex(UI_COL_ACCENT),
+                            LV_PART_INDICATOR);
   lv_obj_set_style_radius(bar_tag_busy, BUSY_BAR_H / 2, LV_PART_MAIN);
   lv_obj_set_style_radius(bar_tag_busy, BUSY_BAR_H / 2, LV_PART_INDICATOR);
   tagWriteSetProgress(busyProgress);
@@ -105,7 +111,8 @@ void tagBusyShow(bool erase) {
 }
 
 void tagBusyHide() {
-  if (!scr_tag_busy) return;
+  if (!scr_tag_busy)
+    return;
   // First, so that a write nobody is watching - the web page starts those -
   // never reaches for a bar that is gone.
   tagWriteSetProgress(nullptr);

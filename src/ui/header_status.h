@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ui/ui_scale.h"
+
 // Widths of the two labels that share the status bar, in the order they sit:
 // the status text on the left, the optional address on the right, hanging off
 // the scan counter. They add up to what fits between the bullet and that
@@ -13,12 +15,12 @@
 // "https://192.168.4.100:8443" measures 152 px in font 12, plus 4 px of
 // reserve. The status line keeps 245 px, which still holds its longest text,
 // "Keine Verbindung zu BamBuddy" at 235 px in font 14, with a "#999" counter.
-#define HDR_IP_W             94
-#define HDR_IP_W_PORT        124
-#define HDR_IP_W_HTTPS       156
-#define HDR_STATUS_W         292
-#define HDR_STATUS_W_NARROW  262
-#define HDR_STATUS_W_HTTPS   245
+#define HDR_IP_W UI_SX(94)
+#define HDR_IP_W_PORT UI_SX(124)
+#define HDR_IP_W_HTTPS UI_SX(156)
+#define HDR_STATUS_W UI_SX(292)
+#define HDR_STATUS_W_NARROW UI_SX(262)
+#define HDR_STATUS_W_HTTPS UI_SX(245)
 
 void updateHeaderStatus();
 

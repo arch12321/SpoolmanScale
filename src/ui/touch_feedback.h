@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ui/ui_scale.h"
 #include <lvgl.h>
 
 // ============================================================
@@ -31,7 +32,7 @@
 
 // How far past the button's edge the finger may drift before the press counts
 // as abandoned. Rows are 56 px tall, a fingertip covers about 40.
-#define TOUCH_SLIDE_OFF_SLOP_PX 24
+#define TOUCH_SLIDE_OFF_SLOP_PX UI_SS(24)
 
 // Set as feedback_cb on the pointer input driver, next to read_cb.
-void touchFeedback(lv_indev_drv_t* drv, uint8_t code);
+void touchFeedback(lv_indev_drv_t *drv, uint8_t code);

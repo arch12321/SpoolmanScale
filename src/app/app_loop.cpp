@@ -3,136 +3,136 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <Wire.h>
-#include <lvgl.h>
 #include <cmath>
 #include <cstring>
 #include <esp_heap_caps.h>
+#include <lvgl.h>
 
-#include "app_config.h"
-#include "bambu/bambu_catalog_sync.h"
-#include "services/dried_migrate.h"
-#include "services/drying_sync.h"
-#include "services/backend_http.h"
 #include "app/app_boot.h"
 #include "app/app_state.h"
 #include "app/backend_switch.h"
 #include "app/deferred_actions.h"
+#include "app/id_spool.h"
 #include "app/perf_monitor.h"
 #include "app/render_bench.h"
 #include "app/screenshot.h"
-#include "hardware/lvgl_mem.h"
-#include "services/partition_layout.h"
-#include "ui/partition_popup.h"
+#include "app_config.h"
+#include "bambu/bambu_catalog_sync.h"
 #include "bambu/bambu_scan.h"
 #include "bambu/bambu_tag.h"
-#include "snapmaker/snapmaker_scan.h"
 #include "hardware/display_power.h"
+#include "hardware/flash_log.h"
+#include "hardware/i2c_scan.h"
+#include "hardware/lvgl_mem.h"
 #include "hardware/nfc.h"
 #include "hardware/scale.h"
 #include "hardware/scale_state.h"
 #include "hardware/sd_logger.h"
-#include "hardware/flash_log.h"
-#include "services/nfc_reset.h"
-#include "ui/reboot_popup.h"
-#include "ui/info_popup.h"
-#include "ui/nfc_reset_popup.h"
-#include "services/auto_weight_state.h"
-#include "services/location_state.h"
-#include "web/web_server.h"
-#include "services/remote_link.h"
-#include "services/user_options.h"
-#include "web/web_access.h"
-#include "services/tag_write.h"
-#include "services/tag_link.h"
-#include "ui/ota_github.h"
-#include "services/ota_state.h"
-#include "services/update_check.h"
-#include "ui/ota_browser.h"
-#include "ui/remote_link_popup.h"
-#include "ui/tag_write_popup.h"
+#include "lang.h"
 #include "services/ams_assign.h"
-#include "services/spoolman_actions.h"
-#include "services/backend_api.h"
-#include "services/server_reach.h"
-#include "services/spool_cache.h"
-#include "services/uid_index.h"
-#include "services/dried_batch.h"
-#include "services/tag_field.h"
-#include "services/bambuddy_device.h"
-#include "services/ams_presence.h"
 #include "services/ams_pick.h"
-#include "ui/ams_detail_popup.h"
-#include "ui/status_picker.h"
-#include "ui/ams_board.h"
-#include "ui/ams_view.h"
+#include "services/ams_presence.h"
+#include "services/ams_weights.h"
+#include "services/auto_weight_state.h"
+#include "services/backend.h"
+#include "services/backend_api.h"
+#include "services/backend_http.h"
+#include "services/backend_job.h"
+#include "services/bambuddy_device.h"
+#include "services/breadcrumb.h"
+#include "services/device_name.h"
+#include "services/diagnostics.h"
+#include "services/dried_batch.h"
+#include "services/dried_migrate.h"
+#include "services/drying_sync.h"
+#include "services/filaman_api.h"
+#include "services/improv_serial.h"
+#include "services/location_state.h"
+#include "services/mdns_service.h"
+#include "services/nfc_reset.h"
+#include "services/ota_state.h"
+#include "services/partition_layout.h"
+#include "services/prefs_store.h"
+#include "services/remote_link.h"
+#include "services/server_reach.h"
+#include "services/setup_portal.h"
+#include "services/spool_cache.h"
+#include "services/spoolman_actions.h"
+#include "services/tag_field.h"
+#include "services/tag_link.h"
+#include "services/tag_write.h"
+#include "services/uid_index.h"
+#include "services/update_check.h"
+#include "services/user_options.h"
 #include "services/wifi_manager.h"
 #include "services/wifi_roam.h"
-#include "services/backend_job.h"
-#include "services/ams_weights.h"
-#include "services/improv_serial.h"
-#include "services/setup_portal.h"
-#include "ui/wifi_portal_screen.h"
-#include "services/filaman_api.h"
-#include "services/device_name.h"
-#include "services/mdns_service.h"
-#include "services/backend.h"
-#include "services/breadcrumb.h"
-#include "services/diagnostics.h"
-#include "hardware/i2c_scan.h"
-#include "ui/diag_banner.h"
+#include "snapmaker/snapmaker_scan.h"
 #include "ui/ams_assign_popup.h"
-#include "ui/second_tag_popup.h"
 #include "ui/ams_assign_screen.h"
-#include "ui/filaman_fields_screen.h"
+#include "ui/ams_board.h"
+#include "ui/ams_detail_popup.h"
+#include "ui/ams_view.h"
 #include "ui/backend_screen.h"
-#include "ui/filaman_options_screen.h"
 #include "ui/bag_screen.h"
-#include "ui/cal_reminder_screen.h"
 #include "ui/bambuddy_options_screen.h"
-#include "ui/spoolman_options_screen.h"
-#include "ui/tag_companion_screen.h"
-#include "services/prefs_store.h"
-#include "web/web_jobs.h"
-#include "ui/confirm_popup.h"
-#include "ui/tare_entry.h"
 #include "ui/ble_devices_screen.h"
 #include "ui/bluetooth_screen.h"
+#include "ui/cal_reminder_screen.h"
+#include "ui/confirm_popup.h"
 #include "ui/connection_screen.h"
+#include "ui/diag_banner.h"
 #include "ui/dried_action.h"
 #include "ui/drying_reminder_screen.h"
 #include "ui/extra_fields_screen.h"
-#include "ui/tag_field_screen.h"
-#include "ui/timezone_screen.h"
-#include "ui/language_screen.h"
 #include "ui/factor_screen.h"
+#include "ui/filaman_fields_screen.h"
+#include "ui/filaman_options_screen.h"
 #include "ui/header_status.h"
+#include "ui/info_popup.h"
 #include "ui/info_screen.h"
+#include "ui/language_screen.h"
 #include "ui/last_used_screen.h"
 #include "ui/main_screen.h"
 #include "ui/main_screen_helpers.h"
 #include "ui/more_info_screen.h"
 #include "ui/navigation.h"
+#include "ui/nfc_reset_popup.h"
+#include "ui/ota_browser.h"
+#include "ui/ota_github.h"
 #include "ui/ota_menu.h"
+#include "ui/partition_popup.h"
 #include "ui/pc_print_popup.h"
 #include "ui/printer_screen.h"
+#include "ui/reboot_popup.h"
+#include "ui/remote_link_popup.h"
 #include "ui/scale_menu.h"
+#include "ui/second_tag_popup.h"
 #include "ui/settings_screen.h"
 #include "ui/setup_welcome_screen.h"
 #include "ui/spool_flow.h"
-#include "ui/spoolman_lookup.h"
-#include "ui/spoolman_screen.h"
-#include "ui/wifi_setup_screen.h"
-#include "ui/wifi_menu_screen.h"
-#include "ui/system_screen.h"
-#include "ui/tag_display.h"
-#include "ui/tag_view.h"
-#include "ui/weight_format.h"
-#include "lang.h"
-#include "ui/theme.h"
-#include "ui/unknown_spool_popup.h"
 #include "ui/spool_id_pad.h"
-#include "app/id_spool.h"
+#include "ui/spoolman_lookup.h"
+#include "ui/spoolman_options_screen.h"
+#include "ui/spoolman_screen.h"
 #include "ui/status_clear.h"
+#include "ui/status_picker.h"
+#include "ui/system_screen.h"
+#include "ui/tag_companion_screen.h"
+#include "ui/tag_display.h"
+#include "ui/tag_field_screen.h"
+#include "ui/tag_view.h"
+#include "ui/tag_write_popup.h"
+#include "ui/tare_entry.h"
+#include "ui/theme.h"
+#include "ui/timezone_screen.h"
+#include "ui/unknown_spool_popup.h"
+#include "ui/weight_format.h"
+#include "ui/wifi_menu_screen.h"
+#include "ui/wifi_portal_screen.h"
+#include "ui/wifi_setup_screen.h"
+#include "web/web_access.h"
+#include "web/web_jobs.h"
+#include "web/web_server.h"
 
 namespace {
 constexpr unsigned long NO_TAG_CLEAR_MS = 60000;
@@ -166,8 +166,8 @@ constexpr int NFC_GONE_MIN_MISSES = 2;
 // Weight while the tag was last actually readable. Frozen at the first miss,
 // not at the point where the tag counts as removed: by then the spool may
 // already be off the scale and the reference would have followed it down.
-static float loc_weight_ref   = 0.0f;
-static bool  loc_weight_valid = false;
+static float loc_weight_ref = 0.0f;
+static bool loc_weight_valid = false;
 
 // Set on the first sample of a new tag presence, cleared when the tag is
 // gone. Only used to know when a fresh spool has arrived.
@@ -192,7 +192,8 @@ static bool weightSpeaks() {
 }
 // Still carrying what it carried while the tag was last readable.
 static bool weightSaysSpoolStayed() {
-  if (!weightSpeaks()) return false;
+  if (!weightSpeaks())
+    return false;
   const float drop = loc_weight_ref - scale_weight_g;
   return (drop < LOC_WEIGHT_TOLERANCE_G) && (drop > -LOC_WEIGHT_TOLERANCE_G);
 }
@@ -204,14 +205,17 @@ static bool weightSaysSpoolStayed() {
 // clears aw_done for the next spool, so marking the spool weighable without
 // also saying when that stops would save it again on every pass through the
 // loop, for as long as it sat there.
-static bool aw_adopted      = false;
-static bool aw_adopted_seen = false;   // a real load has been on the pad since
-static bool aw_done         = false;   // this spool already saved
+static bool aw_adopted = false;
+static bool aw_adopted_seen = false; // a real load has been on the pad since
+static bool aw_done = false;         // this spool already saved
 
-// Lost more than half the reference. Nothing but taking the spool off does that.
+// Lost more than half the reference. Nothing but taking the spool off does
+// that.
 static bool weightSaysSpoolGone() {
-  if (!weightSpeaks()) return false;
-  return (loc_weight_ref - scale_weight_g) > loc_weight_ref * LOC_WEIGHT_GONE_FRACTION;
+  if (!weightSpeaks())
+    return false;
+  return (loc_weight_ref - scale_weight_g) >
+         loc_weight_ref * LOC_WEIGHT_GONE_FRACTION;
 }
 
 // A gross weight that has demonstrably settled, tracked whether or not auto
@@ -223,33 +227,39 @@ static bool weightSaysSpoolGone() {
 // each second its border flashes, thicker and in the countdown's own label
 // colour, for a moment. Timed from the loop with millis(), not an lv_timer,
 // and on the button that is always there - nothing new on the main screen.
-#define AW_PULSE_MS         150
-#define AW_PULSE_BORDER_PX  3
-#define AW_REST_BORDER_PX   1
-static unsigned long aw_pulse_ms = 0;   // when the current flash began, 0 = none
+#define AW_PULSE_MS 150
+#define AW_PULSE_BORDER_PX UI_SS(3)
+#define AW_REST_BORDER_PX UI_SS(1)
+static unsigned long aw_pulse_ms = 0; // when the current flash began, 0 = none
 
 static void weightPulseStart() {
-  if (!btn_weight_main) return;
+  if (!btn_weight_main)
+    return;
   lv_obj_set_style_border_width(btn_weight_main, AW_PULSE_BORDER_PX, 0);
-  lv_obj_set_style_border_color(btn_weight_main, lv_color_hex(UI_COL_WEIGHT_COUNT), 0);
+  lv_obj_set_style_border_color(btn_weight_main,
+                                lv_color_hex(UI_COL_WEIGHT_COUNT), 0);
   aw_pulse_ms = millis();
-  if (aw_pulse_ms == 0) aw_pulse_ms = 1;
+  if (aw_pulse_ms == 0)
+    aw_pulse_ms = 1;
 }
 
 // Back to the border main_screen.cpp gives the button, once the flash is
 // over - also when the countdown ended or broke off in the middle of one.
 static void weightPulseTick() {
-  if (!aw_pulse_ms || millis() - aw_pulse_ms < AW_PULSE_MS) return;
+  if (!aw_pulse_ms || millis() - aw_pulse_ms < AW_PULSE_MS)
+    return;
   aw_pulse_ms = 0;
-  if (!btn_weight_main) return;
+  if (!btn_weight_main)
+    return;
   lv_obj_set_style_border_width(btn_weight_main, AW_REST_BORDER_PX, 0);
-  lv_obj_set_style_border_color(btn_weight_main, lv_color_hex(UI_COL_WEIGHT_BG_PRESSED), 0);
+  lv_obj_set_style_border_color(btn_weight_main,
+                                lv_color_hex(UI_COL_WEIGHT_BG_PRESSED), 0);
 }
 
-static float         ams_settle_last  = -9999.0f;
+static float ams_settle_last = -9999.0f;
 static unsigned long ams_settle_since = 0;
-static float         ams_settled_g    = 0.0f;
-static bool          ams_settled_ok   = false;
+static float ams_settled_g = 0.0f;
+static bool ams_settled_ok = false;
 constexpr int NFC_MAX_RETRIES = 5;
 constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 10000;
 // While the link is down the retries go on every 10 s, but the log gets the
@@ -259,19 +269,19 @@ constexpr unsigned long WIFI_OUTAGE_LOG_MS = 5UL * 60UL * 1000UL;
 // What counts as nobody using the scale, for the roaming check: this long
 // without a touch or a weight change, with the display dimmed or dark, and no
 // browser on the web interface for WIFI_ROAM_WEB_QUIET_MS.
-constexpr unsigned long WIFI_ROAM_IDLE_MS      = 10UL * 60UL * 1000UL;
+constexpr unsigned long WIFI_ROAM_IDLE_MS = 10UL * 60UL * 1000UL;
 constexpr unsigned long WIFI_ROAM_WEB_QUIET_MS = 2UL * 60UL * 1000UL;
 
 // ── Scale on the bus ───────────────────────────────────────────────────────
 // Bringing the ADC back is only attempted for one that dropped off or never
-// came up at boot, and only a few times per loss or "Check again". A chip that answers on its address but
-// never finishes its internal calibration - a dead load cell does that - would
-// otherwise stall the loop for the three seconds scaleHardwareBegin() spends
-// retrying, every five seconds, for as long as the device is switched on. A
-// scale that stays down is bad; a device that hitches every five seconds and
-// still has no scale is worse.
+// came up at boot, and only a few times per loss or "Check again". A chip that
+// answers on its address but never finishes its internal calibration - a dead
+// load cell does that - would otherwise stall the loop for the three seconds
+// scaleHardwareBegin() spends retrying, every five seconds, for as long as the
+// device is switched on. A scale that stays down is bad; a device that hitches
+// every five seconds and still has no scale is worse.
 constexpr uint8_t SCALE_RECOVER_ATTEMPTS = 3;
-static bool    scale_lost = false;
+static bool scale_lost = false;
 static uint8_t scale_recover_tries = 0;
 
 // ── NFC polling (v0.6.1-beta) ──────────────────────────────────────────────
@@ -290,19 +300,19 @@ static uint8_t scale_recover_tries = 0;
 // waiting took longer, and that one is found by the next poll instead. A tag
 // needing longer than the timeout would never be found, since every poll
 // starts the search again, so this stays at twice the slowest answer seen.
-constexpr unsigned long NFC_POLL_SLOW_MS   = 500;
-constexpr unsigned long NFC_POLL_FAST_MS   = 60;
-constexpr uint16_t      NFC_TIMEOUT_SLOW_MS = 80;
-constexpr uint16_t      NFC_TIMEOUT_FAST_MS = 100;
+constexpr unsigned long NFC_POLL_SLOW_MS = 500;
+constexpr unsigned long NFC_POLL_FAST_MS = 60;
+constexpr uint16_t NFC_TIMEOUT_SLOW_MS = 80;
+constexpr uint16_t NFC_TIMEOUT_FAST_MS = 100;
 // Raised from 5 to 7 after hardware testing: three of four recovered dropouts
 // needed all five attempts and ran 1.2 to 1.4 s, so the old limit was only
 // just sufficient. Costs nothing when reads succeed.
-constexpr int           NFC_FAST_POLL_MAX   = 7;
+constexpr int NFC_FAST_POLL_MAX = 7;
 
 // Removal is decided on elapsed time, not on a miss count. With a variable
 // poll interval a count no longer maps to a fixed duration.
 constexpr unsigned long NFC_ABSENT_BAMBU_MS = 1500;
-constexpr unsigned long NFC_ABSENT_NTAG_MS  = 2500;
+constexpr unsigned long NFC_ABSENT_NTAG_MS = 2500;
 
 // An idle reader misses continuously because there is simply no tag, so a
 // blind re-init after N misses would fire every few seconds while the scale
@@ -333,7 +343,7 @@ constexpr int NFC_UID_PROBE_AFTER_RETRIES = 1;
 // count each time and re-scan forever. The counter is only cleared once the
 // tag has really been gone for a while, or when a different tag shows up.
 constexpr unsigned long NFC_RETRY_RESET_ABSENT_MS = 10000;
-}
+} // namespace
 
 // The WiFi setup screen scans for networks, and wifiManagerPrepareScan() calls
 // WiFi.disconnect(true) first because scanNetworks() returns 0 after a failed
@@ -344,29 +354,34 @@ constexpr unsigned long NFC_RETRY_RESET_ABSENT_MS = 10000;
 // association happens in the background and is picked up on a later pass.
 // It stays out of the way while any WiFi setup screen is on display.
 static bool wifiUiVisible() {
-  return (scr_wifi_setup     && !lv_obj_has_flag(scr_wifi_setup,     LV_OBJ_FLAG_HIDDEN)) ||
-         (scr_wifi_pass      && !lv_obj_has_flag(scr_wifi_pass,      LV_OBJ_FLAG_HIDDEN)) ||
-         (scr_wifi_connecting && !lv_obj_has_flag(scr_wifi_connecting, LV_OBJ_FLAG_HIDDEN));
+  return (scr_wifi_setup &&
+          !lv_obj_has_flag(scr_wifi_setup, LV_OBJ_FLAG_HIDDEN)) ||
+         (scr_wifi_pass &&
+          !lv_obj_has_flag(scr_wifi_pass, LV_OBJ_FLAG_HIDDEN)) ||
+         (scr_wifi_connecting &&
+          !lv_obj_has_flag(scr_wifi_connecting, LV_OBJ_FLAG_HIDDEN));
 }
 
 // The link as the watchdog last saw it, and the outage it is in, if any.
-static bool          wifi_link_up         = false;
-static bool          wifi_outage          = false;
+static bool wifi_link_up = false;
+static bool wifi_outage = false;
 static unsigned long wifi_outage_start_ms = 0;
-static unsigned long wifi_outage_log_ms   = 0;
-static uint32_t      wifi_outage_attempts = 0;
+static unsigned long wifi_outage_log_ms = 0;
+static uint32_t wifi_outage_attempts = 0;
 
 // One line when the link comes up: which access point, on which channel, how
 // strong. With several access points on one SSID that is the first thing to
 // know about any WiFi trouble.
 static void noteWifiUp() {
-  if (wifi_link_up) return;
+  if (wifi_link_up)
+    return;
   wifi_link_up = true;
   char line[64];
   wifiManagerLinkLine(line, sizeof(line));
   if (wifi_outage) {
-    logSDf("WiFi: reconnected to %s after %lus and %u attempts, %s", cfg_wifi_ssid,
-           (millis() - wifi_outage_start_ms) / 1000, (unsigned)wifi_outage_attempts, line);
+    logSDf("WiFi: reconnected to %s after %lus and %u attempts, %s",
+           cfg_wifi_ssid, (millis() - wifi_outage_start_ms) / 1000,
+           (unsigned)wifi_outage_attempts, line);
   } else {
     logSDf("WiFi: connected to %s, %s", cfg_wifi_ssid, line);
   }
@@ -374,28 +389,34 @@ static void noteWifiUp() {
 }
 
 static void noteWifiDown() {
-  if (wifi_outage) return;
+  if (wifi_outage)
+    return;
   wifi_link_up = false;
   wifi_outage = true;
   wifi_outage_start_ms = millis();
   wifi_outage_log_ms = millis();
   wifi_outage_attempts = 0;
   const uint8_t reason = wifiManagerLastDisconnectReason();
-  logSDf("WiFi: connection lost (reason %u, %s), reconnecting to %s",
-         reason, wifiManagerReasonName(reason), cfg_wifi_ssid);
+  logSDf("WiFi: connection lost (reason %u, %s), reconnecting to %s", reason,
+         wifiManagerReasonName(reason), cfg_wifi_ssid);
 }
 
 static void handleWifiReconnect() {
-  if (cfg_wifi_ssid[0] == '\0') return;
+  if (cfg_wifi_ssid[0] == '\0')
+    return;
   // The browser is trying a network of its own; a begin() with the stored
   // one would cancel that attempt.
-  if (improvSerialBusy()) return;
+  if (improvSerialBusy())
+    return;
   // The setup portal's access point is the network while it runs.
-  if (setupPortalActive()) return;
-  if (wifiUiVisible()) return;
+  if (setupPortalActive())
+    return;
+  if (wifiUiVisible())
+    return;
   // Joining the access point the roaming check chose. A begin() of our own
   // would cancel that; if it fails, the roaming check lets go.
-  if (wifiRoamSwitching()) return;
+  if (wifiRoamSwitching())
+    return;
 
   if (WiFi.status() == WL_CONNECTED) {
     noteWifiUp();
@@ -412,16 +433,18 @@ static void handleWifiReconnect() {
   noteWifiDown();
 
   static unsigned long last_retry_ms = 0;
-  if (last_retry_ms != 0 && millis() - last_retry_ms < WIFI_RETRY_INTERVAL_MS) return;
+  if (last_retry_ms != 0 && millis() - last_retry_ms < WIFI_RETRY_INTERVAL_MS)
+    return;
   last_retry_ms = millis();
   wifi_outage_attempts++;
 
   if (millis() - wifi_outage_log_ms >= WIFI_OUTAGE_LOG_MS) {
     wifi_outage_log_ms = millis();
     const uint8_t reason = wifiManagerLastDisconnectReason();
-    logSDf("WiFi: still offline after %lu min, %u attempts, last reason %u (%s)",
-           (millis() - wifi_outage_start_ms) / 60000, (unsigned)wifi_outage_attempts,
-           reason, wifiManagerReasonName(reason));
+    logSDf(
+        "WiFi: still offline after %lu min, %u attempts, last reason %u (%s)",
+        (millis() - wifi_outage_start_ms) / 60000,
+        (unsigned)wifi_outage_attempts, reason, wifiManagerReasonName(reason));
   }
   // Through the manager rather than WiFi.begin(): the scan over every channel
   // that joins the strongest access point is set there. Called directly, the
@@ -432,12 +455,18 @@ static void handleWifiReconnect() {
 // Nobody is using the scale, so a scan for a better access point cannot get
 // in anyone's way. See services/wifi_roam.h.
 static bool wifiRoamQuiet() {
-  if (!displayIdleFor(WIFI_ROAM_IDLE_MS)) return false;
-  if (webBrowserSeenWithin(WIFI_ROAM_WEB_QUIET_MS)) return false;
-  if (improvSerialBusy() || setupPortalActive() || wifiUiVisible()) return false;
-  if (gh_flash_active || otaWebUploadActive() || updateCheckBusy()) return false;
-  if (webJobState() == WJS_RUNNING || backendListBusy()) return false;
-  if (amsWeightsBusy() || driedBatchBusy()) return false;
+  if (!displayIdleFor(WIFI_ROAM_IDLE_MS))
+    return false;
+  if (webBrowserSeenWithin(WIFI_ROAM_WEB_QUIET_MS))
+    return false;
+  if (improvSerialBusy() || setupPortalActive() || wifiUiVisible())
+    return false;
+  if (gh_flash_active || otaWebUploadActive() || updateCheckBusy())
+    return false;
+  if (webJobState() == WJS_RUNNING || backendListBusy())
+    return false;
+  if (amsWeightsBusy() || driedBatchBusy())
+    return false;
   return true;
 }
 
@@ -446,12 +475,16 @@ lv_obj_t *lbl_ok_ptr = nullptr;
 
 static unsigned long last_tag_seen_ms = 0;    // last NFC detection
 static unsigned long last_bambu_retry_ms = 0; // backoff between Bambu re-scans
-static unsigned long first_miss_ms = 0;       // start of the current detection gap
-static unsigned long tag_absent_since_ms = 0; // when the last removal was declared
+static unsigned long first_miss_ms = 0; // start of the current detection gap
+static unsigned long tag_absent_since_ms =
+    0; // when the last removal was declared
 static unsigned long last_scale_ms = 0;
-static int  loc_popup_pending_id = -1;              // debounced popup: sm_id scheduled, fires after 1500ms
-static int  ams_popup_pending_id = -1;              // same, for the AMS question; answered first when both are due
-static int  pick_popup_pending_id = -1;             // same, for the AMS bay picker; only one of the three is ever set per backend
+static int loc_popup_pending_id =
+    -1; // debounced popup: sm_id scheduled, fires after 1500ms
+static int ams_popup_pending_id =
+    -1; // same, for the AMS question; answered first when both are due
+static int pick_popup_pending_id = -1; // same, for the AMS bay picker; only one
+                                       // of the three is ever set per backend
 
 // The AMS button on a device without a load cell, one pass after the tap.
 // Asked again rather than trusted: a spool can have left the screen between
@@ -467,9 +500,11 @@ static void amsMainAssignRun() {
   }
   // FilaMan. The stored weight stands in for a weighing: the value does not
   // change, the spool log gains one measurement, and the window opens.
-  logSDf("AMS: no load cell, stored %.0fg reported to open the window for id=%d",
-         sm_remaining, sm_id);
-  amsNoteMeasurement(sm_id, sm_remaining, sm_remaining + sm_spool_weight, false);
+  logSDf(
+      "AMS: no load cell, stored %.0fg reported to open the window for id=%d",
+      sm_remaining, sm_id);
+  amsNoteMeasurement(sm_id, sm_remaining, sm_remaining + sm_spool_weight,
+                     false);
   if (!amsCommitWithWindow()) {
     showInfoPopup(STR_AMSV_TITLE, STR_AMSV_ASSIGN_FAIL, INFO_WARN);
   }
@@ -536,13 +571,13 @@ void appLoop() {
   static unsigned long last_heartbeat_ms = 0;
   static unsigned long last_hb_logged_ms = 0;
   static uint32_t heartbeat_count = 0;
-  static bool     hb_have_prev    = false;
-  static uint32_t hb_prev_heap    = 0;
-  static uint32_t hb_prev_lv_int  = 0;
-  static uint32_t hb_prev_lv_ps   = 0;
-  static uint32_t hb_prev_stack   = 0;
+  static bool hb_have_prev = false;
+  static uint32_t hb_prev_heap = 0;
+  static uint32_t hb_prev_lv_int = 0;
+  static uint32_t hb_prev_lv_ps = 0;
+  static uint32_t hb_prev_stack = 0;
   static uint32_t hb_prev_ps_allocs = 0;
-  static bool     hb_prev_wifi    = false;
+  static bool hb_prev_wifi = false;
   if (sd_verbose && millis() - last_heartbeat_ms >= 5000) {
     last_heartbeat_ms = millis();
     heartbeat_count++;
@@ -557,21 +592,20 @@ void appLoop() {
     heap_caps_get_info(&heap_info, MALLOC_CAP_INTERNAL);
     bool wifi_up = (WiFi.status() == WL_CONNECTED);
 
-    const uint32_t heap    = (uint32_t)ESP.getFreeHeap();
-    const uint32_t stack   = (uint32_t)stack_min_bytes;
+    const uint32_t heap = (uint32_t)ESP.getFreeHeap();
+    const uint32_t stack = (uint32_t)stack_min_bytes;
 
     // Small drifts are normal and not worth a line. A kilobyte is well below
     // anything that matters and well above the noise.
     auto moved = [](uint32_t a, uint32_t b) {
       return (a > b ? a - b : b - a) >= HEARTBEAT_QUIET_DELTA_B;
     };
-    const bool changed = !hb_have_prev
-                      || moved(heap, hb_prev_heap)
-                      || moved(lv_mem.int_used, hb_prev_lv_int)
-                      || moved(lv_mem.ps_used, hb_prev_lv_ps)
-                      || stack < hb_prev_stack          // only ever falls
-                      || lv_mem.ps_allocs != hb_prev_ps_allocs
-                      || wifi_up != hb_prev_wifi;
+    const bool changed = !hb_have_prev || moved(heap, hb_prev_heap) ||
+                         moved(lv_mem.int_used, hb_prev_lv_int) ||
+                         moved(lv_mem.ps_used, hb_prev_lv_ps) ||
+                         stack < hb_prev_stack // only ever falls
+                         || lv_mem.ps_allocs != hb_prev_ps_allocs ||
+                         wifi_up != hb_prev_wifi;
     // A line every so often even when nothing moves, so that the last
     // timestamp still says how far the loop got before it stopped - which is
     // the whole point of a heartbeat.
@@ -579,23 +613,24 @@ void appLoop() {
 
     if (changed || due) {
       last_hb_logged_ms = millis();
-      hb_have_prev    = true;
-      hb_prev_heap    = heap;
-      hb_prev_lv_int  = lv_mem.int_used;
-      hb_prev_lv_ps   = lv_mem.ps_used;
-      hb_prev_stack   = stack;
+      hb_have_prev = true;
+      hb_prev_heap = heap;
+      hb_prev_lv_int = lv_mem.int_used;
+      hb_prev_lv_ps = lv_mem.ps_used;
+      hb_prev_stack = stack;
       hb_prev_ps_allocs = lv_mem.ps_allocs;
-      hb_prev_wifi    = wifi_up;
+      hb_prev_wifi = wifi_up;
       logSDf("[verbose] heartbeat #%u heap=%d PSRAM=%d uptime=%lus "
-             "heap_big=%u heap_holes=%u lv_int=%u lv_peak=%u lv_used=%u%% lv_ps=%u "
+             "heap_big=%u heap_holes=%u lv_int=%u lv_peak=%u lv_used=%u%% "
+             "lv_ps=%u "
              "lv_psallocs=%u stack_min=%u wifi=%s rssi=%d",
-        heartbeat_count, ESP.getFreeHeap(), ESP.getFreePsram(), millis() / 1000,
-        (unsigned)heap_info.largest_free_block, (unsigned)heap_info.free_blocks,
-        (unsigned)lv_mem.int_used, (unsigned)lv_mem.int_peak,
-        (unsigned)lv_mem.used_pct, (unsigned)lv_mem.ps_used,
-        (unsigned)lv_mem.ps_allocs,
-        (unsigned)stack_min_bytes,
-        wifi_up ? "up" : "DOWN", wifi_up ? WiFi.RSSI() : 0);
+             heartbeat_count, ESP.getFreeHeap(), ESP.getFreePsram(),
+             millis() / 1000, (unsigned)heap_info.largest_free_block,
+             (unsigned)heap_info.free_blocks, (unsigned)lv_mem.int_used,
+             (unsigned)lv_mem.int_peak, (unsigned)lv_mem.used_pct,
+             (unsigned)lv_mem.ps_used, (unsigned)lv_mem.ps_allocs,
+             (unsigned)stack_min_bytes, wifi_up ? "up" : "DOWN",
+             wifi_up ? WiFi.RSSI() : 0);
       perfLogWindow();
     }
   }
@@ -643,7 +678,8 @@ void appLoop() {
   // The same for the identifiers the last full scan saw, which live two
   // minutes, and for an index a lookup opened and left unfinished.
   // Not while a scan still has to add its archive pass to an index it opened.
-  if (!lookupScanBusy()) uidIndexTick();
+  if (!lookupScanBusy())
+    uidIndexTick();
   // And once the spool is known, whether the tag still says the same thing it
   // does. Costs a request only while the switch for it is on.
   tagMismatchTick();
@@ -713,7 +749,8 @@ void appLoop() {
         char buf[48];
         copyT(buf, sizeof(buf), STR_CU_NOT_WRITTEN);
         lv_label_set_text(lbl_status, buf);
-        lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_BAD_TEXT), 0);
+        lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_BAD_TEXT),
+                                    0);
       }
     }
   }
@@ -724,15 +761,18 @@ void appLoop() {
     // cell there is nothing to calibrate, so the chain ends one screen early.
     // showMainScreen() frees every setup screen itself - the same ones
     // showCalReminderScreen() would have freed - so nothing is left standing.
-    if (g_scale_fitted) showCalReminderScreen();
-    else                showMainScreen();
+    if (g_scale_fitted)
+      showCalReminderScreen();
+    else
+      showMainScreen();
   }
   handleSpoolFlowDeferredActions();
   // After the flow's own actions, so a way the card opens is taken this pass.
   unknownSpoolTick();
   if (show_bag_pending) {
     show_bag_pending = false;
-    if (!scr_bag) buildBagScreen();
+    if (!scr_bag)
+      buildBagScreen();
     hideAllOverlays();
     lv_obj_clear_flag(scr_bag, LV_OBJ_FLAG_HIDDEN);
   }
@@ -761,14 +801,16 @@ void appLoop() {
     // The second writer of scl_ok, and it has to ask the same question as the
     // 5 s probe: a chip that is wired but switched off in the settings must
     // not come back as present, or the header lights up again.
-    if (g_scale_fitted) scl_ok = scaleHardwarePresent();
+    if (g_scale_fitted)
+      scl_ok = scaleHardwarePresent();
     // Someone who just touched the wiring gets a fresh set of attempts at
     // bringing the scale back, not the remainder of an old one. The 5 s
     // watchdog makes them, so the stall stays where it always was.
-    if (scale_lost) scale_recover_tries = 0;
+    if (scale_lost)
+      scale_recover_tries = 0;
     diagnosticsRecheckNow();
     perfSection("diag");
-  diagnosticsTick();
+    diagnosticsTick();
     updateDiagBanner();
     updateHeaderStatus();
   }
@@ -786,8 +828,10 @@ void appLoop() {
     // Asked for on the calibration screen and answered there: the factor line
     // says so and the screen stays put. The scale menu picks the new factor up
     // from its subtitle when the user goes back, which rebuilds it anyway.
-    if (lbl_factor_result) lv_label_set_text(lbl_factor_result, T(STR_CAL_RESET_DONE));
-    if (lbl_factor_cal_weight) lv_label_set_text(lbl_factor_cal_weight, "-- g");
+    if (lbl_factor_result)
+      lv_label_set_text(lbl_factor_result, T(STR_CAL_RESET_DONE));
+    if (lbl_factor_cal_weight)
+      lv_label_set_text(lbl_factor_cal_weight, "-- g");
   }
   // A scale menu row changed a setting and wants the screen to say so. The
   // rebuild deletes the row that asked for it, so it cannot happen in that
@@ -797,7 +841,8 @@ void appLoop() {
     if (scr_scale_sub) {
       // So the row that was just tapped is still under the finger afterwards.
       scaleSubScrollRemember();
-      lv_obj_del(scr_scale_sub); scr_scale_sub = nullptr;
+      lv_obj_del(scr_scale_sub);
+      scr_scale_sub = nullptr;
       buildScaleSubScreen();
       lv_obj_clear_flag(scr_scale_sub, LV_OBJ_FLAG_HIDDEN);
     }
@@ -821,7 +866,10 @@ void appLoop() {
   if (show_lastused_pending) {
     show_lastused_pending = false;
     // Always rebuild for fresh button states (active mode highlighting)
-    if (scr_lastused) { lv_obj_del(scr_lastused); scr_lastused = nullptr; }
+    if (scr_lastused) {
+      lv_obj_del(scr_lastused);
+      scr_lastused = nullptr;
+    }
     buildLastUsedScreen();
     hideAllOverlays();
     lv_obj_clear_flag(scr_lastused, LV_OBJ_FLAG_HIDDEN);
@@ -838,25 +886,25 @@ void appLoop() {
   }
   if (show_backend_pending) {
     show_backend_pending = false;
-    buildBackendScreen();          // releases the previous instance itself
+    buildBackendScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_backend, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_filaman_options_pending) {
     show_filaman_options_pending = false;
-    buildFilaManOptionsScreen();   // releases the previous instance itself
+    buildFilaManOptionsScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_filaman_options, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_spoolman_options_pending) {
     show_spoolman_options_pending = false;
-    buildSpoolmanOptionsScreen();  // releases the previous instance itself
+    buildSpoolmanOptionsScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_spoolman_options, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_tag_comp_pending) {
     show_tag_comp_pending = false;
-    buildTagCompanionScreen();     // releases the previous instance itself
+    buildTagCompanionScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_tag_comp, LV_OBJ_FLAG_HIDDEN);
   }
@@ -876,25 +924,25 @@ void appLoop() {
   }
   if (show_tag_field_pending) {
     show_tag_field_pending = false;
-    buildTagFieldScreen();         // releases the previous instance itself
+    buildTagFieldScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_tag_field, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_bambuddy_options_pending) {
     show_bambuddy_options_pending = false;
-    buildBamBuddyOptionsScreen();  // releases the previous instance itself
+    buildBamBuddyOptionsScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_bambuddy_options, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_bambuddy_dried_pending) {
     show_bambuddy_dried_pending = false;
-    buildBamBuddyDriedScreen();    // releases the previous instance itself
+    buildBamBuddyDriedScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_bambuddy_dried, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_tagwrite_pending) {
     show_tagwrite_pending = false;
-    buildTagWriteScreen();         // releases the previous instance itself
+    buildTagWriteScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_tagwrite, LV_OBJ_FLAG_HIDDEN);
   }
@@ -904,7 +952,7 @@ void appLoop() {
     // overlays does not touch it. It has to go explicitly or it stays alive
     // underneath and comes back when this one is closed.
     closeLanguageScreen();
-    buildTimeZoneScreen();         // releases the previous instance itself
+    buildTimeZoneScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_timezone, LV_OBJ_FLAG_HIDDEN);
   }
@@ -928,13 +976,13 @@ void appLoop() {
   }
   if (show_ams_assign_pending) {
     show_ams_assign_pending = false;
-    buildAmsAssignScreen();        // releases the previous instance itself
+    buildAmsAssignScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_ams_assign, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_filaman_fields_pending) {
     show_filaman_fields_pending = false;
-    buildFilaManFieldsScreen();    // releases the previous instance itself
+    buildFilaManFieldsScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_filaman_fields, LV_OBJ_FLAG_HIDDEN);
   }
@@ -942,7 +990,10 @@ void appLoop() {
     show_spoolman_pending = false;
     // Always rebuild - sp_ip_input is reset on entry
     closeSpoolmanScreen();
-    if (scr_spoolman_fail) { lv_obj_del(scr_spoolman_fail); scr_spoolman_fail = nullptr; }
+    if (scr_spoolman_fail) {
+      lv_obj_del(scr_spoolman_fail);
+      scr_spoolman_fail = nullptr;
+    }
     buildSpoolmanScreen();
     hideAllOverlays();
     lv_obj_clear_flag(scr_spoolman, LV_OBJ_FLAG_HIDDEN);
@@ -957,28 +1008,29 @@ void appLoop() {
   }
   if (show_wifi_menu_pending) {
     show_wifi_menu_pending = false;
-    buildWifiMenuScreen();         // releases the previous instance itself
+    buildWifiMenuScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_wifi_menu, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_bluetooth_pending) {
     show_bluetooth_pending = false;
-    buildBluetoothScreen();        // releases the previous instance itself
+    buildBluetoothScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_bluetooth, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_ble_devices_pending) {
     show_ble_devices_pending = false;
-    buildBleDevicesScreen();       // releases the previous instance itself
+    buildBleDevicesScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_ble_devices, LV_OBJ_FLAG_HIDDEN);
     // A list that was never filled scans on the way in; the button in the
     // header is for scanning again.
-    if (!bleDevicesScanned()) ble_scan_pending = true;
+    if (!bleDevicesScanned())
+      ble_scan_pending = true;
   }
   if (show_printer_pending) {
     show_printer_pending = false;
-    buildPrinterScreen();          // releases the previous instance itself
+    buildPrinterScreen(); // releases the previous instance itself
     hideAllOverlays();
     lv_obj_clear_flag(scr_printer, LV_OBJ_FLAG_HIDDEN);
   }
@@ -988,7 +1040,10 @@ void appLoop() {
   static bool nfc_hint_this_boot = false;
   if (!hint_checked && millis() > 12000) {
     hint_checked = true;
-    if (nfcResetHintDue()) { showNfcResetHint(); nfc_hint_this_boot = true; }
+    if (nfcResetHintDue()) {
+      showNfcResetHint();
+      nfc_hint_this_boot = true;
+    }
   }
   // The storage note waits for a boot on which the reader has nothing to say,
   // except when an update was found that no longer fits: then it comes at
@@ -1003,22 +1058,28 @@ void appLoop() {
     // line low and talks to the reader over I2C, and that bus belongs to this
     // task.
     const bool works = nfcResetSelfTest();
-    showInfoPopup(works ? STR_NFCRST_OK_TITLE  : STR_NFCRST_FAIL_TITLE,
-                  works ? STR_NFCRST_OK_TEXT   : STR_NFCRST_FAIL_TEXT,
+    showInfoPopup(works ? STR_NFCRST_OK_TITLE : STR_NFCRST_FAIL_TITLE,
+                  works ? STR_NFCRST_OK_TEXT : STR_NFCRST_FAIL_TEXT,
                   works ? INFO_DONE : INFO_WARN);
   }
 
   if (show_ota_pending) {
     show_ota_pending = false;
-    if (scr_ota) { lv_obj_del(scr_ota); scr_ota = nullptr; }
+    if (scr_ota) {
+      lv_obj_del(scr_ota);
+      scr_ota = nullptr;
+    }
     buildOtaScreen();
     hideAllOverlays();
     lv_obj_clear_flag(scr_ota, LV_OBJ_FLAG_HIDDEN);
   }
   if (show_info_pending) {
     show_info_pending = false;
-    if (scr_info) { lv_obj_del(scr_info); scr_info = nullptr; }
-    showInfoScreen();  // builds + shows scr_info
+    if (scr_info) {
+      lv_obj_del(scr_info);
+      scr_info = nullptr;
+    }
+    showInfoScreen(); // builds + shows scr_info
   }
   // Before the two screens that use it: it releases its overlay in one pass
   // and hands the answer over in the next, and the handler that acts on that
@@ -1055,7 +1116,8 @@ void appLoop() {
   tareEntryTick();
   spoolIdPadTick();
   idSpoolTick();
-  if (!tag_present && weightSaysSpoolGone()) loc_left_pad = true;
+  if (!tag_present && weightSaysSpoolGone())
+    loc_left_pad = true;
   // Debounced popups after a removal, cross-checked against the scale.
   // The AMS question and the location question hang off the same event, so
   // the verdict is worked out once and the AMS side gets it first: a spool
@@ -1064,16 +1126,18 @@ void appLoop() {
   // Held, not dropped, while the empty spool weight is being entered: the
   // questions wait for that dialog like for any other modal.
   if ((loc_popup_pending_id > 0 || ams_popup_pending_id > 0 ||
-       pick_popup_pending_id > 0) && !tag_present &&
-      !isTareEntryOpen() && !isSpoolWeightScopeOpen()) {
+       pick_popup_pending_id > 0) &&
+      !tag_present && !isTareEntryOpen() && !isSpoolWeightScopeOpen()) {
     const unsigned long since = millis() - last_tag_seen_ms;
     const bool weight_says_gone = weightSaysSpoolGone();
     const bool weight_says_stay = weightSaysSpoolStayed();
 
     // A clear drop needs no further waiting, the spool is demonstrably off.
-    const bool due = loc_kept
-      ? weight_says_gone   // held back: only the weight leaving ends it
-      : (since >= LOC_DEBOUNCE_MS) || (weight_says_gone && since >= LOC_DEBOUNCE_FAST_MS);
+    const bool due =
+        loc_kept
+            ? weight_says_gone // held back: only the weight leaving ends it
+            : (since >= LOC_DEBOUNCE_MS) ||
+                  (weight_says_gone && since >= LOC_DEBOUNCE_FAST_MS);
 
     if (due && weight_says_stay) {
       // The reader lost the tag but the spool never moved. Typical for
@@ -1082,33 +1146,36 @@ void appLoop() {
       // the reader will report, and the real lift later must still ask.
       if (!loc_kept) {
         loc_kept = true;
-        logSDf("LOC: popup held back, weight unchanged (%.0fg vs %.0fg), spool still on the scale",
+        logSDf("LOC: popup held back, weight unchanged (%.0fg vs %.0fg), spool "
+               "still on the scale",
                scale_weight_g, loc_weight_ref);
       }
     } else if (due) {
       loc_kept = false;
       int pending_id = loc_popup_pending_id;
-      int ams_id     = ams_popup_pending_id;
-      int pick_id    = pick_popup_pending_id;
-      loc_popup_pending_id  = -1;
-      ams_popup_pending_id  = -1;
+      int ams_id = ams_popup_pending_id;
+      int pick_id = pick_popup_pending_id;
+      loc_popup_pending_id = -1;
+      ams_popup_pending_id = -1;
       pick_popup_pending_id = -1;
 
       if (pick_id > 0 && amsPickHasPending() &&
-                 amsPickPendingSpoolId() == pick_id) {
+          amsPickPendingSpoolId() == pick_id) {
         logSDf("AMSPICK: asking after %lums id=%d (weight %.0fg -> %.0fg%s)",
                since, pick_id, loc_weight_ref, scale_weight_g,
                weight_says_gone ? ", removal confirmed" : ", no weight signal");
         amsPickShow();
-      } else if (ams_id > 0 && amsHasPending() && amsPendingSpoolId() == ams_id) {
-        logSDf("AMS: asking after %lums id=%d (weight %.0fg -> %.0fg%s)",
-               since, ams_id, loc_weight_ref, scale_weight_g,
+      } else if (ams_id > 0 && amsHasPending() &&
+                 amsPendingSpoolId() == ams_id) {
+        logSDf("AMS: asking after %lums id=%d (weight %.0fg -> %.0fg%s)", since,
+               ams_id, loc_weight_ref, scale_weight_g,
                weight_says_gone ? ", removal confirmed" : ", no weight signal");
         showAmsAssignPopup(ams_id, amsPendingNetto(), sm_filament_name,
                            amsPendingAlreadyReported());
-      } else if (g_loc_popup_shown_for_id != pending_id && sm_id == pending_id) {
-        logSDf("LOC: fired after %lums id=%d (weight %.0fg -> %.0fg%s)",
-               since, pending_id, loc_weight_ref, scale_weight_g,
+      } else if (g_loc_popup_shown_for_id != pending_id &&
+                 sm_id == pending_id) {
+        logSDf("LOC: fired after %lums id=%d (weight %.0fg -> %.0fg%s)", since,
+               pending_id, loc_weight_ref, scale_weight_g,
                weight_says_gone ? ", removal confirmed" : ", no weight signal");
         g_loc_popup_shown_for_id = pending_id;
         requestLocationPicker(true);
@@ -1123,11 +1190,13 @@ void appLoop() {
   if (tag_present) {
     loc_kept = false;
     if (loc_popup_pending_id > 0) {
-      logSDf("[verbose] LOC: debounce cancelled - tag back id=%d", loc_popup_pending_id);
+      logSDf("[verbose] LOC: debounce cancelled - tag back id=%d",
+             loc_popup_pending_id);
       loc_popup_pending_id = -1;
     }
     if (ams_popup_pending_id > 0) {
-      logSDf("[verbose] AMS: debounce cancelled - tag back id=%d", ams_popup_pending_id);
+      logSDf("[verbose] AMS: debounce cancelled - tag back id=%d",
+             ams_popup_pending_id);
       ams_popup_pending_id = -1;
     }
     if (pick_popup_pending_id > 0) {
@@ -1146,7 +1215,7 @@ void appLoop() {
     remoteLinkReportUnsupported("locations are not supported by this device");
   }
   if (remoteLinkPendingActive()) {
-    resetActivityTimer();   // a remote trigger counts as activity
+    resetActivityTimer(); // a remote trigger counts as activity
     if (isRemoteLinkPopupOpen()) {
       // The user is looking at the question. No timeout while they decide,
       // the answer reports the outcome either way. FilaMan's own frontend
@@ -1178,16 +1247,16 @@ void appLoop() {
       // Weighable from here, by hand or on its own, until the pad is empty
       // again. Starting a fresh cycle as well, so a spool weighed before this
       // one does not leave its "already saved" behind.
-      aw_adopted      = true;
+      aw_adopted = true;
       aw_adopted_seen = false;
-      aw_done         = false;
+      aw_done = false;
       // Start the settling window here rather than inheriting one. A spool
       // that had already been sitting still for three seconds when the
       // trigger arrived would otherwise be written on the very first pass,
       // with no countdown on the button and no moment to put a tag on after
       // all. Now the same three seconds run visibly from the adoption.
       auto_weight_stable_ms = millis();
-      auto_weight_last_val  = scale_weight_g;
+      auto_weight_last_val = scale_weight_g;
       if (lbl_status) {
         char buf[48];
         copyT(buf, sizeof(buf), STR_REMOTE_LINK_WEIGH);
@@ -1203,7 +1272,8 @@ void appLoop() {
   // write, but the scale kept displaying whatever was there before.
   // A link from the tag page that wrote nothing ends the same way.
   int linked_id = tagWriteTakeLinkedSpool();
-  if (!linked_id) linked_id = tagLinkTakeLinkedSpool();
+  if (!linked_id)
+    linked_id = tagLinkTakeLinkedSpool();
   if (linked_id) {
     if (!isSpoolFlowIdInputOpen() && !isSpoolFlowLinkEntryOpen() &&
         !isConfirmPopupOpen()) {
@@ -1220,8 +1290,14 @@ void appLoop() {
     show_system_pending = false;
     // Coming back from OTA / Info / Language to System screen
     deleteOtaScreens();
-    if (scr_info)        { lv_obj_del(scr_info);        scr_info        = nullptr; }
-    if (scr_system)      { lv_obj_del(scr_system);      scr_system      = nullptr; }
+    if (scr_info) {
+      lv_obj_del(scr_info);
+      scr_info = nullptr;
+    }
+    if (scr_system) {
+      lv_obj_del(scr_system);
+      scr_system = nullptr;
+    }
     lbl_fw_badge = nullptr;
     buildSystemScreen();
     hideAllOverlays();
@@ -1229,8 +1305,14 @@ void appLoop() {
   }
   if (skip_setup_pending) {
     skip_setup_pending = false;
-    if (scr_welcome)    { lv_obj_del(scr_welcome);    scr_welcome    = nullptr; }
-    if (scr_first_boot) { lv_obj_del(scr_first_boot); scr_first_boot = nullptr; }
+    if (scr_welcome) {
+      lv_obj_del(scr_welcome);
+      scr_welcome = nullptr;
+    }
+    if (scr_first_boot) {
+      lv_obj_del(scr_first_boot);
+      scr_first_boot = nullptr;
+    }
     showMainScreen();
   }
   if (finish_setup_pending) {
@@ -1239,7 +1321,10 @@ void appLoop() {
   }
   // Hide tare confirmation
   if (tare_msg_ms > 0 && millis() - tare_msg_ms > 800) {
-    if (lbl_ok_ptr) { lv_obj_del(lbl_ok_ptr); lbl_ok_ptr = nullptr; }
+    if (lbl_ok_ptr) {
+      lv_obj_del(lbl_ok_ptr);
+      lbl_ok_ptr = nullptr;
+    }
     tare_msg_ms = 0;
   }
 
@@ -1252,7 +1337,8 @@ void appLoop() {
   // A spool shown by its id has no tag to wait for and ends on its own terms.
   // A lifted one waits out the timer, or the clear button behind the status
   // text, which both kinds get: that button only ends the wait early.
-  const bool lifted_shown = !tag_present && !idSpoolActive() && last_tag_seen_ms > 0;
+  const bool lifted_shown =
+      !tag_present && !idSpoolActive() && last_tag_seen_ms > 0;
   // Only over something to clear: the timer may still run for a display that
   // was emptied another way.
   const bool lifted_on_screen = lifted_shown && (sm_found || g_tag.uid_str[0]);
@@ -1261,7 +1347,8 @@ void appLoop() {
       (millis() - last_tag_seen_ms > NO_TAG_CLEAR_MS || statusClearTaken())) {
     // clearTagDisplay() drops sm_id, so the note loses the spool it refers
     // to. Nothing is lost by forgetting it, the weight was written already.
-    if (amsHasPending() && !isAmsAssignPopupOpen()) amsDropPending();
+    if (amsHasPending() && !isAmsAssignPopupOpen())
+      amsDropPending();
     clearTagDisplay();
     last_tag_seen_ms = 0;
   }
@@ -1280,11 +1367,14 @@ void appLoop() {
     // is held off; scanTag() still runs, because the popup needs the decoded
     // chip uid.
     if (!isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen() &&
-        strlen(g_tag.tray_uuid) == 32 && strcmp(g_tag.uid_str, spoolman_queried_uid) != 0) {
+        strlen(g_tag.tray_uuid) == 32 &&
+        strcmp(g_tag.uid_str, spoolman_queried_uid) != 0) {
       querySpoolman(g_tag.tray_uuid, LOOKUP_FROM_BAMBU);
-      strncpy(spoolman_queried_uid, g_tag.uid_str, sizeof(spoolman_queried_uid)-1);
-      spoolman_queried_uid[sizeof(spoolman_queried_uid)-1] = '\0';
-      if (!lookupPending()) lookupFollowUp(LOOKUP_FROM_BAMBU, g_tag.tray_uuid);
+      strncpy(spoolman_queried_uid, g_tag.uid_str,
+              sizeof(spoolman_queried_uid) - 1);
+      spoolman_queried_uid[sizeof(spoolman_queried_uid) - 1] = '\0';
+      if (!lookupPending())
+        lookupFollowUp(LOOKUP_FROM_BAMBU, g_tag.tray_uuid);
     }
   }
 
@@ -1292,7 +1382,8 @@ void appLoop() {
   if (g_tag_displayed && millis() - g_tag_shown_ms > 10000) {
     g_tag_displayed = false;
     lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-    lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_WARN), 0);  // yellow
+    lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_WARN),
+                                0); // yellow
     lv_label_set_text(lbl_status, T(STR_WAIT_SCAN));
     lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_WARN), 0);
   }
@@ -1304,7 +1395,8 @@ void appLoop() {
   // as "conversion ready" and read() as a sample of -1. Tare or calibrate on
   // that and the nonsense is stored for good.
   perfSection("scale");
-  if (scale_ready && millis() - last_scale_ms >= 200 && !scaleHardwarePresent()) {
+  if (scale_ready && millis() - last_scale_ms >= 200 &&
+      !scaleHardwarePresent()) {
     last_scale_ms = millis();
     scale_ready = false;
     scl_ok = false;
@@ -1312,7 +1404,8 @@ void appLoop() {
     scale_recover_tries = 0;
     resetScaleFilter();
     scale_weight_g = 0.0f;
-    if (lbl_scale_weight) lv_label_set_text(lbl_scale_weight, "---");
+    if (lbl_scale_weight)
+      lv_label_set_text(lbl_scale_weight, "---");
     updateHeaderStatus();
     Serial.println("Scale: NAU7802 stopped answering, readings suspended");
     logSD("Scale: NAU7802 stopped answering");
@@ -1322,7 +1415,8 @@ void appLoop() {
   // The availability check matters when the loop stalls, for example during a
   // long NFC scan: without it the same ADC sample is read twice and counted
   // twice in the moving average below.
-  if (scale_ready && millis() - last_scale_ms >= 200 && scaleHardwareAvailable()) {
+  if (scale_ready && millis() - last_scale_ms >= 200 &&
+      scaleHardwareAvailable()) {
     last_scale_ms = millis();
     int32_t raw = scaleHardwareReadRaw();
     float raw_g = (float)(raw - zero_offset) / cal_factor;
@@ -1330,7 +1424,8 @@ void appLoop() {
     // Moving average over SCALE_FILTER_SIZE readings
     scale_filter_buf[scale_filter_idx] = raw_g;
     scale_filter_idx = (scale_filter_idx + 1) % SCALE_FILTER_SIZE;
-    if (scale_filter_idx == 0) scale_filter_full = true;
+    if (scale_filter_idx == 0)
+      scale_filter_full = true;
     int count = scale_filter_full ? SCALE_FILTER_SIZE : scale_filter_idx;
     float sum = 0;
     // Peak to peak of the same window, for free: the diagnosis and the
@@ -1340,8 +1435,10 @@ void appLoop() {
     for (int i = 0; i < count; i++) {
       const float v = scale_filter_buf[i];
       sum += v;
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
+      if (v < lo)
+        lo = v;
+      if (v > hi)
+        hi = v;
     }
     scale_weight_g = sum / count;
 
@@ -1358,9 +1455,11 @@ void appLoop() {
     // deliberately: a tag in range, a spool adopted without one, or a popup
     // that is about to use the weight, or the calibration screen, where the
     // zero the user just set has to hold until the factor is computed.
-    const bool calibrating = scr_factor && !lv_obj_has_flag(scr_factor, LV_OBJ_FLAG_HIDDEN);
-    scaleAutoTareTick(!tag_present && !aw_adopted && !idSpoolActive() && !calibrating && !isConfirmPopupOpen() &&
-                      !isTareEntryOpen() && !isSpoolWeightScopeOpen(),
+    const bool calibrating =
+        scr_factor && !lv_obj_has_flag(scr_factor, LV_OBJ_FLAG_HIDDEN);
+    scaleAutoTareTick(!tag_present && !aw_adopted && !idSpoolActive() &&
+                          !calibrating && !isConfirmPopupOpen() &&
+                          !isTareEntryOpen() && !isSpoolWeightScopeOpen(),
                       scale_filter_full ? (hi - lo) : 0.0f);
 
     // Keep the reference fresh only while the tag is genuinely being read.
@@ -1374,23 +1473,23 @@ void appLoop() {
         // A fresh presence: start the stability window over, and do not carry
         // the previous spool's settled value into it.
         loc_weight_since_ms = millis();
-        ams_settle_last  = -9999.0f;
+        ams_settle_last = -9999.0f;
         ams_settle_since = 0;
-        ams_settled_ok   = false;
+        ams_settled_ok = false;
       }
-      loc_weight_ref   = scale_weight_g;
-      loc_weight_valid = scale_filter_full;   // only once the average is filled
+      loc_weight_ref = scale_weight_g;
+      loc_weight_valid = scale_filter_full; // only once the average is filled
 
       // Kept up to date for as long as the pad stays still, so the stored
       // value is always the most recent settled one. The moment the spool is
       // lifted the reading moves and this stops updating, which is what makes
       // the last value safe to report.
       if (fabsf(scale_weight_g - ams_settle_last) > AMS_SETTLE_TOL_G) {
-        ams_settle_last  = scale_weight_g;
+        ams_settle_last = scale_weight_g;
         ams_settle_since = millis();
       } else if (ams_settle_since > 0 &&
                  millis() - ams_settle_since >= AMS_SETTLE_MS) {
-        ams_settled_g  = scale_weight_g;
+        ams_settled_g = scale_weight_g;
         ams_settled_ok = true;
         // Once per reading that actually changed. A pad standing still says
         // nothing, which is the point: the log has to stay quiet when the
@@ -1399,7 +1498,8 @@ void appLoop() {
         if (fabsf(ams_settled_g - logged_settle) > AMS_SETTLE_TOL_G) {
           logged_settle = ams_settled_g;
           // -0 g is what a bare pad reads as, and it looks like a fault.
-          const float shown = (fabsf(ams_settled_g) < 0.5f) ? 0.0f : ams_settled_g;
+          const float shown =
+              (fabsf(ams_settled_g) < 0.5f) ? 0.0f : ams_settled_g;
           logSDf("Weight settled: %.0f g on the pad", shown);
         }
       }
@@ -1413,32 +1513,39 @@ void appLoop() {
     // Fix 4: show filament netto (without spool) as big scale value
     if (sm_spool_weight > 0) {
       float netto = scale_weight_g - sm_spool_weight;
-      if (netto < 0) netto = 0;
+      if (netto < 0)
+        netto = 0;
       fmtG(w_str, sizeof(w_str), netto);
     } else {
       fmtG(w_str, sizeof(w_str), scale_weight_g);
     }
     lv_label_set_text(lbl_scale_weight, w_str);
     // Also update live weight in calibration screen if open
-    if (lbl_factor_cal_weight && scr_factor && !lv_obj_has_flag(scr_factor, LV_OBJ_FLAG_HIDDEN)) {
+    if (lbl_factor_cal_weight && scr_factor &&
+        !lv_obj_has_flag(scr_factor, LV_OBJ_FLAG_HIDDEN)) {
       char cal_str[16];
-      fmtG(cal_str, sizeof(cal_str), scale_weight_g);  // Fix 6: raw weight
+      fmtG(cal_str, sizeof(cal_str), scale_weight_g); // Fix 6: raw weight
       lv_label_set_text(lbl_factor_cal_weight, cal_str);
     }
 
     // Fix 4: update live/bag below, SM diff next to netto
     if (sm_found && sm_spool_weight > 0) {
       float netto = scale_weight_g - sm_spool_weight;
-      if (netto < 0) netto = 0;
+      if (netto < 0)
+        netto = 0;
 
       // SM diff: filament netto vs Spoolman remaining
       if (lbl_raw_info && sm_remaining > 0) {
         float sm_diff = netto - sm_remaining;
         char sd_str[16];
-        snprintf(sd_str, sizeof(sd_str), sm_diff >= 0 ? "+%.0f g" : "%.0f g", sm_diff);
+        snprintf(sd_str, sizeof(sd_str), sm_diff >= 0 ? "+%.0f g" : "%.0f g",
+                 sm_diff);
         lv_label_set_text(lbl_raw_info, sd_str);
         lv_obj_set_style_text_color(lbl_raw_info,
-          sm_diff >= 0 ? lv_color_hex(UI_COL_OK_TEXT_2) : lv_color_hex(UI_COL_BAD), 0);
+                                    sm_diff >= 0
+                                        ? lv_color_hex(UI_COL_OK_TEXT_2)
+                                        : lv_color_hex(UI_COL_BAD),
+                                    0);
       }
 
       // Live total (with spool)
@@ -1446,7 +1553,8 @@ void appLoop() {
         char lt_str[16];
         fmtG(lt_str, sizeof(lt_str), scale_weight_g);
         lv_label_set_text(lbl_spoolman_dried, lt_str);
-        lv_obj_set_style_text_color(lbl_spoolman_dried, lv_color_hex(UI_COL_VALUE_BLUE), 0);
+        lv_obj_set_style_text_color(lbl_spoolman_dried,
+                                    lv_color_hex(UI_COL_VALUE_BLUE), 0);
       }
       // The spool weight behind the netto, so the sum is on the screen.
       // Only the bag-free layout has a row for it.
@@ -1456,42 +1564,58 @@ void appLoop() {
         lv_label_set_text(lbl_spool_tare, st_str);
       }
 
-      // Fix 4: ohne Beutel = live - spool - bag; fixed color like scale netto; diff green/red
+      // Fix 4: ohne Beutel = live - spool - bag; fixed color like scale netto;
+      // diff green/red
       if (lbl_keys) {
         float ohne_beutel = scale_weight_g - sm_spool_weight - bag_weight_g;
-        if (ohne_beutel < 0) ohne_beutel = 0;
+        if (ohne_beutel < 0)
+          ohne_beutel = 0;
         char b_str[16];
         fmtG(b_str, sizeof(b_str), ohne_beutel);
         lv_label_set_text(lbl_keys, b_str);
-        lv_obj_set_style_text_color(lbl_keys, lv_color_hex(UI_COL_WARN), 0);  // same as scale netto
+        lv_obj_set_style_text_color(lbl_keys, lv_color_hex(UI_COL_WARN),
+                                    0); // same as scale netto
 
         // bag SM diff
         if (lbl_bag_sm_diff && sm_remaining > 0) {
           float bag_diff = ohne_beutel - sm_remaining;
           char bd_str[16];
-          snprintf(bd_str, sizeof(bd_str), bag_diff >= 0 ? "+%.0f g" : "%.0f g", bag_diff);
+          snprintf(bd_str, sizeof(bd_str), bag_diff >= 0 ? "+%.0f g" : "%.0f g",
+                   bag_diff);
           lv_label_set_text(lbl_bag_sm_diff, bd_str);
           lv_obj_set_style_text_color(lbl_bag_sm_diff,
-            bag_diff >= 0 ? lv_color_hex(UI_COL_OK_TEXT_2) : lv_color_hex(UI_COL_BAD), 0);
+                                      bag_diff >= 0
+                                          ? lv_color_hex(UI_COL_OK_TEXT_2)
+                                          : lv_color_hex(UI_COL_BAD),
+                                      0);
         }
       }
     } else if (sm_found) {
-      if (lbl_raw_info) lv_label_set_text(lbl_raw_info, "");
-      if (lbl_bag_sm_diff) lv_label_set_text(lbl_bag_sm_diff, "");
+      if (lbl_raw_info)
+        lv_label_set_text(lbl_raw_info, "");
+      if (lbl_bag_sm_diff)
+        lv_label_set_text(lbl_bag_sm_diff, "");
       if (lbl_spoolman_dried) {
         char lt_str[16];
         fmtG(lt_str, sizeof(lt_str), scale_weight_g);
         lv_label_set_text(lbl_spoolman_dried, lt_str);
       }
-      if (lbl_keys) lv_label_set_text(lbl_keys, "");
+      if (lbl_keys)
+        lv_label_set_text(lbl_keys, "");
       // No spool weight on record: the dash says why netto equals total.
-      if (lbl_spool_tare) lv_label_set_text(lbl_spool_tare, "-");
+      if (lbl_spool_tare)
+        lv_label_set_text(lbl_spool_tare, "-");
     } else {
-      if (lbl_raw_info) lv_label_set_text(lbl_raw_info, "");
-      if (lbl_bag_sm_diff) lv_label_set_text(lbl_bag_sm_diff, "");
-      if (lbl_spoolman_dried) lv_label_set_text(lbl_spoolman_dried, "");
-      if (lbl_keys) lv_label_set_text(lbl_keys, "");
-      if (lbl_spool_tare) lv_label_set_text(lbl_spool_tare, "");
+      if (lbl_raw_info)
+        lv_label_set_text(lbl_raw_info, "");
+      if (lbl_bag_sm_diff)
+        lv_label_set_text(lbl_bag_sm_diff, "");
+      if (lbl_spoolman_dried)
+        lv_label_set_text(lbl_spoolman_dried, "");
+      if (lbl_keys)
+        lv_label_set_text(lbl_keys, "");
+      if (lbl_spool_tare)
+        lv_label_set_text(lbl_spool_tare, "");
     }
   }
 
@@ -1504,7 +1628,7 @@ void appLoop() {
     if (tag_present) {
       aw_adopted = false;
     } else if (scale_weight_g >= LOC_WEIGHT_MIN_G) {
-      aw_adopted_seen = true;          // something is really on there
+      aw_adopted_seen = true; // something is really on there
     } else if (aw_adopted_seen) {
       logSD("RemoteLink: adopted spool taken off, weighing ends");
       aw_adopted = false;
@@ -1512,7 +1636,7 @@ void appLoop() {
   }
 
   if (g_auto_weight) {
-    static int  aw_last_shown_s = -1;  // verhindert unnoetige Label-Updates
+    static int aw_last_shown_s = -1; // verhindert unnoetige Label-Updates
 
     // Spule abgenommen -> Reset fuer naechste Spule
     if (!tag_present && !aw_adopted && aw_done) {
@@ -1524,7 +1648,8 @@ void appLoop() {
         char wmbuf[48];
         snprintf(wmbuf, sizeof(wmbuf), "%s (A)", T(STR_BTN_WEIGHT));
         lv_label_set_text(lbl_weight_main_lbl, wmbuf);
-        lv_obj_set_style_text_color(lbl_weight_main_lbl, lv_color_hex(UI_COL_WEIGHT_AUTO), 0);
+        lv_obj_set_style_text_color(lbl_weight_main_lbl,
+                                    lv_color_hex(UI_COL_WEIGHT_AUTO), 0);
       }
     }
 
@@ -1536,9 +1661,9 @@ void appLoop() {
     // stock. Bringing it back is a decision, and it has its own button.
     // Nor while an empty spool weight is being entered: the weighing would
     // be computed against the tare that is about to be replaced.
-    if (!aw_done && !isConfirmPopupOpen() && !isTareEntryOpen() && !isSpoolWeightScopeOpen() &&
-        sm_found && !sm_archived && sm_id > 0 && scale_ready &&
-        (tag_present || aw_adopted)) {
+    if (!aw_done && !isConfirmPopupOpen() && !isTareEntryOpen() &&
+        !isSpoolWeightScopeOpen() && sm_found && !sm_archived && sm_id > 0 &&
+        scale_ready && (tag_present || aw_adopted)) {
       float cur = scale_weight_g;
       if (fabsf(cur - auto_weight_last_val) > AUTO_WEIGHT_THRESH_G) {
         // Gewicht bewegt sich -> Timer neu starten
@@ -1552,19 +1677,23 @@ void appLoop() {
         auto_weight_stable_ms = 0;
         aw_last_shown_s = -1;
         float netto = cur - (float)sm_spool_weight;
-        if (netto < 0) netto = 0;
+        if (netto < 0)
+          netto = 0;
         // Haekchen im Button - bleibt bis Spule abgenommen wird
         if (lbl_weight_main_lbl) {
           char wmbuf[48];
           snprintf(wmbuf, sizeof(wmbuf), "%s " LV_SYMBOL_OK, T(STR_BTN_WEIGHT));
           lv_label_set_text(lbl_weight_main_lbl, wmbuf);
-          lv_obj_set_style_text_color(lbl_weight_main_lbl, lv_color_hex(UI_COL_WEIGHT_SENT), 0);
+          lv_obj_set_style_text_color(lbl_weight_main_lbl,
+                                      lv_color_hex(UI_COL_WEIGHT_SENT), 0);
         }
         patchSpoolmanWeight(netto);
         // Remembered, not held back: the value is in FilaMan now, this only
         // lets a yes on removal report it once more to open the window.
-        if (amsAskActive()) amsNoteMeasurement(sm_id, netto, cur, true);
-        if (amsPickActive()) amsPickNote(sm_id, sm_filament_name);
+        if (amsAskActive())
+          amsNoteMeasurement(sm_id, netto, cur, true);
+        if (amsPickActive())
+          amsPickNote(sm_id, sm_filament_name);
       } else if (auto_weight_stable_ms == 0) {
         auto_weight_last_val = cur;
         auto_weight_stable_ms = millis();
@@ -1572,13 +1701,15 @@ void appLoop() {
         // Countdown: sekuendlich Button-Text aktualisieren
         unsigned long elapsed = millis() - auto_weight_stable_ms;
         int rem = (int)((AUTO_WEIGHT_STABLE_MS - elapsed) / 1000) + 1;
-        if (rem < 1) rem = 1;
+        if (rem < 1)
+          rem = 1;
         if (rem != aw_last_shown_s && lbl_weight_main_lbl) {
           aw_last_shown_s = rem;
           char wmbuf[48];
           snprintf(wmbuf, sizeof(wmbuf), "%s %ds", T(STR_BTN_WEIGHT), rem);
           lv_label_set_text(lbl_weight_main_lbl, wmbuf);
-          lv_obj_set_style_text_color(lbl_weight_main_lbl, lv_color_hex(UI_COL_WEIGHT_COUNT), 0);
+          lv_obj_set_style_text_color(lbl_weight_main_lbl,
+                                      lv_color_hex(UI_COL_WEIGHT_COUNT), 0);
           weightPulseStart();
         }
       }
@@ -1597,7 +1728,8 @@ void appLoop() {
         char wmbuf[48];
         snprintf(wmbuf, sizeof(wmbuf), "%s (A)", T(STR_BTN_WEIGHT));
         lv_label_set_text(lbl_weight_main_lbl, wmbuf);
-        lv_obj_set_style_text_color(lbl_weight_main_lbl, lv_color_hex(UI_COL_WEIGHT_AUTO), 0);
+        lv_obj_set_style_text_color(lbl_weight_main_lbl,
+                                    lv_color_hex(UI_COL_WEIGHT_AUTO), 0);
       }
     }
   } else {
@@ -1625,7 +1757,7 @@ void appLoop() {
   // now, and a tag arriving overwrites it on its own - which is correct, the
   // new spool matters more than a window that keeps running anyway.
   {
-    static int  ams_last_shown_s = -1;
+    static int ams_last_shown_s = -1;
     static bool ams_owns_status = false;
     const bool open = amsWindowOpen() && !tag_present;
     if (open) {
@@ -1655,7 +1787,8 @@ void appLoop() {
   // screen means the last one is dealt with, so its countdown ends and the
   // button is free for the new one; a new window replaces the old on the
   // server anyway. Only without a load cell, where the button opened it.
-  if (!g_scale_fitted && amsWindowOpen() && sm_found && sm_id != amsWindowSpoolId()) {
+  if (!g_scale_fitted && amsWindowOpen() && sm_found &&
+      sm_id != amsWindowSpoolId()) {
     amsWindowEnd("another spool");
   }
   updateAmsMainButton();
@@ -1669,15 +1802,18 @@ void appLoop() {
       int code = backendGetHealthCode(backendBaseUrl(), 3000);
       bool was_reachable = sm_reachable;
       sm_reachable = (code == 200);
-      if (sm_reachable != was_reachable) updateHeaderStatus();
-      if (sm_reachable && !was_reachable) serverReachRestored();
+      if (sm_reachable != was_reachable)
+        updateHeaderStatus();
+      if (sm_reachable && !was_reachable)
+        serverReachRestored();
       // Someone can switch BamBuddy's filament manager while the scale is
       // running. That does not fail on our side, it just starts addressing
       // the other database - so the mode is re-asked here rather than only
       // at boot.
       // Not while a drying batch writes on the other core: its requests read
       // the inventory mode, and a refresh in their middle is a second writer.
-      if (sm_reachable && !driedBatchBusy()) backendRefreshMode();
+      if (sm_reachable && !driedBatchBusy())
+        backendRefreshMode();
     }
   }
 
@@ -1689,8 +1825,9 @@ void appLoop() {
     static bool last_hb_ok = false;
     if (last_hb_ms == 0 || millis() - last_hb_ms >= 60000) {
       last_hb_ms = millis();
-      int code = filamanHeartbeat(backendBaseUrl(), filamanDeviceToken(),
-                                  wifiManagerLocalIP().toString().c_str(), 4000);
+      int code =
+          filamanHeartbeat(backendBaseUrl(), filamanDeviceToken(),
+                           wifiManagerLocalIP().toString().c_str(), 4000);
       bool ok = (code == 200);
       // Only log on change, a line every minute would drown the log.
       if (ok != last_hb_ok) {
@@ -1747,7 +1884,8 @@ void appLoop() {
     static bool boot_state_seen = false;
     if (!boot_state_seen) {
       boot_state_seen = true;
-      if (g_scale_fitted && !scale_ready) scale_lost = true;
+      if (g_scale_fitted && !scale_ready)
+        scale_lost = true;
     }
     // Nothing to find and nothing to bring back on a device that was built
     // without the load cell, so the bus is left alone entirely.
@@ -1760,7 +1898,10 @@ void appLoop() {
         scale_recover_tries++;
         // The callback keeps the UI alive: the internal calibration can take
         // up to three seconds, and this runs in the loop task.
-        if (scaleHardwareBegin(&I2C_EXT, [](){ delay(100); lv_timer_handler(); })) {
+        if (scaleHardwareBegin(&I2C_EXT, []() {
+              delay(100);
+              lv_timer_handler();
+            })) {
           scale_ready = true;
           scale_lost = false;
           resetScaleFilter();
@@ -1768,13 +1909,14 @@ void appLoop() {
           logSD("Scale: NAU7802 recovered");
         } else {
           scl_ok = false;
-          Serial.printf("Scale: re-init failed (%u/%u)\n",
-                        scale_recover_tries, SCALE_RECOVER_ATTEMPTS);
-          logSDf("Scale: re-init failed (%u/%u)",
-                 scale_recover_tries, SCALE_RECOVER_ATTEMPTS);
+          Serial.printf("Scale: re-init failed (%u/%u)\n", scale_recover_tries,
+                        SCALE_RECOVER_ATTEMPTS);
+          logSDf("Scale: re-init failed (%u/%u)", scale_recover_tries,
+                 SCALE_RECOVER_ATTEMPTS);
         }
       }
-      if (scl_ok != prev) updateHeaderStatus();
+      if (scl_ok != prev)
+        updateHeaderStatus();
     }
   }
 
@@ -1807,14 +1949,15 @@ void appLoop() {
           nfc_recover_tries = 0;
           nfc_stat_reinits++;
           nfcReaderNoteRecovery();
-          Serial.printf("NFC: reader came back (fw 0x%08lX)\n", (unsigned long)ver);
+          Serial.printf("NFC: reader came back (fw 0x%08lX)\n",
+                        (unsigned long)ver);
           logSDf("NFC: reader recovered (fw 0x%08lX)", (unsigned long)ver);
           updateHeaderStatus();
         } else {
-          Serial.printf("NFC: re-init failed (%u/%u)\n",
-                        nfc_recover_tries, NFC_RECOVER_ATTEMPTS);
-          logSDf("NFC: re-init failed (%u/%u)",
-                 nfc_recover_tries, NFC_RECOVER_ATTEMPTS);
+          Serial.printf("NFC: re-init failed (%u/%u)\n", nfc_recover_tries,
+                        NFC_RECOVER_ATTEMPTS);
+          logSDf("NFC: re-init failed (%u/%u)", nfc_recover_tries,
+                 NFC_RECOVER_ATTEMPTS);
         }
       }
     } else if (nfc_ok) {
@@ -1842,7 +1985,8 @@ void appLoop() {
     static char logged_uid[26] = "";
     struct TagSeen {
       static void note(const char *uid, const char *kind) {
-        if (!uid || !uid[0] || strcmp(logged_uid, uid) == 0) return;
+        if (!uid || !uid[0] || strcmp(logged_uid, uid) == 0)
+          return;
         snprintf(logged_uid, sizeof(logged_uid), "%s", uid);
         logSDf("Tag placed: %s (%s)", uid, kind);
       }
@@ -1850,16 +1994,20 @@ void appLoop() {
     };
 
     static unsigned long last_nfc_check_ms = 0;
-    static bool bambu_uid_probed = false;   // see NFC_UID_PROBE_AFTER_RETRIES
-    static bool snapmaker_decoded = false;  // this placement read as a Snapmaker tag
+    static bool bambu_uid_probed = false; // see NFC_UID_PROBE_AFTER_RETRIES
+    static bool snapmaker_decoded =
+        false; // this placement read as a Snapmaker tag
     static unsigned long last_nfc_stats_ms = 0;
-    static uint8_t last_uid_len = 0;   // 4 = Bambu, 7 = NTAG, for the removal delay
+    static uint8_t last_uid_len =
+        0; // 4 = Bambu, 7 = NTAG, for the removal delay
 
     // Fast re-poll only makes sense while a tag is believed to be on the
     // reader. With nothing on the scale the slow interval is the right one.
     const bool fast_mode = (tag_present && nfc_fast_polls > 0);
-    const unsigned long poll_interval = fast_mode ? NFC_POLL_FAST_MS : NFC_POLL_SLOW_MS;
-    const uint16_t poll_timeout = fast_mode ? NFC_TIMEOUT_FAST_MS : NFC_TIMEOUT_SLOW_MS;
+    const unsigned long poll_interval =
+        fast_mode ? NFC_POLL_FAST_MS : NFC_POLL_SLOW_MS;
+    const uint16_t poll_timeout =
+        fast_mode ? NFC_TIMEOUT_FAST_MS : NFC_TIMEOUT_SLOW_MS;
 
     perfSection("nfc");
     if (millis() - last_nfc_check_ms >= poll_interval) {
@@ -1886,7 +2034,7 @@ void appLoop() {
         if (nfc_fast_polls > 0) {
           nfc_stat_recovered++;
           Serial.printf("NFC: recovered after %d fast re-poll(s) (%u ms gap)\n",
-            nfc_fast_polls, (unsigned)(millis() - first_miss_ms));
+                        nfc_fast_polls, (unsigned)(millis() - first_miss_ms));
           nfc_fast_polls = 0;
         }
         nfc_miss_streak = 0;
@@ -1896,11 +2044,13 @@ void appLoop() {
       }
 
       // Aggregate statistics to SD, verbose only.
-      if (sd_verbose && millis() - last_nfc_stats_ms >= NFC_STATS_LOG_INTERVAL_MS) {
+      if (sd_verbose &&
+          millis() - last_nfc_stats_ms >= NFC_STATS_LOG_INTERVAL_MS) {
         last_nfc_stats_ms = millis();
-        logSDf("[verbose] NFC stats: scans=%lu misses=%lu recovered=%lu removals=%lu reinits=%lu",
-          nfc_stat_scans, nfc_stat_misses, nfc_stat_recovered,
-          nfc_stat_removals, nfc_stat_reinits);
+        logSDf("[verbose] NFC stats: scans=%lu misses=%lu recovered=%lu "
+               "removals=%lu reinits=%lu",
+               nfc_stat_scans, nfc_stat_misses, nfc_stat_recovered,
+               nfc_stat_removals, nfc_stat_reinits);
       }
 
       if (found && uidLen == 4) {
@@ -1918,15 +2068,18 @@ void appLoop() {
         // Putting a tag down wakes the screen, a tag lying there does not: see
         // handlePowerManagement(). One that merely dropped out and came back
         // under a spool that never moved is not news either.
-        if (newly_placed && !weightSaysSpoolStayed()) resetActivityTimer();
+        if (newly_placed && !weightSaysSpoolStayed())
+          resetActivityTimer();
         // Back after it demonstrably left the pad: whatever was answered
         // for it last time was about that trip, this is a new one.
-        if (newly_placed && loc_left_pad) g_loc_popup_shown_for_id = -1;
-        if (newly_placed) loc_left_pad = false;
+        if (newly_placed && loc_left_pad)
+          g_loc_popup_shown_for_id = -1;
+        if (newly_placed)
+          loc_left_pad = false;
 
         char uid_str[24];
-        snprintf(uid_str, sizeof(uid_str), "%02X:%02X:%02X:%02X",
-          uid[0], uid[1], uid[2], uid[3]);
+        snprintf(uid_str, sizeof(uid_str), "%02X:%02X:%02X:%02X", uid[0],
+                 uid[1], uid[2], uid[3]);
 
         bool uid_changed = (strcmp(uid_str, g_tag.uid_str) != 0);
         int bambu_blocks_read = countBambuDataBlocksRead(g_tag);
@@ -1935,19 +2088,21 @@ void appLoop() {
 
         if (uid_changed) {
           Serial.printf("NFC: New 4-byte UID %s\n", uid_str);
-          resetActivityTimer();   // a different tag is always news
+          resetActivityTimer(); // a different tag is always news
           // The NTAG marker belongs to the NTAG that was read last, and a
           // different tag has been read since. Left standing, the same NTAG
           // put back without a removal in between counted as handled and was
           // never looked up: on 22.09.2026 an NTAG after two Bambu tags kept
           // the Bambu spool on screen, "Update weight" included.
           ntag_handled_uid[0] = '\0';
-          nfc_retry_count = 0; nfc_absent_count = 0;
+          nfc_retry_count = 0;
+          nfc_absent_count = 0;
           last_bambu_retry_ms = 0;
           bambu_uid_probed = false;
           snapmaker_decoded = false;
           lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-          lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD), 0);
+          lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD),
+                                      0);
           lv_label_set_text(lbl_status, T(STR_READING_TAG));
           lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_GOOD), 0);
           scanTag(uid, uidLen);
@@ -1964,13 +2119,14 @@ void appLoop() {
           }
         } else if (bambu_blocks_read == 0 && !bambu_uid_probed &&
                    nfc_retry_count >= NFC_UID_PROBE_AFTER_RETRIES &&
-                   nfc_retry_count < NFC_MAX_RETRIES &&
-                   wifi_ok && !isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen()) {
+                   nfc_retry_count < NFC_MAX_RETRIES && wifi_ok &&
+                   !isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen()) {
           // Once per placement, see NFC_UID_PROBE_AFTER_RETRIES.
           bambu_uid_probed = true;
           crumbSet("uid probe");
           if (spoolmanTagResolves(uid_str)) {
-            logSDf("NFC: %s refused %d probes, but the backend knows the UID - not a Bambu tag to wait for",
+            logSDf("NFC: %s refused %d probes, but the backend knows the UID - "
+                   "not a Bambu tag to wait for",
                    uid_str, nfc_retry_count + 1);
             // The branch below for a tag that has used up its retries does the
             // real lookup and all the bookkeeping. Poll again at once rather
@@ -1978,17 +2134,19 @@ void appLoop() {
             nfc_retry_count = NFC_MAX_RETRIES;
             last_nfc_check_ms = 0;
           }
-        } else if ((uuid_missing || contents_incomplete) && nfc_retry_count < NFC_MAX_RETRIES &&
-                   millis() - last_bambu_retry_ms >= NFC_BAMBU_RETRY_BACKOFF_MS) {
+        } else if ((uuid_missing || contents_incomplete) &&
+                   nfc_retry_count < NFC_MAX_RETRIES &&
+                   millis() - last_bambu_retry_ms >=
+                       NFC_BAMBU_RETRY_BACKOFF_MS) {
           last_bambu_retry_ms = millis();
           nfc_retry_count++;
-          Serial.printf("NFC: Bambu contents incomplete (%d/48 blocks, tray_uuid %s), retry %d/%d\n",
-            bambu_blocks_read,
-            uuid_missing ? "missing" : "present",
-            nfc_retry_count,
-            NFC_MAX_RETRIES);
+          Serial.printf("NFC: Bambu contents incomplete (%d/48 blocks, "
+                        "tray_uuid %s), retry %d/%d\n",
+                        bambu_blocks_read, uuid_missing ? "missing" : "present",
+                        nfc_retry_count, NFC_MAX_RETRIES);
           lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-          lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD), 0);
+          lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD),
+                                      0);
           lv_label_set_text(lbl_status, T(STR_READING_TAG));
           lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_GOOD), 0);
           scanTag(uid, uidLen);
@@ -1999,15 +2157,17 @@ void appLoop() {
           // while the retries run, nothing is logged yet.
           if (bambu_blocks_read > 0 || nfc_retry_count >= NFC_MAX_RETRIES) {
             TagSeen::note(uid_str, bambu_blocks_read > 0 ? "Bambu"
-                                   : snapmaker_decoded   ? "Snapmaker" : "MIFARE");
+                                   : snapmaker_decoded   ? "Snapmaker"
+                                                         : "MIFARE");
           }
           // What the read attempts came to, once: read in full, or out of
           // retries. Logging only.
-          if (!(uuid_missing || contents_incomplete) || nfc_retry_count >= NFC_MAX_RETRIES) {
+          if (!(uuid_missing || contents_incomplete) ||
+              nfc_retry_count >= NFC_MAX_RETRIES) {
             bambuScanReport();
           }
-          if ((uuid_missing || contents_incomplete) && nfc_retry_count >= NFC_MAX_RETRIES &&
-              bambu_blocks_read == 0) {
+          if ((uuid_missing || contents_incomplete) &&
+              nfc_retry_count >= NFC_MAX_RETRIES && bambu_blocks_read == 0) {
             // Not a Bambu tag at all. Every sector failed authentication, so
             // there is nothing here to decode and no amount of retrying will
             // change that. It is a plain 4 byte card, the kind sold as an RFID
@@ -2021,37 +2181,49 @@ void appLoop() {
             // real Bambu tag that only read partially still has dozens of
             // blocks and belongs in the branch above, where "waiting" is the
             // honest answer rather than "not in Spoolman".
-            if (wifi_ok && !isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen() &&
+            if (wifi_ok && !isSpoolFlowIdInputOpen() &&
+                !isSecondTagPopupOpen() &&
                 strcmp(uid_str, spoolman_queried_uid) != 0) {
               querySpoolman(uid_str, LOOKUP_FROM_UID);
-              strncpy(spoolman_queried_uid, uid_str, sizeof(spoolman_queried_uid)-1);
-              spoolman_queried_uid[sizeof(spoolman_queried_uid)-1] = '\0';
-              if (!lookupPending()) lookupFollowUp(LOOKUP_FROM_UID, uid_str);
+              strncpy(spoolman_queried_uid, uid_str,
+                      sizeof(spoolman_queried_uid) - 1);
+              spoolman_queried_uid[sizeof(spoolman_queried_uid) - 1] = '\0';
+              if (!lookupPending())
+                lookupFollowUp(LOOKUP_FROM_UID, uid_str);
             }
             lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD), 0);
+            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD),
+                                        0);
             paintTagStatus();
-          } else if ((uuid_missing || contents_incomplete) && nfc_retry_count >= NFC_MAX_RETRIES) {
+          } else if ((uuid_missing || contents_incomplete) &&
+                     nfc_retry_count >= NFC_MAX_RETRIES) {
             lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_WARN), 0);
+            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_WARN),
+                                        0);
             lv_label_set_text(lbl_status, T(STR_WAIT_SCAN));
-            lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_WARN), 0);
+            lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_WARN),
+                                        0);
           } else {
             // tray_uuid present - query Spoolman if not done yet
             if (!isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen() &&
-                strcmp(g_tag.uid_str, spoolman_queried_uid) != 0 && strlen(g_tag.tray_uuid) == 32) {
+                strcmp(g_tag.uid_str, spoolman_queried_uid) != 0 &&
+                strlen(g_tag.tray_uuid) == 32) {
               crumbSet("backend lookup");
               querySpoolman(g_tag.tray_uuid, LOOKUP_FROM_BAMBU);
-              strncpy(spoolman_queried_uid, g_tag.uid_str, sizeof(spoolman_queried_uid)-1);
-              spoolman_queried_uid[sizeof(spoolman_queried_uid)-1] = '\0';
-              if (!lookupPending()) lookupFollowUp(LOOKUP_FROM_BAMBU, g_tag.tray_uuid);
-            } else if (!sm_found && !link_popup_dismissed && !isSpoolFlowLinkEntryOpen() &&
-                       wifi_ok && strlen(g_tag.tray_uuid) == 32) {
+              strncpy(spoolman_queried_uid, g_tag.uid_str,
+                      sizeof(spoolman_queried_uid) - 1);
+              spoolman_queried_uid[sizeof(spoolman_queried_uid) - 1] = '\0';
+              if (!lookupPending())
+                lookupFollowUp(LOOKUP_FROM_BAMBU, g_tag.tray_uuid);
+            } else if (!sm_found && !link_popup_dismissed &&
+                       !isSpoolFlowLinkEntryOpen() && wifi_ok &&
+                       strlen(g_tag.tray_uuid) == 32) {
               // Auto-popup disabled - user uses the Link/Copy buttons in Zone 5
               (void)link_tag_first_seen_ms;
             }
             lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD), 0);
+            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_GOOD),
+                                        0);
             paintTagStatus();
           }
         }
@@ -2061,16 +2233,19 @@ void appLoop() {
         last_tag_seen_ms = millis();
         const bool newly_placed = !tag_present;
         tag_present = true;
-        nfc_absent_count = 0;   // see the comment in the Bambu branch above
-        if (newly_placed && !weightSaysSpoolStayed()) resetActivityTimer();
+        nfc_absent_count = 0; // see the comment in the Bambu branch above
+        if (newly_placed && !weightSaysSpoolStayed())
+          resetActivityTimer();
         // Back after it demonstrably left the pad: whatever was answered
         // for it last time was about that trip, this is a new one.
-        if (newly_placed && loc_left_pad) g_loc_popup_shown_for_id = -1;
-        if (newly_placed) loc_left_pad = false;
+        if (newly_placed && loc_left_pad)
+          g_loc_popup_shown_for_id = -1;
+        if (newly_placed)
+          loc_left_pad = false;
 
         char uid_str[24];
         snprintf(uid_str, sizeof(uid_str), "%02X:%02X:%02X:%02X:%02X:%02X:%02X",
-          uid[0], uid[1], uid[2], uid[3], uid[4], uid[5], uid[6]);
+                 uid[0], uid[1], uid[2], uid[3], uid[4], uid[5], uid[6]);
 
         Serial.printf("NFC: NTAG UID=%s\n", uid_str);
         TagSeen::note(uid_str, "NTAG");
@@ -2094,7 +2269,7 @@ void appLoop() {
         bool uid_changed_ntag = (strcmp(uid_str, ntag_handled_uid) != 0);
         if (uid_changed_ntag) {
           logSDf("NFC: NTAG UID=%s", uid_str);
-          resetActivityTimer();   // a different tag is always news
+          resetActivityTimer(); // a different tag is always news
         }
 
         lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
@@ -2103,11 +2278,11 @@ void appLoop() {
         if (uid_changed_ntag) {
           // Marked handled straight away and unconditionally, whatever the
           // query below decides to do.
-          strncpy(ntag_handled_uid, uid_str, sizeof(ntag_handled_uid)-1);
-          ntag_handled_uid[sizeof(ntag_handled_uid)-1] = '\0';
+          strncpy(ntag_handled_uid, uid_str, sizeof(ntag_handled_uid) - 1);
+          ntag_handled_uid[sizeof(ntag_handled_uid) - 1] = '\0';
           // New UID - clear old tag data
-          strncpy(g_tag.uid_str, uid_str, sizeof(g_tag.uid_str)-1);
-          g_tag.uid_str[sizeof(g_tag.uid_str)-1] = '\0';
+          strncpy(g_tag.uid_str, uid_str, sizeof(g_tag.uid_str) - 1);
+          g_tag.uid_str[sizeof(g_tag.uid_str) - 1] = '\0';
           g_tag.tray_uuid[0] = '\0';
           g_tag.material[0] = '\0';
           g_tag.color = SpoolColor{};
@@ -2122,8 +2297,10 @@ void appLoop() {
           lv_label_set_text(lbl_detail, "-");
           lv_label_set_text(lbl_last_used, "-");
           lv_label_set_text(lbl_spoolman_dried_val, "-");
-        if (lbl_dried_sym) lv_obj_add_flag(lbl_dried_sym, LV_OBJ_FLAG_HIDDEN);
-          lv_obj_set_style_bg_color(lbl_color_swatch, lv_color_hex(UI_COL_SWATCH_NONE), 0);
+          if (lbl_dried_sym)
+            lv_obj_add_flag(lbl_dried_sym, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_style_bg_color(lbl_color_swatch,
+                                    lv_color_hex(UI_COL_SWATCH_NONE), 0);
           lv_label_set_text(lbl_status, T(STR_READING_TAG));
           lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_GOOD), 0);
 
@@ -2137,19 +2314,23 @@ void appLoop() {
           // fills. A tag no backend knows keeps these values instead of
           // showing four dashes.
           tagReadInfoNow();
-          if (tagCachedHasRecord()) showTagInfoOnDisplay(tagCachedInfo());
+          if (tagCachedHasRecord())
+            showTagInfoOnDisplay(tagCachedInfo());
           lv_timer_handler();
 
           if (wifi_ok && !isSpoolFlowIdInputOpen() && !isSecondTagPopupOpen()) {
             querySpoolman(uid_str, LOOKUP_FROM_NTAG);
-            strncpy(spoolman_queried_uid, uid_str, sizeof(spoolman_queried_uid)-1);
-            spoolman_queried_uid[sizeof(spoolman_queried_uid)-1] = '\0';
+            strncpy(spoolman_queried_uid, uid_str,
+                    sizeof(spoolman_queried_uid) - 1);
+            spoolman_queried_uid[sizeof(spoolman_queried_uid) - 1] = '\0';
             // A verdict that waits for the inventory is followed up by
             // lookupScanTick() once it is in.
-            if (!lookupPending()) lookupFollowUp(LOOKUP_FROM_NTAG, uid_str);
+            if (!lookupPending())
+              lookupFollowUp(LOOKUP_FROM_NTAG, uid_str);
           } else {
             lv_label_set_text(lbl_status, T(STR_TAG_FOUND));
-            lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_GOOD), 0);
+            lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_GOOD),
+                                        0);
           }
         } else {
           // Same UID - show popup after delay if not dismissed
@@ -2168,8 +2349,9 @@ void appLoop() {
           // the end of the loop on every fast re-poll.
           const bool retrying = (nfc_fast_polls < NFC_FAST_POLL_MAX);
           if (retrying) {
-            if (nfc_fast_polls == 0) first_miss_ms = millis();
-            nfc_fast_polls++;   // next poll follows in NFC_POLL_FAST_MS
+            if (nfc_fast_polls == 0)
+              first_miss_ms = millis();
+            nfc_fast_polls++; // next poll follows in NFC_POLL_FAST_MS
           }
           // Retries exhausted. NTAG gets the longer grace period because it is
           // the flakier of the two protocols.
@@ -2181,18 +2363,20 @@ void appLoop() {
           // scan returned - which restarted the retry counter and looped
           // forever on a tag that would not authenticate.
           const unsigned long absent_limit =
-            (last_uid_len == 7) ? NFC_ABSENT_NTAG_MS : NFC_ABSENT_BAMBU_MS;
+              (last_uid_len == 7) ? NFC_ABSENT_NTAG_MS : NFC_ABSENT_BAMBU_MS;
           // Unless the scale already says the spool is gone: then the grace
           // period only holds the old spool on the screen, the touch slowed by
           // the fast re-polls, and the location question back by 2.5 s.
-          const bool weight_gone = weightSaysSpoolGone() &&
-                                   nfc_fast_polls >= NFC_GONE_MIN_MISSES;
-          if (weight_gone || (!retrying && millis() - first_miss_ms >= absent_limit)) {
+          const bool weight_gone =
+              weightSaysSpoolGone() && nfc_fast_polls >= NFC_GONE_MIN_MISSES;
+          if (weight_gone ||
+              (!retrying && millis() - first_miss_ms >= absent_limit)) {
             nfc_stat_removals++;
-            bambuScanReport();   // a Bambu tag that left before its reads settled
-            Serial.printf("NFC: tag removed (gap %u ms, %d fast re-polls, %s)\n",
-              (unsigned)(millis() - first_miss_ms), nfc_fast_polls,
-              weight_gone ? "weight gone" : "grace period over");
+            bambuScanReport(); // a Bambu tag that left before its reads settled
+            Serial.printf(
+                "NFC: tag removed (gap %u ms, %d fast re-polls, %s)\n",
+                (unsigned)(millis() - first_miss_ms), nfc_fast_polls,
+                weight_gone ? "weight gone" : "grace period over");
             logSDf("NFC: tag removed after %u ms (%s)",
                    (unsigned)(millis() - first_miss_ms),
                    weight_gone ? "weight gone" : "grace period over");
@@ -2201,7 +2385,8 @@ void appLoop() {
             tag_absent_since_ms = millis();
             nfc_absent_count = 0;
             last_tag_seen_ms = millis();
-            spoolman_queried_uid[0] = '\0';  // allow re-query when same tag is placed again
+            spoolman_queried_uid[0] =
+                '\0'; // allow re-query when same tag is placed again
             // Only a spool that demonstrably left counts as news when it comes
             // back. An NTAG whose reception drops out for longer than the grace
             // period, with the spool still sitting on the pad, would otherwise
@@ -2211,7 +2396,8 @@ void appLoop() {
             // A different tag is unaffected: its UID no longer matches the
             // marker, so swapping spools still reads.
             if (weightSaysSpoolStayed()) {
-              logSDf("NFC: tag lost, but the pad still carries %.0fg of %.0fg - kept",
+              logSDf("NFC: tag lost, but the pad still carries %.0fg of %.0fg "
+                     "- kept",
                      scale_weight_g, loc_weight_ref);
             } else {
               ntag_handled_uid[0] = '\0';
@@ -2225,49 +2411,65 @@ void appLoop() {
               unknownSpoolForget();
             }
             TagSeen::forget();
-            link_popup_dismissed = false;   // Reset flag → next spool can show popup
+            link_popup_dismissed =
+                false; // Reset flag → next spool can show popup
             link_tag_first_seen_ms = 0;
             lv_label_set_text(lbl_nfc_dot, LV_SYMBOL_BULLET);
-            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_WARN), 0);
+            lv_obj_set_style_text_color(lbl_nfc_dot, lv_color_hex(UI_COL_WARN),
+                                        0);
             lv_label_set_text(lbl_status, T(STR_WAIT_SCAN));
-            lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_WARN), 0);
-            // Auto location popup: if enabled, spool is linked, and not shown for this spool yet
-            // Debounce: only trigger after 1500ms - avoids spurious remove during NTAG read
-            // Not for an archived spool: asking where to store something that
-            // was just taken out of the inventory is a question about a spool
-            // nobody is looking for.
-            // None of the three questions below without a load cell. They hang
-            // off the weight - it confirms the spool really left, and FilaMan's
+            lv_obj_set_style_text_color(lbl_status, lv_color_hex(UI_COL_WARN),
+                                        0);
+            // Auto location popup: if enabled, spool is linked, and not shown
+            // for this spool yet Debounce: only trigger after 1500ms - avoids
+            // spurious remove during NTAG read Not for an archived spool:
+            // asking where to store something that was just taken out of the
+            // inventory is a question about a spool nobody is looking for. None
+            // of the three questions below without a load cell. They hang off
+            // the weight - it confirms the spool really left, and FilaMan's
             // needs it outright - and without one a removal is only a tag
             // leaving the reader, every time anyone looks at a spool. Zone 4's
             // AMS button and the location button ask the same on a tap.
-            if (g_scale_fitted && g_auto_loc_popup && sm_found && !sm_archived && sm_id > 0 && wifi_ok &&
+            if (g_scale_fitted && g_auto_loc_popup && sm_found &&
+                !sm_archived && sm_id > 0 && wifi_ok &&
                 g_loc_popup_shown_for_id != sm_id) {
-              loc_popup_pending_id = sm_id;  // schedule - will fire after debounce in loop
-              logSDf("[verbose] LOC: tag removed, popup scheduled id=%d (debounce 2500ms)", sm_id);
+              loc_popup_pending_id =
+                  sm_id; // schedule - will fire after debounce in loop
+              logSDf("[verbose] LOC: tag removed, popup scheduled id=%d "
+                     "(debounce 2500ms)",
+                     sm_id);
             } else if (g_scale_fitted && g_auto_loc_popup) {
-              logSDf("[verbose] LOC: tag removed, popup suppressed id=%d shown_for=%d sm_found=%d wifi=%d", sm_id, g_loc_popup_shown_for_id, (int)sm_found, (int)wifi_ok);
+              logSDf("[verbose] LOC: tag removed, popup suppressed id=%d "
+                     "shown_for=%d sm_found=%d wifi=%d",
+                     sm_id, g_loc_popup_shown_for_id, (int)sm_found,
+                     (int)wifi_ok);
             }
             // The AMS question hangs off the same removal, on the same
             // debounce and the same weight cross-check.
-            // Same for the AMS question, and here it matters more than tidiness:
-            // it notes a measurement against the spool id, which turns into a
-            // weight write later on.
-            if (g_scale_fitted && amsAskActive() && wifi_ok && sm_found && !sm_archived && sm_id > 0) {
+            // Same for the AMS question, and here it matters more than
+            // tidiness: it notes a measurement against the spool id, which
+            // turns into a weight write later on.
+            if (g_scale_fitted && amsAskActive() && wifi_ok && sm_found &&
+                !sm_archived && sm_id > 0) {
               // On Serial, not through logSD(): that one returns early when no
-              // SD card is present, so on a card-less scale none of this exists.
+              // SD card is present, so on a card-less scale none of this
+              // exists.
               Serial.printf("AMS: removal id=%d settled=%d %.0fg pending=%d\n",
-                            sm_id, (int)ams_settled_ok, ams_settled_g, (int)amsHasPending());
-              if (!amsHasPending() && ams_settled_ok && ams_settled_g >= LOC_WEIGHT_MIN_G) {
+                            sm_id, (int)ams_settled_ok, ams_settled_g,
+                            (int)amsHasPending());
+              if (!amsHasPending() && ams_settled_ok &&
+                  ams_settled_g >= LOC_WEIGHT_MIN_G) {
                 // Nothing was weighed on purpose this time, so the settled
                 // reading stands in for the report that never happened. That is
                 // what makes the question independent of auto weighing.
                 float ams_netto = ams_settled_g - (float)sm_spool_weight;
-                if (ams_netto < 0) ams_netto = 0;
+                if (ams_netto < 0)
+                  ams_netto = 0;
                 amsNoteMeasurement(sm_id, ams_netto, ams_settled_g, false);
               } else if (!amsHasPending()) {
-                Serial.printf("AMS: no usable weight, no question (needs >= %.0fg)\n",
-                              (double)LOC_WEIGHT_MIN_G);
+                Serial.printf(
+                    "AMS: no usable weight, no question (needs >= %.0fg)\n",
+                    (double)LOC_WEIGHT_MIN_G);
               }
               if (amsHasPending() && amsPendingSpoolId() == sm_id) {
                 ams_popup_pending_id = sm_id;
@@ -2277,8 +2479,10 @@ void appLoop() {
             // The bay picker hangs off the same removal. Its own branch rather
             // than a shared one: this flow has no measurement to stand in for
             // anything, it only needs to know which spool was just taken off.
-            if (g_scale_fitted && amsPickActive() && wifi_ok && sm_found && !sm_archived && sm_id > 0) {
-              if (!amsPickHasPending()) amsPickNote(sm_id, sm_filament_name);
+            if (g_scale_fitted && amsPickActive() && wifi_ok && sm_found &&
+                !sm_archived && sm_id > 0) {
+              if (!amsPickHasPending())
+                amsPickNote(sm_id, sm_filament_name);
               if (amsPickPendingSpoolId() == sm_id) {
                 pick_popup_pending_id = sm_id;
                 Serial.printf("AMSPICK: picker scheduled for id=%d\n", sm_id);
@@ -2301,10 +2505,11 @@ void appLoop() {
             bool recovered = nfcHardwareReinit(&ver);
             nfc_stat_reinits++;
             nfcReaderNoteRecovery();
-            Serial.printf("NFC: reader not responding, re-init %s (fw 0x%08lX)\n",
-              recovered ? "ok" : "FAILED", (unsigned long)ver);
+            Serial.printf(
+                "NFC: reader not responding, re-init %s (fw 0x%08lX)\n",
+                recovered ? "ok" : "FAILED", (unsigned long)ver);
             logSDf("NFC: reader re-init %s (fw 0x%08lX)",
-              recovered ? "ok" : "failed", (unsigned long)ver);
+                   recovered ? "ok" : "failed", (unsigned long)ver);
             nfc_ok = recovered;
             updateHeaderStatus();
           }
@@ -2324,9 +2529,13 @@ void appLoop() {
     // until the verdict is in, see updateLinkButton().
     // Nothing on screen at all is the fourth: "Spool by ID" in the left slot.
     const int s = (tag_present && lookupPending()) ? 2
-                : (tag_present && !sm_found)       ? 1
-                : (!tag_present && !sm_found)      ? 3 : 0;
-    if (s != link_bar_state) { link_bar_state = s; updateLinkButton(); }
+                  : (tag_present && !sm_found)     ? 1
+                  : (!tag_present && !sm_found)    ? 3
+                                                   : 0;
+    if (s != link_bar_state) {
+      link_bar_state = s;
+      updateLinkButton();
+    }
   }
 
   perfSection("tail");

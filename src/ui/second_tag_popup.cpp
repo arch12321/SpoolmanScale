@@ -2,31 +2,32 @@
 #include "app/app_state.h"
 
 #include <Arduino.h>
-#include <lvgl.h>
 #include <cstring>
+#include <lvgl.h>
 
 #include "hardware/sd_logger.h"
 #include "lang.h"
 #include "services/http_progress.h"
 #include "services/tag_uid.h"
 #include "ui/spool_flow.h"
-#include "ui_common.h"
 #include "ui/theme.h"
+#include "ui_common.h"
 
 // The card's answer row, the whole width like the result's OK. The prompt
 // starts a line below the spool's name, the seconds sit just above the row.
-#define TAG2_BTN_W     (UI_POPUP_W - 2 * UI_CARD_ROW_X)
-#define TAG2_PROMPT_Y  (UI_CARD_TEXT_Y + 24)
-#define TAG2_COUNT_Y   (UI_CARD_ROW_Y - 22)
+#define TAG2_BTN_W (UI_POPUP_W - 2 * UI_CARD_ROW_X)
+#define TAG2_PROMPT_Y (UI_CARD_TEXT_Y + UI_SY(24))
+#define TAG2_COUNT_Y (UI_CARD_ROW_Y - UI_SY(22))
 
-static lv_obj_t *scr_tag2      = nullptr;
+static lv_obj_t *scr_tag2 = nullptr;
 static lv_obj_t *lbl_tag2_count = nullptr;
-static lv_obj_t *bar_tag2_fill  = nullptr;
-static lv_coord_t s_fill_w      = -1;   // the width last set, so a pass without a change draws nothing
+static lv_obj_t *bar_tag2_fill = nullptr;
+static lv_coord_t s_fill_w =
+    -1; // the width last set, so a pass without a change draws nothing
 
 // Captured when the popup is built. The button callback only raises a flag;
 // the link behind it costs HTTP requests and happens one loop pass later.
-static int  s_spool_id    = 0;
+static int s_spool_id = 0;
 static bool s_link_pending = false;
 static bool s_close_pending = false;
 
@@ -34,23 +35,23 @@ static bool s_close_pending = false;
 // it. Comparing normalised is what makes putting the same tag back a non
 // event: the reader reports colons, the field may hold plain hex, and neither
 // is a second chip.
-static char s_first_uid[CARD_UIDS_MAX]  = "";
+static char s_first_uid[CARD_UIDS_MAX] = "";
 static char s_second_uid[CARD_UIDS_MAX] = "";
 
-static unsigned long s_opened_ms    = 0;
+static unsigned long s_opened_ms = 0;
 // What the blocking-time counter stood at when the popup opened, same
 // reasoning as in ams_assign_popup.cpp: a fetch that stalls the loop is time
 // in which no tag can be read and no button can be pressed, so it must not
 // count against the question.
-static uint32_t      s_opened_stall = 0;
-static int           s_last_shown_s = -1;
+static uint32_t s_opened_stall = 0;
+static int s_last_shown_s = -1;
 
 bool isSecondTagPopupOpen() { return scr_tag2 != nullptr; }
 
 static SecondTagState s_state = T2_IDLE;
-static unsigned long  s_state_ms = 0;
-static int  s_web_start_id = 0;
-static bool s_web_cancel   = false;
+static unsigned long s_state_ms = 0;
+static int s_web_start_id = 0;
+static bool s_web_cancel = false;
 
 static void setState(SecondTagState st) {
   s_state = st;
@@ -58,14 +59,20 @@ static void setState(SecondTagState st) {
 }
 
 void secondTagLinked(bool ok) { setState(ok ? T2_OK : T2_FAILED); }
-void secondTagWebStart(int spool_id) { if (spool_id > 0) s_web_start_id = spool_id; }
+void secondTagWebStart(int spool_id) {
+  if (spool_id > 0)
+    s_web_start_id = spool_id;
+}
 void secondTagWebCancel() { s_web_cancel = true; }
 
 static void closeSecondTagPopup() {
-  if (scr_tag2) { lv_obj_del(scr_tag2); scr_tag2 = nullptr; }
+  if (scr_tag2) {
+    lv_obj_del(scr_tag2);
+    scr_tag2 = nullptr;
+  }
   lbl_tag2_count = nullptr;
-  bar_tag2_fill  = nullptr;
-  s_fill_w       = -1;
+  bar_tag2_fill = nullptr;
+  s_fill_w = -1;
   s_last_shown_s = -1;
 }
 
@@ -78,7 +85,8 @@ static unsigned long remainingMs() {
   // Guarded rather than trusted: the two are measured independently, and a
   // stall longer than the elapsed time would wrap the subtraction.
   elapsed = (stalled >= elapsed) ? 0 : (elapsed - stalled);
-  if (elapsed >= SECOND_TAG_COUNTDOWN_MS) return 0;
+  if (elapsed >= SECOND_TAG_COUNTDOWN_MS)
+    return 0;
   return SECOND_TAG_COUNTDOWN_MS - elapsed;
 }
 
@@ -96,34 +104,38 @@ SecondTagReport secondTagReport() {
 // The button's fill, to the pixel. At 376 px over 30 s that is a dozen
 // small redraws a second, each only the strip that changed.
 static void updateCountdownFill() {
-  if (!bar_tag2_fill) return;
-  const lv_coord_t w = (lv_coord_t)((uint64_t)TAG2_BTN_W * remainingMs()
-                                    / SECOND_TAG_COUNTDOWN_MS);
-  if (w == s_fill_w) return;
+  if (!bar_tag2_fill)
+    return;
+  const lv_coord_t w = (lv_coord_t)((uint64_t)TAG2_BTN_W * remainingMs() /
+                                    SECOND_TAG_COUNTDOWN_MS);
+  if (w == s_fill_w)
+    return;
   s_fill_w = w;
   lv_obj_set_width(bar_tag2_fill, w);
 }
 
 static void updateCountdownLabel() {
-  if (!lbl_tag2_count) return;
+  if (!lbl_tag2_count)
+    return;
   const int rem = remainingSeconds();
-  if (rem == s_last_shown_s) return;   // no repaint between seconds
+  if (rem == s_last_shown_s)
+    return; // no repaint between seconds
   s_last_shown_s = rem;
   char buf[48];
   snprintf(buf, sizeof(buf), T(STR_TAG2_CLOSES_IN), rem);
   lv_label_set_text(lbl_tag2_count, buf);
 }
 
-void showSecondTagPopup(int spool_id, const char* first_uid) {
+void showSecondTagPopup(int spool_id, const char *first_uid) {
   closeSecondTagPopup();
 
-  s_spool_id      = spool_id;
-  s_link_pending  = false;
+  s_spool_id = spool_id;
+  s_link_pending = false;
   s_close_pending = false;
   s_second_uid[0] = '\0';
   tagUidNormalize(first_uid, s_first_uid, sizeof(s_first_uid));
-  s_opened_ms     = millis();
-  s_opened_stall  = httpStallTotalMs();
+  s_opened_ms = millis();
+  s_opened_stall = httpStallTotalMs();
   setState(T2_WAITING);
 
   scr_tag2 = lv_obj_create(lv_scr_act());
@@ -143,7 +155,7 @@ void showSecondTagPopup(int spool_id, const char* first_uid) {
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_POPUP_BORDER), 0);
-  lv_obj_set_style_border_width(box, 2, 0);
+  lv_obj_set_style_border_width(box, UI_SS(2), 0);
   lv_obj_set_style_radius(box, UI_RADIUS_BOX, 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
@@ -164,11 +176,14 @@ void showSecondTagPopup(int spool_id, const char* first_uid) {
   // Which spool this is about. Two links in quick succession are the normal
   // case at a shelf, and without the name the question is ambiguous.
   lv_obj_t *lbl_spool = lv_label_create(box);
-  { char sbuf[64];
-    if (sm_filament_name[0]) snprintf(sbuf, sizeof(sbuf), "%s  -  ID %d",
-                                      sm_filament_name, spool_id);
-    else                     snprintf(sbuf, sizeof(sbuf), "ID %d", spool_id);
-    lv_label_set_text(lbl_spool, sbuf); }
+  {
+    char sbuf[64];
+    if (sm_filament_name[0])
+      snprintf(sbuf, sizeof(sbuf), "%s  -  ID %d", sm_filament_name, spool_id);
+    else
+      snprintf(sbuf, sizeof(sbuf), "ID %d", spool_id);
+    lv_label_set_text(lbl_spool, sbuf);
+  }
   lv_obj_set_style_text_color(lbl_spool, lv_color_hex(UI_COL_ACCENT), 0);
   lv_obj_set_style_text_font(lbl_spool, UI_FONT_BODY, 0);
   lv_obj_set_style_text_align(lbl_spool, LV_TEXT_ALIGN_CENTER, 0);
@@ -202,18 +217,22 @@ void showSecondTagPopup(int spool_id, const char* first_uid) {
   lv_obj_t *btn_done = lv_btn_create(box);
   lv_obj_set_size(btn_done, TAG2_BTN_W, UI_POPUP_BTN_H);
   lv_obj_set_pos(btn_done, UI_CARD_ROW_X, UI_CARD_ROW_Y);
-  lv_obj_set_style_bg_color(btn_done, lv_color_hex(UI_COL_POPUP_BORDER), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(btn_done, lv_color_hex(UI_COL_POPUP_BORDER),
+                            LV_STATE_PRESSED);
   lv_obj_set_style_radius(btn_done, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(btn_done, 0, 0);
   lv_obj_set_style_border_width(btn_done, 0, 0);
   uiSecondaryFill(btn_done);
   lv_obj_set_style_pad_all(btn_done, 0, 0);
   lv_obj_clear_flag(btn_done, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_add_event_cb(btn_done, [](lv_event_t *e) {
-    // No HTTP and no delete in here, both happen one loop pass later.
-    s_close_pending = true;
-    setState(T2_CANCELLED);
-  }, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(
+      btn_done,
+      [](lv_event_t *e) {
+        // No HTTP and no delete in here, both happen one loop pass later.
+        s_close_pending = true;
+        setState(T2_CANCELLED);
+      },
+      LV_EVENT_CLICKED, NULL);
 
   // The countdown as a lighter fill that drains from the right, behind the
   // label and not clickable. Not an lv_anim like the result's OK: the time a
@@ -224,7 +243,8 @@ void showSecondTagPopup(int spool_id, const char* first_uid) {
   lv_obj_remove_style_all(bar_tag2_fill);
   lv_obj_set_size(bar_tag2_fill, TAG2_BTN_W, UI_POPUP_BTN_H);
   lv_obj_set_pos(bar_tag2_fill, 0, 0);
-  lv_obj_set_style_bg_color(bar_tag2_fill, lv_color_hex(UI_COL_COUNTDOWN_FILL), 0);
+  lv_obj_set_style_bg_color(bar_tag2_fill, lv_color_hex(UI_COL_COUNTDOWN_FILL),
+                            0);
   lv_obj_set_style_bg_opa(bar_tag2_fill, LV_OPA_COVER, 0);
   lv_obj_set_style_radius(bar_tag2_fill, UI_RADIUS_BTN, 0);
   lv_obj_clear_flag(bar_tag2_fill, LV_OBJ_FLAG_CLICKABLE);
@@ -251,7 +271,8 @@ void handleSecondTagDeferredActions() {
       logSDf("TAG2: asked for from the browser, spool %d", id);
       showSecondTagPopup(id, g_tag.uid_str);
     } else if (!scr_tag2) {
-      logSDf("TAG2: browser asked for spool %d, but the scale shows %d", id, sm_id);
+      logSDf("TAG2: browser asked for spool %d, but the scale shows %d", id,
+             sm_id);
       s_spool_id = id;
       setState(T2_FAILED);
     }
@@ -282,7 +303,7 @@ void handleSecondTagDeferredActions() {
     if (now[0] && strcmp(now, s_first_uid) != 0) {
       strncpy(s_second_uid, g_tag.uid_str, sizeof(s_second_uid) - 1);
       s_second_uid[sizeof(s_second_uid) - 1] = '\0';
-      s_link_pending  = true;
+      s_link_pending = true;
       s_close_pending = true;
       setState(T2_LINKING);
     } else if (remainingSeconds() == 0) {
@@ -292,13 +313,15 @@ void handleSecondTagDeferredActions() {
     }
   }
 
-  if (!s_close_pending) return;
+  if (!s_close_pending)
+    return;
   s_close_pending = false;
 
   const int spool_id = s_spool_id;
   closeSecondTagPopup();
 
-  if (!s_link_pending) return;
+  if (!s_link_pending)
+    return;
   s_link_pending = false;
 
   // The spool has to still be the one the question was about. Nothing should

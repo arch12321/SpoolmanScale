@@ -69,10 +69,6 @@
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
 
-    .boards button[data-pick="waveshare-s3-lcd7"] {
-      flex-basis: 100%;
-    }
-
     .boards button small {
       display: block;
       font-size: 12px;
@@ -216,6 +212,9 @@
       <button type="button" data-pick="waveshare-s3-lcd7" data-manifest="manifest-waveshare-s3-lcd7.json" aria-pressed="true">
         Waveshare 7"<small>ESP32-S3-Touch-LCD-7, 800&times;480</small>
       </button>
+      <button type="button" data-pick="waveshare-s3-lcd7b" data-manifest="manifest-waveshare-s3-lcd7b.json" aria-pressed="false">
+        Waveshare 7" B<small>ESP32-S3-Touch-LCD-7B, 1024&times;600</small>
+      </button>
       <button type="button" data-pick="wt32-sc01-plus" data-manifest="manifest.json" aria-pressed="false">
         WT32-SC01 Plus<small>3.5", 480&times;320</small>
       </button>
@@ -232,12 +231,12 @@
     <div class="steps">
       <h3>2. Before Flashing</h3>
       <ol>
-        <li data-board="waveshare-s3-lcd7">Plug a <span>data cable</span> into the Type-C labelled <span>UART</span></li>
-        <li data-board="waveshare-s3-lcd7">Set the small switch to <span>UART1</span>, so that port is tied to the ESP32. UART2 sends it to the pin header and the install fails</li>
-        <li data-board="waveshare-s3-lcd7">Click <span>Connect</span>. Choose the <span>CH343 / WCH</span> port. Leave <span>USB JTAG/serial debug unit</span> alone</li>
-        <li data-board="waveshare-s3-lcd7">Click <span>Install SpoolmanScale</span>. On a first flash, tick <span>Erase device</span>, then <span>Next</span>, then <span>Install</span>. A scale already running SpoolmanScale keeps its WiFi, calibration and backend access if that box is left unticked</li>
-        <li data-board="waveshare-s3-lcd7">When the dialog says <span>Installation complete</span>, press <span>RESET</span> if the panel has not restarted. Set WiFi on the screen, or with your phone</li>
-        <li data-board="waveshare-s3-lcd7">Move the switch back to <span>UART2</span> before connecting the sensors</li>
+        <li data-board="waveshare-s3-lcd7 waveshare-s3-lcd7b">Plug a <span>data cable</span> into the Type-C labelled <span>UART</span></li>
+        <li data-board="waveshare-s3-lcd7 waveshare-s3-lcd7b">Set the small switch to <span>UART1</span>, so that port is tied to the ESP32. UART2 sends it to the pin header and the install fails</li>
+        <li data-board="waveshare-s3-lcd7 waveshare-s3-lcd7b">Click <span>Connect</span>. Choose the <span>CH343 / WCH</span> port. Leave <span>USB JTAG/serial debug unit</span> alone</li>
+        <li data-board="waveshare-s3-lcd7 waveshare-s3-lcd7b">Click <span>Install SpoolmanScale</span>. On a first flash, tick <span>Erase device</span>, then <span>Next</span>, then <span>Install</span>. A scale already running SpoolmanScale keeps its WiFi, calibration and backend access if that box is left unticked</li>
+        <li data-board="waveshare-s3-lcd7 waveshare-s3-lcd7b">When the dialog says <span>Installation complete</span>, press <span>RESET</span> if the panel has not restarted. Set WiFi on the screen, or with your phone</li>
+        <li data-board="waveshare-s3-lcd7 waveshare-s3-lcd7b">Move the switch back to <span>UART2</span> before connecting the sensors</li>
         <li data-board="guition-jc3248w535c" hidden>Connect a <span>USB cable</span> to the USB-C port</li>
         <li data-board="wt32-sc01-plus" hidden>Connect <span>USB cable</span> to PC</li>
         <li data-board="wt32-sc01-plus" hidden>Disconnect debug board <span>(ZXACC-ESPDB)</span></li>
@@ -274,7 +273,7 @@
       <b>RST</b> (labelled <b>RESET</b> on the Waveshare).
       Hold <b>BOOT</b>, press and release <b>RST</b>, release <b>BOOT</b>, then
       click the button again and pick the port.
-      <span data-board="waveshare-s3-lcd7">On the 7″ that port is the CH343 / WCH entry. The cable stays in the connector labelled UART, with the switch on UART1.</span>
+      <span data-board="waveshare-s3-lcd7 waveshare-s3-lcd7b">On the 7″ that port is the CH343 / WCH entry. The cable stays in the connector labelled UART, with the switch on UART1.</span>
       Press <b>RST</b> once when flashing is done.
     </details>
 

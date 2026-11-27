@@ -30,10 +30,11 @@
 //    BOARD_LIST_ROWS_IN_PSRAM  1 when list rows may be built in PSRAM once
 //                            internal RAM is short. Octal PSRAM only: out of
 //                            quad PSRAM a list stutters as it scrolls
-//    BOARD_NATIVE_W          only on a board whose panel has more pixels than
-//    BOARD_NATIVE_H          the UI: the panel's real size. A screen written
-//                            for it can then have every one of them, see
-//                            displaySetNative()
+//    BOARD_DISPLAY_W         UI resolution when different from 480x320 (omit
+//    for BOARD_DISPLAY_H         the default 480x320) BOARD_NATIVE_W only on a
+//    board whose panel has more pixels than BOARD_NATIVE_H          the UI (or
+//    supports the full-screen AMS board):
+//                            the panel's real size, see displaySetNative()
 //    namespace hw_pins       the pins the shared code asks for
 //    boardEarlyInit()        runs first in setup(), before the SD card and
 //                            the display
@@ -43,11 +44,14 @@
 // ============================================================
 
 #if defined(BOARD_WT32_SC01_PLUS)
-  #include "boards/wt32_sc01_plus/board_config.h"
+#include "boards/wt32_sc01_plus/board_config.h"
 #elif defined(BOARD_WAVESHARE_S3_LCD7)
-  #include "boards/waveshare_s3_lcd7/board_config.h"
+#include "boards/waveshare_s3_lcd7/board_config.h"
+#elif defined(BOARD_WAVESHARE_S3_LCD7B)
+#include "boards/waveshare_s3_lcd7b/board_config.h"
 #elif defined(BOARD_GUITION_JC3248W535C)
-  #include "boards/guition_jc3248w535c/board_config.h"
+#include "boards/guition_jc3248w535c/board_config.h"
 #else
-  #error "No board selected: the environment in platformio.ini must define a BOARD_* macro"
+#error                                                                         \
+    "No board selected: the environment in platformio.ini must define a BOARD_* macro"
 #endif

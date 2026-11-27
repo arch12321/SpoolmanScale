@@ -13,11 +13,11 @@
 // Own pointers rather than any in app_state: nothing outside this file has
 // business writing to them.
 static lv_obj_t *banner_parent = nullptr;
-static lv_obj_t *banner        = nullptr;
-static lv_obj_t *banner_lbl    = nullptr;
+static lv_obj_t *banner = nullptr;
+static lv_obj_t *banner_lbl = nullptr;
 // What the strip is currently showing, so an unchanged finding costs a compare
 // instead of rebuilding a label 200 times a second.
-static DiagCode  shown         = DIAG_NONE;
+static DiagCode shown = DIAG_NONE;
 
 static void bannerClickedCb(lv_event_t *e) {
   (void)e;
@@ -29,19 +29,20 @@ static void bannerClickedCb(lv_event_t *e) {
 
 void diagBannerInit(lv_obj_t *status_bar) {
   banner_parent = status_bar;
-  banner        = nullptr;
-  banner_lbl    = nullptr;
-  shown         = DIAG_NONE;
+  banner = nullptr;
+  banner_lbl = nullptr;
+  shown = DIAG_NONE;
 }
 
 static void buildBanner() {
   banner = lv_obj_create(banner_parent);
   // Fills the status bar exactly, so the line underneath is covered rather
   // than crowded.
-  lv_obj_set_size(banner, 480, 22);
+  lv_obj_set_size(banner, DISPLAY_W_PX, UI_SY(22));
   lv_obj_set_pos(banner, 0, 0);
   lv_obj_set_style_bg_color(banner, lv_color_hex(UI_COL_BAD_BG), 0);
-  lv_obj_set_style_bg_color(banner, lv_color_hex(UI_COL_ALERT_BG_PRESSED), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(banner, lv_color_hex(UI_COL_ALERT_BG_PRESSED),
+                            LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(banner, LV_OPA_COVER, 0);
   lv_obj_set_style_border_width(banner, 0, 0);
   lv_obj_set_style_radius(banner, 0, 0);
@@ -54,29 +55,36 @@ static void buildBanner() {
   banner_lbl = lv_label_create(banner);
   lv_label_set_text(banner_lbl, "");
   lv_obj_set_style_text_color(banner_lbl, lv_color_hex(UI_COL_ALERT_TEXT), 0);
-  lv_obj_set_style_text_font(banner_lbl, &lv_font_montserrat_ext_14, 0);
-  lv_obj_align(banner_lbl, LV_ALIGN_LEFT_MID, 8, 0);
+  lv_obj_set_style_text_font(banner_lbl, UI_FONT_14, 0);
+  lv_obj_align(banner_lbl, LV_ALIGN_LEFT_MID, UI_SX(8), 0);
   // Bounded like every other label in this row. A long translation has to run
   // out of room rather than off the panel.
   lv_label_set_long_mode(banner_lbl, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(banner_lbl, 464);
+  lv_obj_set_width(banner_lbl, UI_SX(464));
 }
 
 void updateDiagBanner() {
-  if (!banner_parent) return;
+  if (!banner_parent)
+    return;
 
   const DiagCode c = diagnosticsCurrent();
-  if (c == shown) return;
+  if (c == shown)
+    return;
   shown = c;
 
   if (c == DIAG_NONE) {
     // Handed back to the pool rather than hidden. On this device the
     // difference is not theoretical - see the note in the header.
-    if (banner) { lv_obj_del(banner); banner = nullptr; banner_lbl = nullptr; }
+    if (banner) {
+      lv_obj_del(banner);
+      banner = nullptr;
+      banner_lbl = nullptr;
+    }
     return;
   }
 
-  if (!banner) buildBanner();
+  if (!banner)
+    buildBanner();
 
   // T() hands back a pointer into flash, which LVGL cannot read - it has to be
   // copied into RAM first. Two of them are pasted together here, so the buffer

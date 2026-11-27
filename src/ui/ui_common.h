@@ -11,11 +11,11 @@ void addBackButton(lv_obj_t *parent, lv_event_cb_t cb);
 // The "?" circle in the header row, between the centred title and the close
 // button - the one gap on a sub screen nothing else wants. Opens the info
 // popup with the two strings.
-lv_obj_t* addHeaderHelp(lv_obj_t *scr, int title_id, int text_id);
+lv_obj_t *addHeaderHelp(lv_obj_t *scr, int title_id, int text_id);
 void addCloseButton(lv_obj_t *parent);
-void buildSubHeader(lv_obj_t *parent, const char *title,
-                    lv_event_cb_t back_cb, const char *back_hint = nullptr);
-lv_obj_t* buildOverlayScreen();
+void buildSubHeader(lv_obj_t *parent, const char *title, lv_event_cb_t back_cb,
+                    const char *back_hint = nullptr);
+lv_obj_t *buildOverlayScreen();
 // The resting look of a secondary button: "Later", an option not chosen.
 // After the button's own border width, which it overrides. Dark fills it with
 // LINE as it always has; on a light palette LINE is a mid tone that weighs
@@ -51,7 +51,7 @@ void releaseScreen(lv_obj_t **scr);
 // rows = 0 on the pre call. The cost of one row is then
 //   (free of pre - free of post) / rows
 // Silent unless sd_verbose is on, so it costs nothing in normal operation.
-void logLvMem(const char* tag, int rows);
+void logLvMem(const char *tag, int rows);
 
 // Whether internal RAM can still take one more list row. Asked before a row is
 // built rather than after each object in it: a row is five objects, and
@@ -63,7 +63,7 @@ void logLvMem(const char* tag, int rows);
 // The reserve scales with the pointer width, so the same number covers the
 // device and the 64 bit host the simulator runs on, where every object is
 // about twice the size.
-#define LV_ROW_RESERVE_BYTES  (3072u * (sizeof(void*) / 4u))
+#define LV_ROW_RESERVE_BYTES (3072u * (sizeof(void *) / 4u))
 bool lvPoolHasRoomForRow();
 
 // Neutral grey for a colour swatch with no usable colour behind it.
@@ -71,7 +71,7 @@ bool lvPoolHasRoomForRow();
 
 // What a clear filament is drawn in when nothing names a tint for it: the
 // glass white the filament databases use for "clear".
-#define SWATCH_GLASS_COLOR    UI_COL_SWATCH_GLASS
+#define SWATCH_GLASS_COLOR UI_COL_SWATCH_GLASS
 
 // A filament that lets light through is drawn as a vertical fade, from its
 // hue at the top into the screen ground at the bottom. It reads as glass, the
@@ -80,42 +80,46 @@ bool lvPoolHasRoomForRow();
 // say how much of the hue is left at the bottom, out of 255: a translucent
 // filament keeps some, a clear one almost none.
 #define SWATCH_FADE_TRANSLUCENT 110
-#define SWATCH_FADE_CLEAR        40
+#define SWATCH_FADE_CLEAR 40
 
 // Paints a filament colour onto a swatch: flat when opaque, the fade above
 // when it lets light through, SWATCH_FALLBACK_COLOR when nothing is known.
 // Touches the background only, so a border the caller chose - the AMS tile's
 // accent for the active bay - stays. Safe on an object that showed another
 // spool before: a fade left over from it is removed.
-void swatchPaint(lv_obj_t* obj, const SpoolColor& c);
+void swatchPaint(lv_obj_t *obj, const SpoolColor &c);
 
 // The same from a server's colour field, "#RRGGBB" or "RRGGBBAA". Both
 // Spoolman and FilaMan hand out empty and truncated colour fields, which
 // paint as SWATCH_FALLBACK_COLOR rather than as a random colour off the stack.
-void swatchPaintHex(lv_obj_t* obj, const char* hex);
+void swatchPaintHex(lv_obj_t *obj, const char *hex);
 
 // The weight line of a create card (services/spool_start.h): the grams as
 // they will be filed and, where the reading could not be taken as the
 // spool's, why. `tare_inherited` turns a reading too heavy for the empty
 // spool into the hint to check that inherited weight.
-void spoolStartText(const SpoolStart& s, bool tare_inherited, char* out, size_t out_size);
+void spoolStartText(const SpoolStart &s, bool tare_inherited, char *out,
+                    size_t out_size);
 
 // A label of one line, as wide as its text up to `max_w` and ending in dots
 // beyond that. LVGL writes the dots on a label of fixed size only: one that
 // sizes itself to its content under a max_width style is cut at the edge
 // instead, and one with a fixed width but content height wraps to a second
 // line. The caller sets the colour.
-lv_obj_t* labelOneLine(lv_obj_t* parent, const char* text, const lv_font_t* font, int max_w);
+lv_obj_t *labelOneLine(lv_obj_t *parent, const char *text,
+                       const lv_font_t *font, int max_w);
 
 // A key of the number pads (tare_entry.cpp, price_pad.cpp, spool_id_pad.cpp):
 // a flat button with a soft outline, and its caption centred in it. One look
 // for the three pads.
-lv_obj_t* padButton(lv_obj_t* parent, int x, int y, int w, int h, uint32_t bg, uint32_t bg_pressed);
-lv_obj_t* padLabel(lv_obj_t* btn, const char* text, uint32_t col, const lv_font_t* font);
+lv_obj_t *padButton(lv_obj_t *parent, int x, int y, int w, int h, uint32_t bg,
+                    uint32_t bg_pressed);
+lv_obj_t *padLabel(lv_obj_t *btn, const char *text, uint32_t col,
+                   const lv_font_t *font);
 
 // The colour in the middle of a painted swatch as 0xRRGGBB, for choosing the
 // colour of text drawn across it.
-uint32_t swatchCenterRgb(const SpoolColor& c);
+uint32_t swatchCenterRgb(const SpoolColor &c);
 
 // utf8Cut(), isHexColorWord() and colorNameClean() moved to
 // services/text_util.h, which the AMS parsers can reach too. Included
@@ -126,7 +130,7 @@ uint32_t swatchCenterRgb(const SpoolColor& c);
 // reach every card that shows one, and two copies of the same switch is how
 // that stops being true. The id is a StringID, spelled int so this header
 // does not have to pull in the whole string table.
-int      filamanStatusStrId(int status_id);
+int filamanStatusStrId(int status_id);
 uint32_t filamanStatusColor(int status_id);
 
 // Two column info row: a muted label on the left, the value on the right.
@@ -136,14 +140,14 @@ uint32_t filamanStatusColor(int status_id);
 //
 // The value ellipsises instead of wrapping: a long SSID must not push the rows
 // below it off their baselines.
-#define INFO_ROW_LABEL_X  28
-#define INFO_ROW_VALUE_X  172
-#define INFO_ROW_VALUE_W  288   // 172 + 288 = 460, leaving a 20px margin
+#define INFO_ROW_LABEL_X UI_SX(28)
+#define INFO_ROW_VALUE_X UI_SX(172)
+#define INFO_ROW_VALUE_W UI_SX(288) // 172 + 288 = 460, leaving a 20px margin
 
 // out_label, when given, receives the label object so a caller can hide or
 // restyle the whole row by name instead of hunting for it by child index.
-lv_obj_t* addInfoRow(lv_obj_t* parent, int y, const char* label,
-                     lv_obj_t** out_label = nullptr);
+lv_obj_t *addInfoRow(lv_obj_t *parent, int y, const char *label,
+                     lv_obj_t **out_label = nullptr);
 
 // Row in a settings list: icon, title, optional subtitle and an arrow on the
 // right. Toggles replace that arrow with ON/OFF and pass toggle_active so the
@@ -153,14 +157,14 @@ lv_obj_t* addInfoRow(lv_obj_t* parent, int y, const char* label,
 // button is handed back so the caller can attach showInfoPopup() to it. Left
 // null the row is built exactly as before, which is why the scale menu needs
 // no change.
-lv_obj_t* makeListBtn(lv_obj_t* list, const char* ico_sym, const char* title,
-                      const char* sub, bool toggle_active = false,
-                      lv_obj_t** out_help = nullptr);
+lv_obj_t *makeListBtn(lv_obj_t *list, const char *ico_sym, const char *title,
+                      const char *sub, bool toggle_active = false,
+                      lv_obj_t **out_help = nullptr);
 
 // A row of a one-of-several picker: the arrow makeListBtn() put last turns
 // into a tick on the chosen entry and into nothing on the rest. The help
 // button is built before the arrow, so a row with both still ends in the arrow.
-void markListBtnChosen(lv_obj_t* btn, bool active);
+void markListBtnChosen(lv_obj_t *btn, bool active);
 
 // ---------------------------------------------------------------------------
 //  Settings rows, built from services/settings_registry.h
@@ -168,15 +172,15 @@ void markListBtnChosen(lv_obj_t* btn, bool active);
 struct SettingDesc;
 
 // The list body every settings screen uses, once instead of seven times.
-lv_obj_t* buildOptionList(lv_obj_t* parent);
+lv_obj_t *buildOptionList(lv_obj_t *parent);
 
 // One row from its description: title, subtitle, help circle, ON/OFF and the
 // click, all decided by the descriptor. Replaces ~27 lines of hand written
 // LVGL per option, of which nine were the same arrow patch six files carried.
-lv_obj_t* addSettingRow(lv_obj_t* list, const SettingDesc& s);
+lv_obj_t *addSettingRow(lv_obj_t *list, const SettingDesc &s);
 
 // Every row that belongs to the active backend and applies right now.
-void addSettingRows(lv_obj_t* list);
+void addSettingRows(lv_obj_t *list);
 
 // ---------------------------------------------------------------------------
 //  Modal questions

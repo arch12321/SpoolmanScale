@@ -2,15 +2,13 @@
 #include "app/app_state.h"
 #include "services/ota_state.h"
 
-#include <lvgl.h>
 #include "theme.h"
-
+#include <lvgl.h>
 
 namespace {
-constexpr int BADGE_SIZE   = 18;
-constexpr int BADGE_BORDER = 2;
-}  // namespace
-
+constexpr int BADGE_SIZE = UI_SS(18);
+constexpr int BADGE_BORDER = UI_SS(2);
+} // namespace
 
 static void setBadgeVisible(lv_obj_t *badge, bool show) {
   // Three of the four badges live on screens that showMainScreen() deletes,
@@ -18,13 +16,17 @@ static void setBadgeVisible(lv_obj_t *badge, bool show) {
   // after the user has been through Settings and back. The pointers are
   // nulled where the screens go, and this is the second lock on the door:
   // lv_obj_is_valid() walks the tree and never dereferences the candidate.
-  if (!badge || !lv_obj_is_valid(badge)) return;
-  if (show) lv_obj_clear_flag(badge, LV_OBJ_FLAG_HIDDEN);
-  else      lv_obj_add_flag(badge, LV_OBJ_FLAG_HIDDEN);
+  if (!badge || !lv_obj_is_valid(badge))
+    return;
+  if (show)
+    lv_obj_clear_flag(badge, LV_OBJ_FLAG_HIDDEN);
+  else
+    lv_obj_add_flag(badge, LV_OBJ_FLAG_HIDDEN);
 }
 
-lv_obj_t* createUpdateBadge(lv_obj_t* anchor) {
-  if (!anchor) return nullptr;
+lv_obj_t *createUpdateBadge(lv_obj_t *anchor) {
+  if (!anchor)
+    return nullptr;
 
   // Half of the dot lies outside the anchor. As the anchor's child it may do
   // so once the anchor stops clipping, and FLOATING keeps it out of every
@@ -60,15 +62,17 @@ lv_obj_t* createUpdateBadge(lv_obj_t* anchor) {
   const lv_coord_t w = lv_obj_get_width(anchor);
   const lv_coord_t h = lv_obj_get_height(anchor);
   const lv_coord_t r_max = (w < h ? w : h) / 2;
-  if (r > r_max) r = r_max;          // LV_RADIUS_CIRCLE and anything oversized
-  if (r < 0)     r = 0;
+  if (r > r_max)
+    r = r_max; // LV_RADIUS_CIRCLE and anything oversized
+  if (r < 0)
+    r = 0;
   const int inset = (r * 293 + 500) / 1000;
 
   // OUT_TOP_RIGHT measures from the anchor's outer corner. The plain TOP_RIGHT
   // measures from the content box, which put every dot a padding's width
   // inside the corner it was meant to sit on.
-  lv_obj_align_to(badge, anchor, LV_ALIGN_OUT_TOP_RIGHT,
-                  BADGE_SIZE / 2 - inset, BADGE_SIZE / 2 + inset);
+  lv_obj_align_to(badge, anchor, LV_ALIGN_OUT_TOP_RIGHT, BADGE_SIZE / 2 - inset,
+                  BADGE_SIZE / 2 + inset);
 
   setBadgeVisible(badge, update_available);
   return badge;

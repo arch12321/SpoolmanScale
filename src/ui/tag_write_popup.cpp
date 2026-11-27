@@ -2,95 +2,101 @@
 #include "app/app_state.h"
 
 #include <Arduino.h>
-#include <lvgl.h>
 #include <cstring>
+#include <lvgl.h>
 
+#include "confirm_popup.h"
 #include "hardware/sd_logger.h"
+#include "info_popup.h"
 #include "lang.h"
+#include "second_tag_popup.h"
 #include "services/tag_write.h"
 #include "services/user_options.h"
-#include "confirm_popup.h"
-#include "info_popup.h"
-#include "second_tag_popup.h"
+#include "spool_flow.h"
 #include "tag_busy_popup.h"
 #include "tag_display.h"
-#include "spool_flow.h"
-#include "ui_common.h"
 #include "ui/theme.h"
+#include "ui_common.h"
 
 // The house measurements for a two button question, same as confirm_popup.cpp:
 // buttons 170 wide with 12 px gutters on a 400 px box, and 18 px of air below
 // them.
-#define BOX_W  400
-#define BOX_H  260   // room for the hint at 16 px
-#define BTN_W  170
-#define BTN_H  56
-#define BTN_Y  (BOX_H - BTN_H - 18)
+#define BOX_W UI_SX(400)
+#define BOX_H UI_SY(260) // room for the hint at 16 px
+#define BTN_W UI_SX(170)
+#define BTN_H UI_SY(56)
+#define BTN_Y (BOX_H - BTN_H - UI_SY(18))
 
 // Which of the two questions is on screen. They differ in their words and in
 // what confirming does, in nothing else - one builder serves both.
 enum AskMode : uint8_t { ASK_WRITE, ASK_ERASE, ASK_REWRITE };
 
 static lv_obj_t *scr_tag_write = nullptr;
-static bool     close_pending   = false;
-static bool     confirm_pending = false;
-static bool     erase_ask_pending = false;
-static bool     erase_now_pending = false;   // erase already agreed to, no question
-static bool     mismatch_ask_pending = false;
-static int      s_spool_id      = 0;
-static AskMode  s_mode          = ASK_WRITE;
+static bool close_pending = false;
+static bool confirm_pending = false;
+static bool erase_ask_pending = false;
+static bool erase_now_pending = false; // erase already agreed to, no question
+static bool mismatch_ask_pending = false;
+static int s_spool_id = 0;
+static AskMode s_mode = ASK_WRITE;
 // What the tag held when the unlink asked. Taken then and not later, because
 // clearTagDisplay() runs immediately afterwards and sets tag_present false and
 // g_tag.uid_str empty - by the next loop pass refreshCache() has wiped the
 // cache, and the question about a tag that is still lying there would never be
 // asked at all.
-static char     s_erase_fmt[12] = "";
-static char     s_erase_uid[26] = "";       // the tag the erase is for, as the question saw it
+static char s_erase_fmt[12] = "";
+static char s_erase_uid[26] =
+    ""; // the tag the erase is for, as the question saw it
 
 // Both sides of a mismatch, one line each, plus the colour of each side as a
 // swatch: a hex code says two colours differ, a swatch says how. Built while
 // the spool is still in hand, because the question is shown a pass later.
-static char     s_mismatch_detail[96] = "";    // both lines, for the log and the gate
-static char     s_mism_tag_line[56] = "";
-static char     s_mism_srv_line[56] = "";
-static bool     s_mism_tag_has_color = false, s_mism_srv_has_color = false;
-static uint32_t s_mism_tag_rgb = 0,           s_mism_srv_rgb = 0;
+static char s_mismatch_detail[96] = ""; // both lines, for the log and the gate
+static char s_mism_tag_line[56] = "";
+static char s_mism_srv_line[56] = "";
+static bool s_mism_tag_has_color = false, s_mism_srv_has_color = false;
+static uint32_t s_mism_tag_rgb = 0, s_mism_srv_rgb = 0;
 
-#define MISM_SWATCH_PX  18
+#define MISM_SWATCH_PX UI_SS(18)
 
 // One line of the comparison: who says it, the swatch when that side has a
 // colour, and the words. A flex row, so the three stay centred as a group
 // whatever the text's width.
-static void mismatchRow(lv_obj_t *box, int y, StringID caption, const char *text,
-                        bool has_color, uint32_t rgb) {
+static void mismatchRow(lv_obj_t *box, int y, StringID caption,
+                        const char *text, bool has_color, uint32_t rgb) {
   lv_obj_t *row = lv_obj_create(box);
   lv_obj_remove_style_all(row);
-  lv_obj_set_size(row, BOX_W - 40, MISM_SWATCH_PX + 6);
+  lv_obj_set_size(row, BOX_W - UI_SX(40), MISM_SWATCH_PX + UI_SY(6));
   lv_obj_align(row, LV_ALIGN_TOP_MID, 0, y);
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-  lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_set_style_pad_column(row, 8, 0);
+  lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                        LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(row, UI_SX(8), 0);
   lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_clear_flag(row, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_t *cap = lv_label_create(row);
-  { char cb[24]; snprintf(cb, sizeof(cb), "%s:", T(caption)); lv_label_set_text(cap, cb); }
+  {
+    char cb[24];
+    snprintf(cb, sizeof(cb), "%s:", T(caption));
+    lv_label_set_text(cap, cb);
+  }
   lv_obj_set_style_text_color(cap, lv_color_hex(UI_COL_INK_SOFT), 0);
-  lv_obj_set_style_text_font(cap, &lv_font_montserrat_ext_16, 0);
+  lv_obj_set_style_text_font(cap, UI_FONT_16, 0);
   if (has_color) {
     lv_obj_t *sw = lv_obj_create(row);
     lv_obj_remove_style_all(sw);
     lv_obj_set_size(sw, MISM_SWATCH_PX, MISM_SWATCH_PX);
-    lv_obj_set_style_radius(sw, 4, 0);
+    lv_obj_set_style_radius(sw, UI_SS(4), 0);
     lv_obj_set_style_bg_color(sw, lv_color_hex(rgb), 0);
     lv_obj_set_style_bg_opa(sw, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(sw, 1, 0);
+    lv_obj_set_style_border_width(sw, UI_SS(1), 0);
     lv_obj_set_style_border_color(sw, lv_color_hex(UI_COL_CAPTION), 0);
     lv_obj_clear_flag(sw, LV_OBJ_FLAG_CLICKABLE);
   }
   lv_obj_t *l = lv_label_create(row);
   lv_label_set_text(l, text);
   lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_INK_2), 0);
-  lv_obj_set_style_text_font(l, &lv_font_montserrat_ext_16, 0);
+  lv_obj_set_style_text_font(l, UI_FONT_16, 0);
 }
 
 // Set while a write is on its way, so the result is picked up once.
@@ -103,21 +109,24 @@ void requestTagEraseAsk() {
   // Only worth asking when there is something to erase. An unlink from the
   // more info screen usually happens with no tag anywhere near the reader, and
   // a tag that carries nothing has nothing to lose.
-  if (!tagIsWritableNtag() || !tagCachedHasRecord()) return;
+  if (!tagIsWritableNtag() || !tagCachedHasRecord())
+    return;
   snprintf(s_erase_fmt, sizeof(s_erase_fmt), "%s", tagCachedInfo()->fmt);
   snprintf(s_erase_uid, sizeof(s_erase_uid), "%s", tagCachedUid());
   erase_ask_pending = true;
 }
 
-void requestTagEraseNow(const char* uid) {
+void requestTagEraseNow(const char *uid) {
   // The same gate as the question: a Bambu or MIFARE tag, or one carrying
   // nothing of ours, is left alone even though the user agreed to an erase.
-  if (!tagIsWritableNtag() || !tagCachedHasRecord()) return;
+  if (!tagIsWritableNtag() || !tagCachedHasRecord())
+    return;
   // The question named a tag; the unlink took seconds. Another one by now
   // was never agreed to.
   if (uid && uid[0] && strcmp(uid, tagCachedUid()) != 0) {
-    logSDf("TagWritePopup: erase was agreed for %s, the reader holds %s - dropped",
-           uid, tagCachedUid());
+    logSDf(
+        "TagWritePopup: erase was agreed for %s, the reader holds %s - dropped",
+        uid, tagCachedUid());
     return;
   }
   snprintf(s_erase_fmt, sizeof(s_erase_fmt), "%s", tagCachedInfo()->fmt);
@@ -143,7 +152,7 @@ static void showResult(uint8_t code) {
 // Title, consequence, and the two answers. Everything else is fixed.
 static void buildAsk(StringID title, StringID hint, StringID yes, StringID no) {
   scr_tag_write = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(scr_tag_write, 480, 320);
+  lv_obj_set_size(scr_tag_write, DISPLAY_W_PX, DISPLAY_H_PX);
   lv_obj_set_pos(scr_tag_write, 0, 0);
   lv_obj_set_style_bg_color(scr_tag_write, lv_color_hex(UI_COL_SCRIM), 0);
   lv_obj_set_style_bg_opa(scr_tag_write, UI_OPA_SCRIM, 0);
@@ -157,8 +166,8 @@ static void buildAsk(StringID title, StringID hint, StringID yes, StringID no) {
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
   lv_obj_set_style_border_color(box, lv_color_hex(UI_COL_POPUP_BORDER), 0);
-  lv_obj_set_style_border_width(box, 2, 0);
-  lv_obj_set_style_radius(box, 12, 0);
+  lv_obj_set_style_border_width(box, UI_SS(2), 0);
+  lv_obj_set_style_radius(box, UI_SS(12), 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
 
@@ -168,18 +177,23 @@ static void buildAsk(StringID title, StringID hint, StringID yes, StringID no) {
   const bool erase = (s_mode == ASK_ERASE);
   lv_obj_t *icon = lv_label_create(box);
   lv_label_set_text(icon, erase ? LV_SYMBOL_TRASH : LV_SYMBOL_WARNING);
-  lv_obj_set_style_text_color(icon, lv_color_hex(erase ? UI_COL_BAD_TEXT : UI_COL_WARN), 0);
-  lv_obj_set_style_text_font(icon, &lv_font_montserrat_ext_24, 0);
-  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, 14);
+  lv_obj_set_style_text_color(
+      icon, lv_color_hex(erase ? UI_COL_BAD_TEXT : UI_COL_WARN), 0);
+  lv_obj_set_style_text_font(icon, UI_FONT_24, 0);
+  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, UI_SY(14));
 
   lv_obj_t *lbl_q = lv_label_create(box);
-  { char qb[48]; copyT(qb, sizeof(qb), title); lv_label_set_text(lbl_q, qb); }
+  {
+    char qb[48];
+    copyT(qb, sizeof(qb), title);
+    lv_label_set_text(lbl_q, qb);
+  }
   lv_obj_set_style_text_color(lbl_q, lv_color_hex(UI_COL_INK), 0);
-  lv_obj_set_style_text_font(lbl_q, &lv_font_montserrat_ext_20, 0);
+  lv_obj_set_style_text_font(lbl_q, UI_FONT_20, 0);
   lv_obj_set_style_text_align(lbl_q, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(lbl_q, LV_LABEL_LONG_WRAP);
-  lv_obj_set_width(lbl_q, BOX_W - 40);
-  lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, 52);
+  lv_obj_set_width(lbl_q, BOX_W - UI_SX(40));
+  lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, UI_SY(52));
 
   // The format belongs in the sentence. "The tag is written" says nothing about
   // what a reader will make of it afterwards, and for the erase it is the only
@@ -187,76 +201,99 @@ static void buildAsk(StringID title, StringID hint, StringID yes, StringID no) {
   if (s_mode == ASK_REWRITE) {
     // The rewrite's hint is the comparison itself: the tag's side and the
     // server's, each with its colour where it has one.
-    mismatchRow(box, 98,  STR_TW_MISM_TAG,    s_mism_tag_line, s_mism_tag_has_color, s_mism_tag_rgb);
-    mismatchRow(box, 126, STR_TW_MISM_SERVER, s_mism_srv_line, s_mism_srv_has_color, s_mism_srv_rgb);
+    mismatchRow(box, UI_SY(98), STR_TW_MISM_TAG, s_mism_tag_line,
+                s_mism_tag_has_color, s_mism_tag_rgb);
+    mismatchRow(box, UI_SY(126), STR_TW_MISM_SERVER, s_mism_srv_line,
+                s_mism_srv_has_color, s_mism_srv_rgb);
   } else {
     lv_obj_t *lbl_hint = lv_label_create(box);
-    { char hb[192];
+    {
+      char hb[192];
       // The erase says what is about to be lost, the write says what is about
       // to be put there - and that is now a setting, not a constant.
-      const char *arg = (s_mode == ASK_ERASE) ? s_erase_fmt
-                                              : tagFormatLabel(g_tagwrite_fmt);
+      const char *arg =
+          (s_mode == ASK_ERASE) ? s_erase_fmt : tagFormatLabel(g_tagwrite_fmt);
       snprintf(hb, sizeof(hb), T(hint), arg[0] ? arg : "OpenSpool");
-      lv_label_set_text(lbl_hint, hb); }
+      lv_label_set_text(lbl_hint, hb);
+    }
     // Body text, not a caption: this line carries what is about to be written
     // or lost, and at 14 px in the caption colour it was the one thing on the
     // popup people could not read from where they stand.
     lv_obj_set_style_text_color(lbl_hint, lv_color_hex(UI_COL_INK_2), 0);
-    lv_obj_set_style_text_font(lbl_hint, &lv_font_montserrat_ext_16, 0);
+    lv_obj_set_style_text_font(lbl_hint, UI_FONT_16, 0);
     lv_obj_set_style_text_align(lbl_hint, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(lbl_hint, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(lbl_hint, BOX_W - 40);
-    lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0, 98);
+    lv_obj_set_width(lbl_hint, BOX_W - UI_SX(40));
+    lv_obj_align(lbl_hint, LV_ALIGN_TOP_MID, 0, UI_SY(98));
   }
 
   lv_obj_t *btn_ok = lv_btn_create(box);
   lv_obj_set_size(btn_ok, BTN_W, BTN_H);
-  lv_obj_set_pos(btn_ok, 12, BTN_Y);
+  lv_obj_set_pos(btn_ok, UI_SX(12), BTN_Y);
   // Green says "this is the good outcome", red "this stops something". For an
   // erase that is backwards: the confirming answer is the destructive one, so
   // it is red, and keeping the tag is the neutral way out.
-  lv_obj_set_style_bg_color(btn_ok, lv_color_hex(erase ? UI_COL_BAD_BG : UI_COL_OK_BG), 0);
-  lv_obj_set_style_bg_color(btn_ok, lv_color_hex(erase ? UI_COL_BAD_BG_PRESSED : UI_COL_OK_BG_PRESSED),
-                            LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_ok, 8, 0);
+  lv_obj_set_style_bg_color(
+      btn_ok, lv_color_hex(erase ? UI_COL_BAD_BG : UI_COL_OK_BG), 0);
+  lv_obj_set_style_bg_color(
+      btn_ok,
+      lv_color_hex(erase ? UI_COL_BAD_BG_PRESSED : UI_COL_OK_BG_PRESSED),
+      LV_STATE_PRESSED);
+  lv_obj_set_style_radius(btn_ok, UI_SS(8), 0);
   lv_obj_set_style_shadow_width(btn_ok, 0, 0);
-  lv_obj_add_event_cb(btn_ok, [](lv_event_t *e) {
-    // Flags only. The NFC work takes as long as it takes and must not run
-    // inside the callback, and the overlay cannot delete itself here.
-    confirm_pending = true;
-    close_pending   = true;
-  }, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(
+      btn_ok,
+      [](lv_event_t *e) {
+        // Flags only. The NFC work takes as long as it takes and must not run
+        // inside the callback, and the overlay cannot delete itself here.
+        confirm_pending = true;
+        close_pending = true;
+      },
+      LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_ok = lv_label_create(btn_ok);
-  { char bb[40];
-    if (erase) snprintf(bb, sizeof(bb), LV_SYMBOL_TRASH " %s", T(yes));
-    else       copyT(bb, sizeof(bb), yes);
-    lv_label_set_text(lbl_ok, bb); }
-  lv_obj_set_style_text_color(lbl_ok, lv_color_hex(erase ? UI_COL_BAD_TEXT : UI_COL_OK_TEXT), 0);
-  lv_obj_set_style_text_font(lbl_ok, &lv_font_montserrat_ext_18, 0);
+  {
+    char bb[40];
+    if (erase)
+      snprintf(bb, sizeof(bb), LV_SYMBOL_TRASH " %s", T(yes));
+    else
+      copyT(bb, sizeof(bb), yes);
+    lv_label_set_text(lbl_ok, bb);
+  }
+  lv_obj_set_style_text_color(
+      lbl_ok, lv_color_hex(erase ? UI_COL_BAD_TEXT : UI_COL_OK_TEXT), 0);
+  lv_obj_set_style_text_font(lbl_ok, UI_FONT_18, 0);
   lv_obj_center(lbl_ok);
 
   lv_obj_t *btn_no = lv_btn_create(box);
   lv_obj_set_size(btn_no, BTN_W, BTN_H);
-  lv_obj_set_pos(btn_no, BOX_W - BTN_W - 12, BTN_Y);
-  lv_obj_set_style_bg_color(btn_no, lv_color_hex(erase ? UI_COL_LINE : UI_COL_BAD_BG), 0);
-  lv_obj_set_style_bg_color(btn_no, lv_color_hex(erase ? UI_COL_POPUP_BORDER : UI_COL_BAD_BG_PRESSED),
-                            LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_no, 8, 0);
+  lv_obj_set_pos(btn_no, BOX_W - BTN_W - UI_SX(12), BTN_Y);
+  lv_obj_set_style_bg_color(
+      btn_no, lv_color_hex(erase ? UI_COL_LINE : UI_COL_BAD_BG), 0);
+  lv_obj_set_style_bg_color(
+      btn_no, lv_color_hex(erase ? UI_COL_POPUP_BORDER : UI_COL_BAD_BG_PRESSED),
+      LV_STATE_PRESSED);
+  lv_obj_set_style_radius(btn_no, UI_SS(8), 0);
   lv_obj_set_style_shadow_width(btn_no, 0, 0);
-  lv_obj_add_event_cb(btn_no, [](lv_event_t *e) {
-    close_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(
+      btn_no, [](lv_event_t *e) { close_pending = true; }, LV_EVENT_CLICKED,
+      NULL);
   lv_obj_t *lbl_no = lv_label_create(btn_no);
-  { char cb[32]; copyT(cb, sizeof(cb), no); lv_label_set_text(lbl_no, cb); }
-  lv_obj_set_style_text_color(lbl_no, lv_color_hex(erase ? UI_COL_INK_2 : UI_COL_BAD_TEXT), 0);
-  lv_obj_set_style_text_font(lbl_no, &lv_font_montserrat_ext_18, 0);
+  {
+    char cb[32];
+    copyT(cb, sizeof(cb), no);
+    lv_label_set_text(lbl_no, cb);
+  }
+  lv_obj_set_style_text_color(
+      lbl_no, lv_color_hex(erase ? UI_COL_INK_2 : UI_COL_BAD_TEXT), 0);
+  lv_obj_set_style_text_font(lbl_no, UI_FONT_18, 0);
   lv_obj_center(lbl_no);
 }
 
 void startTagWriteNoAsk(int spool_id) {
-  if (spool_id <= 0 || scr_tag_write) return;
+  if (spool_id <= 0 || scr_tag_write)
+    return;
   s_spool_id = spool_id;
-  s_mode     = ASK_WRITE;
+  s_mode = ASK_WRITE;
   logSDf("TagWrite: writing spool %d without asking", spool_id);
   // A question about the same tag waiting to be shown is answered by this.
   mismatch_ask_pending = false;
@@ -272,24 +309,28 @@ void startTagWriteNoAsk(int spool_id) {
 }
 
 void showTagWriteAskPopup(int spool_id) {
-  if (scr_tag_write || spool_id <= 0) return;
+  if (scr_tag_write || spool_id <= 0)
+    return;
   s_spool_id = spool_id;
-  s_mode     = ASK_WRITE;
+  s_mode = ASK_WRITE;
   logSDf("SHOW: TagWriteAskPopup spool=%d", spool_id);
-  buildAsk(STR_TW_ASK_TITLE, STR_TW_ASK_HINT, STR_TW_BTN_WRITE, STR_TW_BTN_SKIP);
+  buildAsk(STR_TW_ASK_TITLE, STR_TW_ASK_HINT, STR_TW_BTN_WRITE,
+           STR_TW_BTN_SKIP);
 }
 
 // The decision was taken in requestTagEraseAsk(); by now the tag state is gone.
 static void showTagEraseAskPopup() {
-  if (scr_tag_write || !s_erase_fmt[0]) return;
+  if (scr_tag_write || !s_erase_fmt[0])
+    return;
   s_mode = ASK_ERASE;
   logSDf("SHOW: TagEraseAskPopup, tag holds %s", s_erase_fmt);
-  buildAsk(STR_TW_ERASE_ASK_TITLE, STR_TW_ERASE_ASK_HINT,
-           STR_TW_BTN_ERASE, STR_TW_BTN_KEEP);
+  buildAsk(STR_TW_ERASE_ASK_TITLE, STR_TW_ERASE_ASK_HINT, STR_TW_BTN_ERASE,
+           STR_TW_BTN_KEEP);
 }
 
 void askTagEraseFromView() {
-  if (scr_tag_write || !tagIsWritableNtag()) return;
+  if (scr_tag_write || !tagIsWritableNtag())
+    return;
   // Kept for the log and for the gate showTagEraseAskPopup() shares; the
   // question itself names no format, it says what erasing does.
   snprintf(s_erase_fmt, sizeof(s_erase_fmt), "%s",
@@ -297,15 +338,18 @@ void askTagEraseFromView() {
   snprintf(s_erase_uid, sizeof(s_erase_uid), "%s", tagCachedUid());
   s_mode = ASK_ERASE;
   logSDf("SHOW: TagEraseAskPopup from the tag view, tag holds %s", s_erase_fmt);
-  buildAsk(STR_TV_ERASE_TITLE, STR_TV_ERASE_HINT, STR_TW_BTN_ERASE, STR_TW_BTN_KEEP);
+  buildAsk(STR_TV_ERASE_TITLE, STR_TV_ERASE_HINT, STR_TW_BTN_ERASE,
+           STR_TW_BTN_KEEP);
 }
 
 // The decision was taken in tagMismatchTick(), which also built the two lines.
 static void showTagMismatchPopup() {
-  if (scr_tag_write || !s_mismatch_detail[0]) return;
+  if (scr_tag_write || !s_mismatch_detail[0])
+    return;
   s_mode = ASK_REWRITE;
   logSDf("SHOW: TagMismatchPopup spool=%d", s_spool_id);
-  buildAsk(STR_TW_MISM_TITLE, STR_TW_MISM_HINT, STR_TW_BTN_REWRITE, STR_TW_BTN_KEEP);
+  buildAsk(STR_TW_MISM_TITLE, STR_TW_MISM_HINT, STR_TW_BTN_REWRITE,
+           STR_TW_BTN_KEEP);
 }
 
 // Asks once per tag and spool whether a record that disagrees with the spool
@@ -317,25 +361,30 @@ static void showTagMismatchPopup() {
 // behaviour testers reported as the most annoying thing the scale did.
 // The tag and spool last asked about, or written: see tagMismatchTick().
 static char s_mism_asked_uid[26] = "";
-static int  s_mism_asked_id = 0;
+static int s_mism_asked_id = 0;
 
 // A write of this spool to this tag settles the question. The cached record
 // the comparison reads is the one from before the write, so without this the
 // question came up right after a write that had worked, and "rewrite" wrote
 // the same thing a second and third time (log 25.09.2026, spool 226).
-static void mismatchSettle(const char* uid, int spool_id) {
+static void mismatchSettle(const char *uid, int spool_id) {
   snprintf(s_mism_asked_uid, sizeof(s_mism_asked_uid), "%s", uid);
   s_mism_asked_id = spool_id;
   mismatch_ask_pending = false;
 }
 
 void tagMismatchTick() {
-  if (!g_tagmismatch_ask) return;
+  if (!g_tagmismatch_ask)
+    return;
   // Not while a write runs: it compares against what the tag held before.
-  if (s_watching || strcmp(tagWriteState(), "pending") == 0) return;
-  if (!wifi_ok || !tag_present || !sm_found || sm_id <= 0) return;
-  if (!tagIsWritableNtag() || !tagCachedHasRecord()) return;
-  if (scr_tag_write || erase_ask_pending || mismatch_ask_pending) return;
+  if (s_watching || strcmp(tagWriteState(), "pending") == 0)
+    return;
+  if (!wifi_ok || !tag_present || !sm_found || sm_id <= 0)
+    return;
+  if (!tagIsWritableNtag() || !tagCachedHasRecord())
+    return;
+  if (scr_tag_write || erase_ask_pending || mismatch_ask_pending)
+    return;
   // Not over somebody else's question, and not while a list is being worked
   // through: this one can wait, all of those were asked for.
   //
@@ -346,32 +395,38 @@ void tagMismatchTick() {
       isSpoolFlowLinkEntryOpen() || isSecondTagPopupOpen())
     return;
 
-  if (s_mism_asked_id == sm_id && strcmp(s_mism_asked_uid, g_tag.uid_str) == 0) return;
+  if (s_mism_asked_id == sm_id && strcmp(s_mism_asked_uid, g_tag.uid_str) == 0)
+    return;
   // Before the request, not after: the comparison costs a GET, and a pair that
   // turns out to agree must not pay for it again on the very next pass.
   snprintf(s_mism_asked_uid, sizeof(s_mism_asked_uid), "%s", g_tag.uid_str);
   s_mism_asked_id = sm_id;
 
   TagInfo want;
-  if (!tagDiffersFromSpool(sm_id, (TagFormat)g_tagwrite_fmt, &want)) return;
+  if (!tagDiffersFromSpool(sm_id, (TagFormat)g_tagwrite_fmt, &want))
+    return;
 
   const TagInfo *have = tagCachedInfo();
   char have_col[10] = "", want_col[10] = "";
-  if (have->has_color) snprintf(have_col, sizeof(have_col), " #%02X%02X%02X",
-                                have->r, have->g, have->b);
-  if (want.has_color)  snprintf(want_col, sizeof(want_col), " #%02X%02X%02X",
-                                want.r, want.g, want.b);
+  if (have->has_color)
+    snprintf(have_col, sizeof(have_col), " #%02X%02X%02X", have->r, have->g,
+             have->b);
+  if (want.has_color)
+    snprintf(want_col, sizeof(want_col), " #%02X%02X%02X", want.r, want.g,
+             want.b);
   // The words alone; the popup puts the caption and the swatch in front.
-  snprintf(s_mism_tag_line, sizeof(s_mism_tag_line), "%s %s%s",
-           have->brand, have->material, have_col);
-  snprintf(s_mism_srv_line, sizeof(s_mism_srv_line), "%s %s%s",
-           want.brand, want.material, want_col);
+  snprintf(s_mism_tag_line, sizeof(s_mism_tag_line), "%s %s%s", have->brand,
+           have->material, have_col);
+  snprintf(s_mism_srv_line, sizeof(s_mism_srv_line), "%s %s%s", want.brand,
+           want.material, want_col);
   snprintf(s_mismatch_detail, sizeof(s_mismatch_detail), "%s: %s\n%s: %s",
-           T(STR_TW_MISM_TAG), s_mism_tag_line, T(STR_TW_MISM_SERVER), s_mism_srv_line);
+           T(STR_TW_MISM_TAG), s_mism_tag_line, T(STR_TW_MISM_SERVER),
+           s_mism_srv_line);
   s_mism_tag_has_color = have->has_color;
   s_mism_srv_has_color = want.has_color;
-  s_mism_tag_rgb = ((uint32_t)have->r << 16) | ((uint32_t)have->g << 8) | have->b;
-  s_mism_srv_rgb = ((uint32_t)want.r  << 16) | ((uint32_t)want.g  << 8) | want.b;
+  s_mism_tag_rgb =
+      ((uint32_t)have->r << 16) | ((uint32_t)have->g << 8) | have->b;
+  s_mism_srv_rgb = ((uint32_t)want.r << 16) | ((uint32_t)want.g << 8) | want.b;
 
   s_spool_id = sm_id;
   mismatch_ask_pending = true;
@@ -379,17 +434,19 @@ void tagMismatchTick() {
 }
 
 int tagWriteAskSpool() {
-  if (!scr_tag_write || close_pending || s_mode == ASK_ERASE) return 0;
+  if (!scr_tag_write || close_pending || s_mode == ASK_ERASE)
+    return 0;
   return s_spool_id;
 }
 
 bool tagWriteAskIsRewrite() { return s_mode == ASK_REWRITE; }
 
 void tagWriteAskAnswer(bool yes) {
-  if (!tagWriteAskSpool()) return;
+  if (!tagWriteAskSpool())
+    return;
   logSDf("TagWritePopup: answered from the browser, %s", yes ? "yes" : "no");
   confirm_pending = yes;
-  close_pending   = true;
+  close_pending = true;
 }
 
 // Hands the agreed write or erase to the writer and puts up the busy card.
@@ -400,9 +457,10 @@ static void queueTagJob() {
   // unlink. The format is the one set in Settings > Scale; it used to be
   // OpenSpool with no way to say otherwise, which left an ACE user no path at
   // all from the device.
-  const bool queued = (s_mode == ASK_ERASE)
-                        ? tagWriteRequestErase(s_erase_uid)
-                        : tagWriteRequest(s_spool_id, (TagFormat)g_tagwrite_fmt, false);
+  const bool queued =
+      (s_mode == ASK_ERASE)
+          ? tagWriteRequestErase(s_erase_uid)
+          : tagWriteRequest(s_spool_id, (TagFormat)g_tagwrite_fmt, false);
   if (queued) {
     s_watching = true;
     // From here to the result the loop is busy with the tag and the screen
@@ -424,11 +482,11 @@ void handleTagWritePopupDeferredActions() {
     s_watching = false;
     const uint8_t code = tagWriteResultCode();
     tagBusyHide();
-    if (code == TW_OK && s_mode != ASK_ERASE) mismatchSettle(g_tag.uid_str, s_spool_id);
+    if (code == TW_OK && s_mode != ASK_ERASE)
+      mismatchSettle(g_tag.uid_str, s_spool_id);
     showResult(code);
     logSDf("TagWritePopup: finished, mode=%d code=%u", (int)s_mode,
            (unsigned)code);
-
   }
 
   // An erased tag keeps its record on screen: the display was painted from the
@@ -461,7 +519,8 @@ void handleTagWritePopupDeferredActions() {
       logSD("TagWritePopup: erase dropped, the writer is busy");
     } else {
       s_mode = ASK_ERASE;
-      logSDf("TagWritePopup: erasing without a question, tag holds %s", s_erase_fmt);
+      logSDf("TagWritePopup: erasing without a question, tag holds %s",
+             s_erase_fmt);
       queueTagJob();
     }
   }
@@ -469,13 +528,18 @@ void handleTagWritePopupDeferredActions() {
   if (mismatch_ask_pending) {
     mismatch_ask_pending = false;
     // A write that started after the question was taken answers it.
-    if (!s_watching) showTagMismatchPopup();
+    if (!s_watching)
+      showTagMismatchPopup();
   }
 
-  if (!close_pending) return;
+  if (!close_pending)
+    return;
   close_pending = false;
 
-  if (scr_tag_write) { lv_obj_del(scr_tag_write); scr_tag_write = nullptr; }
+  if (scr_tag_write) {
+    lv_obj_del(scr_tag_write);
+    scr_tag_write = nullptr;
+  }
 
   if (!confirm_pending) {
     logSDf("TagWritePopup: declined, mode=%d", (int)s_mode);

@@ -18,9 +18,11 @@
 //  own detail view down before it runs.
 // ============================================================
 
+#include "ui/ui_scale.h"
+
 // The chip's footprint, shared with the headers that lay out around it.
-#define STATUS_CHIP_W 150
-#define STATUS_CHIP_H 44
+#define STATUS_CHIP_W UI_SX(150)
+#define STATUS_CHIP_H UI_SY(44)
 
 // The answer, delivered from the loop. 0 means the picker was dismissed
 // without a choice.
@@ -29,7 +31,7 @@ typedef void (*StatusPickCb)(int status_id);
 // The chip that shows a status, as a button when cb is given and as a plain
 // chip when it is null. 150x44, sized for the free half of a 52 px header,
 // so it costs no height on either screen.
-lv_obj_t* buildStatusChip(lv_obj_t* parent, int x, int y, int status_id,
+lv_obj_t *buildStatusChip(lv_obj_t *parent, int x, int y, int status_id,
                           lv_event_cb_t cb);
 
 // Opens the six statuses as a 2x3 grid. Six fixed values do not earn a scroll

@@ -3,26 +3,26 @@
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
-#include <lvgl.h>
 #include <cstring>
+#include <lvgl.h>
 #include <strings.h>
 
 #include "app_config.h"
 #include "bambu/bambu_tag.h"
+#include "bambu/material_match.h"
 #include "hardware/sd_logger.h"
 #include "lang.h"
 #include "services/backend.h"
-#include "services/user_options.h"
 #include "services/backend_api.h"
 #include "services/remote_link.h"
+#include "services/tag_spool_match.h"
 #include "services/tag_write.h"
+#include "services/user_options.h"
+#include "theme.h"
 #include "ui/spool_flow.h"
 #include "ui/spoolman_lookup.h"
 #include "ui/tag_busy_popup.h"
-#include "bambu/material_match.h"
-#include "services/tag_spool_match.h"
 #include "ui_common.h"
-#include "theme.h"
 
 static lv_obj_t *scr_remote_link = nullptr;
 static bool close_remote_link_pending = false;
@@ -30,12 +30,12 @@ static bool close_remote_link_pending = false;
 // Captured when the popup is built, so the button callbacks stay free of any
 // lookup. They must not do HTTP themselves, everything they trigger runs from
 // appLoop() one pass later.
-static int  s_spool_id       = 0;
-static bool s_is_bambu       = false;
+static int s_spool_id = 0;
+static bool s_is_bambu = false;
 static bool s_confirm_pending = false;
-static bool s_cancel_pending  = false;
-static bool s_write_pending   = false;
-static char s_link_uuid[40]   = "";
+static bool s_cancel_pending = false;
+static bool s_write_pending = false;
+static char s_link_uuid[40] = "";
 
 bool isRemoteLinkPopupOpen() { return scr_remote_link != nullptr; }
 
@@ -47,9 +47,11 @@ bool isRemoteLinkPopupOpen() { return scr_remote_link != nullptr; }
 // perfectly normal remote link request, and for those the NTAG branch has
 // parked the UID in tray_uuid instead. Both buffers are cleared together when
 // the tag leaves the scale, so neither can go stale behind the other.
-static const char* currentLinkUuid(bool is_bambu) {
-  if (is_bambu)          return g_tag.tray_uuid;
-  if (link_tag_uid[0])   return link_tag_uid;
+static const char *currentLinkUuid(bool is_bambu) {
+  if (is_bambu)
+    return g_tag.tray_uuid;
+  if (link_tag_uid[0])
+    return link_tag_uid;
   return g_tag.tray_uuid;
 }
 
@@ -66,42 +68,51 @@ static const char* currentLinkUuid(bool is_bambu) {
 // counts as containing "PLA" and would swallow that part. The result is a
 // missing extra label, never a wrong one, which is worth not growing a second
 // comparison next to the shared helper.
-static void materialWithoutName(const char* material, const char* name,
-                                char* out, size_t out_size) {
+static void materialWithoutName(const char *material, const char *name,
+                                char *out, size_t out_size) {
   out[0] = '\0';
-  if (!material || !material[0] || out_size == 0) return;
+  if (!material || !material[0] || out_size == 0)
+    return;
 
   size_t used = 0;
-  const char* p = material;
+  const char *p = material;
   while (*p) {
-    while (*p == ' ') p++;
-    const char* start = p;
-    while (*p && *p != ' ') p++;
+    while (*p == ' ')
+      p++;
+    const char *start = p;
+    while (*p && *p != ' ')
+      p++;
     size_t len = (size_t)(p - start);
-    if (len == 0) continue;
+    if (len == 0)
+      continue;
 
     char part[32];
-    if (len >= sizeof(part)) len = sizeof(part) - 1;
+    if (len >= sizeof(part))
+      len = sizeof(part) - 1;
     memcpy(part, start, len);
     part[len] = '\0';
 
-    if (containsIgnoreCase(name, part)) continue;
+    if (containsIgnoreCase(name, part))
+      continue;
     // "Support for ABS" would otherwise leave a dangling "for" once the name
     // already carried "Support". Extend this if more connectives turn up.
-    if (used == 0 && strcasecmp(part, "for") == 0) continue;
+    if (used == 0 && strcasecmp(part, "for") == 0)
+      continue;
 
     int n = snprintf(out + used, out_size - used, used ? " %s" : "%s", part);
-    if (n <= 0 || (size_t)n >= out_size - used) break;
+    if (n <= 0 || (size_t)n >= out_size - used)
+      break;
     used += (size_t)n;
   }
 }
 
 void showRemoteLinkPopup(int spool_id) {
-  if (scr_remote_link) return;
+  if (scr_remote_link)
+    return;
 
   s_write_pending = false;
   s_is_bambu = (strlen(g_tag.tray_uuid) == 32);
-  const char* uuid = currentLinkUuid(s_is_bambu);
+  const char *uuid = currentLinkUuid(s_is_bambu);
 
   // No UID means no link. Patching an empty value is how an unlink is
   // expressed, so this has to abort rather than carry on.
@@ -128,12 +139,13 @@ void showRemoteLinkPopup(int spool_id) {
   // Spool details are only decoration. The link works without them, so a
   // failed lookup downgrades the popup instead of cancelling it. That case is
   // real: reading needs the API key, linking only needs the device token.
-  char name[40]     = "";
+  char name[40] = "";
   char material[24] = "";
-  char color_hex[SPOOL_COLOR_HEX_MAX] = "";   // "#RRGGBB", or "#RRGGBBAA" from Spoolman
-  char vendor[32]   = "";
-  char article[16]  = "";
-  float remaining   = -1.0f;      // negative means the server did not say
+  char color_hex[SPOOL_COLOR_HEX_MAX] =
+      ""; // "#RRGGBB", or "#RRGGBBAA" from Spoolman
+  char vendor[32] = "";
+  char article[16] = "";
+  float remaining = -1.0f; // negative means the server did not say
   bool have_details = false;
 
   {
@@ -142,19 +154,22 @@ void showRemoteLinkPopup(int spool_id) {
     int code = backendGetSpoolJson(backendBaseUrl(), spool_id, doc, 6000, &err);
     if (code == 200) {
       have_details = true;
-      const char* n = doc["filament"]["name"]      | "";
-      const char* m = doc["filament"]["material"]  | "";
-      const char* c = doc["filament"]["color_hex"] | "";
-      const char* v = doc["filament"]["vendor"]["name"] | "";
+      const char *n = doc["filament"]["name"] | "";
+      const char *m = doc["filament"]["material"] | "";
+      const char *c = doc["filament"]["color_hex"] | "";
+      const char *v = doc["filament"]["vendor"]["name"] | "";
       remaining = doc["remaining_weight"] | -1.0f;
       // No explicit terminator needed: the buffers are declared with = "",
-      // which zero fills them, so the last byte stays 0 whatever strncpy writes.
-      strncpy(name,     n, sizeof(name) - 1);
+      // which zero fills them, so the last byte stays 0 whatever strncpy
+      // writes.
+      strncpy(name, n, sizeof(name) - 1);
       strncpy(material, m, sizeof(material) - 1);
-      strncpy(vendor,   v, sizeof(vendor) - 1);
-      strncpy(article,  doc["filament"]["article_number"] | "", sizeof(article) - 1);
+      strncpy(vendor, v, sizeof(vendor) - 1);
+      strncpy(article, doc["filament"]["article_number"] | "",
+              sizeof(article) - 1);
       if (c[0]) {
-        snprintf(color_hex, sizeof(color_hex), "%s%s", c[0] == '#' ? "" : "#", c);
+        snprintf(color_hex, sizeof(color_hex), "%s%s", c[0] == '#' ? "" : "#",
+                 c);
       }
     } else {
       logSDf("RemoteLink: spool %d lookup failed (HTTP %d)", spool_id, code);
@@ -167,8 +182,8 @@ void showRemoteLinkPopup(int spool_id) {
   // characters of the material was not enough once: a "PLA Tough+" tag passed
   // a plain "PLA" spool, and a blue tag linked to an orange one.
   bool mismatch_material = false;
-  bool mismatch_color    = false;
-  bool mismatch_vendor   = false;
+  bool mismatch_color = false;
+  bool mismatch_vendor = false;
   if (s_is_bambu && have_details) {
     char tag_article[16];
     tagSpoolTagArticle(tag_article, sizeof(tag_article));
@@ -176,8 +191,8 @@ void showRemoteLinkPopup(int spool_id) {
         g_tag.material, g_tag.color_hex, material, name, vendor, color_hex,
         tag_article[0] && strcasecmp(tag_article, article) == 0);
     mismatch_material = v.material;
-    mismatch_color    = v.color;
-    mismatch_vendor   = v.vendor;
+    mismatch_color = v.color;
+    mismatch_vendor = v.vendor;
   }
   const bool mismatch = mismatch_material || mismatch_color || mismatch_vendor;
 
@@ -188,10 +203,11 @@ void showRemoteLinkPopup(int spool_id) {
   if (g_flm_autolink && remoteLinkTagWasPresent() && !mismatch) {
     logSDf("RemoteLink: auto-linking spool %d, no prompt (tag was already on)",
            spool_id);
-    // The same two flags the Link button sets. handleRemoteLinkDeferredActions()
-    // runs right after this in the same appLoop() pass and does the rest; it
-    // null checks the overlay, so building none is fine.
-    s_confirm_pending         = true;
+    // The same two flags the Link button sets.
+    // handleRemoteLinkDeferredActions() runs right after this in the same
+    // appLoop() pass and does the rest; it null checks the overlay, so building
+    // none is fine.
+    s_confirm_pending = true;
     close_remote_link_pending = true;
     return;
   }
@@ -201,7 +217,7 @@ void showRemoteLinkPopup(int spool_id) {
          g_flm_autolink ? 1 : 0);
 
   scr_remote_link = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(scr_remote_link, 480, 320);
+  lv_obj_set_size(scr_remote_link, DISPLAY_W_PX, DISPLAY_H_PX);
   lv_obj_set_pos(scr_remote_link, 0, 0);
   lv_obj_set_style_bg_color(scr_remote_link, lv_color_hex(UI_COL_SCRIM), 0);
   lv_obj_set_style_bg_opa(scr_remote_link, UI_OPA_SCRIM, 0);
@@ -213,26 +229,32 @@ void showRemoteLinkPopup(int spool_id) {
   // The comparison block adds two rows plus a header, so the box grows for it
   // rather than pushing the cancel button out through the bottom edge.
   lv_obj_t *box = lv_obj_create(scr_remote_link);
-  lv_obj_set_size(box, 440, mismatch ? 300 : 260);
+  lv_obj_set_size(box, UI_SX(440), mismatch ? UI_SY(300) : UI_SY(260));
   lv_obj_align(box, LV_ALIGN_CENTER, 0, 0);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
-  lv_obj_set_style_border_color(box,
-    mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD), 0);
-  lv_obj_set_style_border_width(box, 2, 0);
-  lv_obj_set_style_radius(box, 12, 0);
+  lv_obj_set_style_border_color(
+      box, mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD),
+      0);
+  lv_obj_set_style_border_width(box, UI_SS(2), 0);
+  lv_obj_set_style_radius(box, UI_SS(12), 0);
   lv_obj_set_style_pad_all(box, 0, 0);
   lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *lbl_title = lv_label_create(box);
-  { char tb[48]; copyT(tb, sizeof(tb), STR_REMOTE_LINK_TITLE); lv_label_set_text(lbl_title, tb); }
-  lv_obj_set_style_text_color(lbl_title,
-    mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD), 0);
-  lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_ext_18, 0);
-  lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, 14);
+  {
+    char tb[48];
+    copyT(tb, sizeof(tb), STR_REMOTE_LINK_TITLE);
+    lv_label_set_text(lbl_title, tb);
+  }
+  lv_obj_set_style_text_color(
+      lbl_title,
+      mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD), 0);
+  lv_obj_set_style_text_font(lbl_title, UI_FONT_18, 0);
+  lv_obj_align(lbl_title, LV_ALIGN_TOP_MID, 0, UI_SY(14));
 
   lv_obj_t *line = lv_obj_create(box);
-  lv_obj_set_size(line, 420, 1);
-  lv_obj_set_pos(line, 10, 44);
+  lv_obj_set_size(line, UI_SX(420), UI_SS(1));
+  lv_obj_set_pos(line, UI_SX(10), UI_SY(44));
   lv_obj_set_style_bg_color(line, lv_color_hex(UI_COL_LINE), 0);
   lv_obj_set_style_border_width(line, 0, 0);
   lv_obj_set_style_radius(line, 0, 0);
@@ -240,11 +262,11 @@ void showRemoteLinkPopup(int spool_id) {
 
   // Colour swatch, left of the spool description.
   lv_obj_t *swatch = lv_obj_create(box);
-  lv_obj_set_size(swatch, 42, 42);
-  lv_obj_set_pos(swatch, 16, 56);
-  lv_obj_set_style_radius(swatch, 6, 0);
+  lv_obj_set_size(swatch, UI_SS(42), UI_SS(42));
+  lv_obj_set_pos(swatch, UI_SX(16), UI_SY(56));
+  lv_obj_set_style_radius(swatch, UI_SS(6), 0);
   lv_obj_set_style_border_color(swatch, lv_color_hex(UI_COL_LINE), 0);
-  lv_obj_set_style_border_width(swatch, 1, 0);
+  lv_obj_set_style_border_width(swatch, UI_SS(1), 0);
   lv_obj_clear_flag(swatch, LV_OBJ_FLAG_SCROLLABLE);
   // Handles the empty and malformed cases itself, including the fallback grey.
   swatchPaintHex(swatch, color_hex);
@@ -259,30 +281,31 @@ void showRemoteLinkPopup(int spool_id) {
     char mat_extra[32];
     materialWithoutName(material, name, mat_extra, sizeof(mat_extra));
     if (mat_extra[0]) {
-      snprintf(head, sizeof(head), "#%d  %s  %s",
-               spool_id, mat_extra, name[0] ? name : "-");
+      snprintf(head, sizeof(head), "#%d  %s  %s", spool_id, mat_extra,
+               name[0] ? name : "-");
     } else {
       snprintf(head, sizeof(head), "#%d  %s", spool_id, name[0] ? name : "-");
     }
   } else {
-    char fmt[64]; copyT(fmt, sizeof(fmt), STR_REMOTE_LINK_NO_DETAILS);
+    char fmt[64];
+    copyT(fmt, sizeof(fmt), STR_REMOTE_LINK_NO_DETAILS);
     snprintf(head, sizeof(head), "#%d  %s", spool_id, fmt);
   }
   lv_obj_t *lbl_head = lv_label_create(box);
   lv_label_set_text(lbl_head, head);
   lv_obj_set_style_text_color(lbl_head, lv_color_hex(UI_COL_INK), 0);
-  lv_obj_set_style_text_font(lbl_head, &lv_font_montserrat_ext_16, 0);
+  lv_obj_set_style_text_font(lbl_head, UI_FONT_16, 0);
   lv_label_set_long_mode(lbl_head, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_head, 250);
-  lv_obj_set_pos(lbl_head, 68, 56);
+  lv_obj_set_width(lbl_head, UI_SX(250));
+  lv_obj_set_pos(lbl_head, UI_SX(68), UI_SY(56));
 
   lv_obj_t *lbl_vendor = lv_label_create(box);
   lv_label_set_text(lbl_vendor, vendor[0] ? vendor : "-");
   lv_obj_set_style_text_color(lbl_vendor, lv_color_hex(UI_COL_CAPTION), 0);
-  lv_obj_set_style_text_font(lbl_vendor, &lv_font_montserrat_ext_14, 0);
+  lv_obj_set_style_text_font(lbl_vendor, UI_FONT_14, 0);
   lv_label_set_long_mode(lbl_vendor, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lbl_vendor, 250);
-  lv_obj_set_pos(lbl_vendor, 68, 78);
+  lv_obj_set_width(lbl_vendor, UI_SX(250));
+  lv_obj_set_pos(lbl_vendor, UI_SX(68), UI_SY(78));
 
   if (remaining >= 0.0f) {
     char wbuf[24];
@@ -290,76 +313,80 @@ void showRemoteLinkPopup(int spool_id) {
     lv_obj_t *lbl_w = lv_label_create(box);
     lv_label_set_text(lbl_w, wbuf);
     lv_obj_set_style_text_color(lbl_w, lv_color_hex(UI_COL_ACCENT), 0);
-    lv_obj_set_style_text_font(lbl_w, &lv_font_montserrat_ext_18, 0);
-    lv_obj_align(lbl_w, LV_ALIGN_TOP_RIGHT, -16, 62);
+    lv_obj_set_style_text_font(lbl_w, UI_FONT_18, 0);
+    lv_obj_align(lbl_w, LV_ALIGN_TOP_RIGHT, UI_SX(-16), UI_SY(62));
   }
 
   // On a mismatch, put tag and spool side by side. Saying "material differs"
   // without showing which two values differ leaves the user guessing.
-  int y_after_head = 108;
+  int y_after_head = UI_SY(108);
   if (mismatch) {
-    const int COL_TAG = 150, COL_SPOOL = 300;
+    const int COL_TAG = UI_SX(150), COL_SPOOL = UI_SX(300);
 
     lv_obj_t *h_tag = lv_label_create(box);
     lv_label_set_text(h_tag, T(STR_REMOTE_LINK_COL_TAG));
     lv_obj_set_style_text_color(h_tag, lv_color_hex(UI_COL_CAPTION), 0);
-    lv_obj_set_style_text_font(h_tag, &lv_font_montserrat_ext_12, 0);
+    lv_obj_set_style_text_font(h_tag, UI_FONT_12, 0);
     lv_obj_set_pos(h_tag, COL_TAG, y_after_head);
 
     lv_obj_t *h_sp = lv_label_create(box);
     lv_label_set_text(h_sp, T(STR_REMOTE_LINK_COL_SPOOL));
     lv_obj_set_style_text_color(h_sp, lv_color_hex(UI_COL_CAPTION), 0);
-    lv_obj_set_style_text_font(h_sp, &lv_font_montserrat_ext_12, 0);
+    lv_obj_set_style_text_font(h_sp, UI_FONT_12, 0);
     lv_obj_set_pos(h_sp, COL_SPOOL, y_after_head);
 
     // Material row, values in red only where they actually differ.
     lv_obj_t *l_mat = lv_label_create(box);
     lv_label_set_text(l_mat, T(STR_REMOTE_LINK_ROW_MATERIAL));
     lv_obj_set_style_text_color(l_mat, lv_color_hex(UI_COL_CAPTION), 0);
-    lv_obj_set_style_text_font(l_mat, &lv_font_montserrat_ext_14, 0);
-    lv_obj_set_pos(l_mat, 16, y_after_head + 20);
+    lv_obj_set_style_text_font(l_mat, UI_FONT_14, 0);
+    lv_obj_set_pos(l_mat, UI_SX(16), y_after_head + UI_SY(20));
 
     uint32_t mat_col = mismatch_material ? UI_COL_BAD_TEXT : UI_COL_INK_2;
     lv_obj_t *v_mt = lv_label_create(box);
     lv_label_set_text(v_mt, g_tag.material[0] ? g_tag.material : "?");
     lv_obj_set_style_text_color(v_mt, lv_color_hex(mat_col), 0);
-    lv_obj_set_style_text_font(v_mt, &lv_font_montserrat_ext_14, 0);
+    lv_obj_set_style_text_font(v_mt, UI_FONT_14, 0);
     lv_label_set_long_mode(v_mt, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(v_mt, 142);
-    lv_obj_set_pos(v_mt, COL_TAG, y_after_head + 20);
+    lv_obj_set_width(v_mt, UI_SX(142));
+    lv_obj_set_pos(v_mt, COL_TAG, y_after_head + UI_SY(20));
 
     lv_obj_t *v_ms = lv_label_create(box);
     lv_label_set_text(v_ms, material[0] ? material : "?");
     lv_obj_set_style_text_color(v_ms, lv_color_hex(mat_col), 0);
-    lv_obj_set_style_text_font(v_ms, &lv_font_montserrat_ext_14, 0);
+    lv_obj_set_style_text_font(v_ms, UI_FONT_14, 0);
     lv_label_set_long_mode(v_ms, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(v_ms, 120);
-    lv_obj_set_pos(v_ms, COL_SPOOL, y_after_head + 20);
+    lv_obj_set_width(v_ms, UI_SX(120));
+    lv_obj_set_pos(v_ms, COL_SPOOL, y_after_head + UI_SY(20));
 
     // Colour row as two swatches, which says more than two hex strings.
     lv_obj_t *l_col = lv_label_create(box);
     lv_label_set_text(l_col, T(STR_REMOTE_LINK_ROW_COLOR));
     lv_obj_set_style_text_color(l_col, lv_color_hex(UI_COL_CAPTION), 0);
-    lv_obj_set_style_text_font(l_col, &lv_font_montserrat_ext_14, 0);
-    lv_obj_set_pos(l_col, 16, y_after_head + 44);
+    lv_obj_set_style_text_font(l_col, UI_FONT_14, 0);
+    lv_obj_set_pos(l_col, UI_SX(16), y_after_head + UI_SY(44));
 
     uint32_t border = mismatch_color ? UI_COL_BAD_TEXT : UI_COL_LINE;
     for (int i = 0; i < 2; i++) {
       lv_obj_t *sw = lv_obj_create(box);
-      lv_obj_set_size(sw, 22, 18);
-      lv_obj_set_pos(sw, i == 0 ? COL_TAG : COL_SPOOL, y_after_head + 44);
-      lv_obj_set_style_radius(sw, 4, 0);
+      lv_obj_set_size(sw, UI_SX(22), UI_SY(18));
+      lv_obj_set_pos(sw, i == 0 ? COL_TAG : COL_SPOOL,
+                     y_after_head + UI_SY(44));
+      lv_obj_set_style_radius(sw, UI_SS(4), 0);
       lv_obj_set_style_border_color(sw, lv_color_hex(border), 0);
-      lv_obj_set_style_border_width(sw, 1, 0);
+      lv_obj_set_style_border_width(sw, UI_SS(1), 0);
       lv_obj_set_style_pad_all(sw, 0, 0);
       lv_obj_clear_flag(sw, LV_OBJ_FLAG_SCROLLABLE);
-      if (i == 0) swatchPaint(sw, g_tag.color);
-      else        swatchPaintHex(sw, color_hex);
+      if (i == 0)
+        swatchPaint(sw, g_tag.color);
+      else
+        swatchPaintHex(sw, color_hex);
     }
-    y_after_head += 70;
+    y_after_head += UI_SY(70);
   } else {
     lv_obj_t *lbl_q = lv_label_create(box);
-    { char qb[96];
+    {
+      char qb[96];
       // Naming the format is what separates "this tag gets overwritten" from
       // "this tag gets remembered", and the two answers look identical without
       // it.
@@ -368,60 +395,81 @@ void showRemoteLinkPopup(int spool_id) {
                  tagRemotePayloadProtocol());
       else
         copyT(qb, sizeof(qb), STR_REMOTE_LINK_QUESTION);
-      lv_label_set_text(lbl_q, qb); }
+      lv_label_set_text(lbl_q, qb);
+    }
     lv_obj_set_style_text_color(lbl_q, lv_color_hex(UI_COL_CAPTION), 0);
-    lv_obj_set_style_text_font(lbl_q, &lv_font_montserrat_ext_14, 0);
+    lv_obj_set_style_text_font(lbl_q, UI_FONT_14, 0);
     lv_obj_set_style_text_align(lbl_q, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(lbl_q, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(lbl_q, 400);
-    lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, y_after_head + 6);
-    y_after_head += 34;
+    lv_obj_set_width(lbl_q, UI_SX(400));
+    lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, y_after_head + UI_SY(6));
+    y_after_head += UI_SY(34);
   }
 
   lv_obj_t *btn_ok = lv_btn_create(box);
-  lv_obj_set_size(btn_ok, 420, 48);
+  lv_obj_set_size(btn_ok, UI_SX(420), UI_SY(48));
   lv_obj_align(btn_ok, LV_ALIGN_TOP_MID, 0, y_after_head);
   lv_obj_set_style_bg_color(btn_ok,
-    mismatch ? lv_color_hex(UI_COL_BAD_BG) : lv_color_hex(UI_COL_PICKED_BG), 0);
+                            mismatch ? lv_color_hex(UI_COL_BAD_BG)
+                                     : lv_color_hex(UI_COL_PICKED_BG),
+                            0);
   lv_obj_set_style_bg_color(btn_ok,
-    mismatch ? lv_color_hex(UI_COL_BAD_BG_PRESSED) : lv_color_hex(UI_COL_MATCH_BG_PRESSED), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_ok, 8, 0);
+                            mismatch ? lv_color_hex(UI_COL_BAD_BG_PRESSED)
+                                     : lv_color_hex(UI_COL_MATCH_BG_PRESSED),
+                            LV_STATE_PRESSED);
+  lv_obj_set_style_radius(btn_ok, UI_SS(8), 0);
   lv_obj_set_style_shadow_width(btn_ok, 0, 0);
   lv_obj_set_style_border_width(btn_ok, 0, 0);
-  lv_obj_add_event_cb(btn_ok, [](lv_event_t *e) {
-    // No HTTP and no delete in here, both happen one loop pass later.
-    s_confirm_pending = true;
-    close_remote_link_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(
+      btn_ok,
+      [](lv_event_t *e) {
+        // No HTTP and no delete in here, both happen one loop pass later.
+        s_confirm_pending = true;
+        close_remote_link_pending = true;
+      },
+      LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_ok = lv_label_create(btn_ok);
-  { char bb[40];
-    strncpy(bb, mismatch          ? T(STR_BTN_OVERWRITE)
-                : s_write_pending ? T(STR_REMOTE_LINK_WRITE)
-                                  : T(STR_REMOTE_LINK_CONFIRM),
+  {
+    char bb[40];
+    strncpy(bb,
+            mismatch          ? T(STR_BTN_OVERWRITE)
+            : s_write_pending ? T(STR_REMOTE_LINK_WRITE)
+                              : T(STR_REMOTE_LINK_CONFIRM),
             sizeof(bb) - 1);
-    bb[sizeof(bb) - 1] = '\0'; lv_label_set_text(lbl_ok, bb); }
-  lv_obj_set_style_text_color(lbl_ok,
-    mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD), 0);
-  lv_obj_set_style_text_font(lbl_ok, &lv_font_montserrat_ext_16, 0);
+    bb[sizeof(bb) - 1] = '\0';
+    lv_label_set_text(lbl_ok, bb);
+  }
+  lv_obj_set_style_text_color(
+      lbl_ok,
+      mismatch ? lv_color_hex(UI_COL_BAD_TEXT) : lv_color_hex(UI_COL_GOOD), 0);
+  lv_obj_set_style_text_font(lbl_ok, UI_FONT_16, 0);
   lv_obj_center(lbl_ok);
 
   lv_obj_t *btn_cancel = lv_btn_create(box);
-  lv_obj_set_size(btn_cancel, 420, 44);
-  lv_obj_align(btn_cancel, LV_ALIGN_TOP_MID, 0, y_after_head + 56);
+  lv_obj_set_size(btn_cancel, UI_SX(420), UI_SY(44));
+  lv_obj_align(btn_cancel, LV_ALIGN_TOP_MID, 0, y_after_head + UI_SY(56));
   lv_obj_set_style_bg_color(btn_cancel, lv_color_hex(UI_COL_SURFACE), 0);
-  lv_obj_set_style_bg_color(btn_cancel, lv_color_hex(UI_COL_PRESS_FILL), LV_STATE_PRESSED);
-  lv_obj_set_style_radius(btn_cancel, 8, 0);
+  lv_obj_set_style_bg_color(btn_cancel, lv_color_hex(UI_COL_PRESS_FILL),
+                            LV_STATE_PRESSED);
+  lv_obj_set_style_radius(btn_cancel, UI_SS(8), 0);
   lv_obj_set_style_shadow_width(btn_cancel, 0, 0);
-  lv_obj_set_style_border_width(btn_cancel, 1, 0);
+  lv_obj_set_style_border_width(btn_cancel, UI_SS(1), 0);
   lv_obj_set_style_border_color(btn_cancel, lv_color_hex(UI_COL_LINE), 0);
-  lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
-    s_cancel_pending = true;
-    close_remote_link_pending = true;
-  }, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(
+      btn_cancel,
+      [](lv_event_t *e) {
+        s_cancel_pending = true;
+        close_remote_link_pending = true;
+      },
+      LV_EVENT_CLICKED, NULL);
   lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
-  { char cb[32]; copyT(cb, sizeof(cb), STR_CANCEL); lv_label_set_text(lbl_cancel, cb); }
+  {
+    char cb[32];
+    copyT(cb, sizeof(cb), STR_CANCEL);
+    lv_label_set_text(lbl_cancel, cb);
+  }
   lv_obj_set_style_text_color(lbl_cancel, lv_color_hex(UI_COL_INK_2), 0);
-  lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_ext_16, 0);
+  lv_obj_set_style_text_font(lbl_cancel, UI_FONT_16, 0);
   lv_obj_center(lbl_cancel);
 }
 
@@ -433,7 +481,7 @@ static void showLinkedSpool(int spool_id, bool is_bambu, const char *uuid) {
     // g_tag holds the previous scan until overwritten, and a 7 byte UID is
     // exactly 23 characters into a 24 byte field, so the copy fills it to the
     // brim and strncpy writes no terminator. Set it explicitly.
-    strncpy(g_tag.uid_str,   uuid, sizeof(g_tag.uid_str) - 1);
+    strncpy(g_tag.uid_str, uuid, sizeof(g_tag.uid_str) - 1);
     g_tag.uid_str[sizeof(g_tag.uid_str) - 1] = '\0';
     strncpy(g_tag.tray_uuid, uuid, sizeof(g_tag.tray_uuid) - 1);
     g_tag.tray_uuid[sizeof(g_tag.tray_uuid) - 1] = '\0';
@@ -444,14 +492,18 @@ static void showLinkedSpool(int spool_id, bool is_bambu, const char *uuid) {
 }
 
 void handleRemoteLinkDeferredActions() {
-  if (!close_remote_link_pending) return;
+  if (!close_remote_link_pending)
+    return;
   close_remote_link_pending = false;
 
-  if (scr_remote_link) { lv_obj_del(scr_remote_link); scr_remote_link = nullptr; }
+  if (scr_remote_link) {
+    lv_obj_del(scr_remote_link);
+    scr_remote_link = nullptr;
+  }
 
   if (s_cancel_pending) {
     s_cancel_pending = false;
-    s_write_pending  = false;
+    s_write_pending = false;
     tagRemotePayloadSet("", 0);
     logSDf("RemoteLink: cancelled on device, spool %d", s_spool_id);
     remoteLinkReport(false, s_link_uuid, "cancelled on device");
@@ -483,8 +535,8 @@ void handleRemoteLinkDeferredActions() {
       // says so; the question this followed was taken down above.
       tagBusyShow(false);
       const bool ok = tagRemotePayloadPending()
-                        ? tagWriteRemotePayload()
-                        : tagWriteSpoolNow(spool_id, TAG_FMT_OPENSPOOL);
+                          ? tagWriteRemotePayload()
+                          : tagWriteSpoolNow(spool_id, TAG_FMT_OPENSPOOL);
       tagBusyHide();
       if (!ok) {
         // The write failed, but the spool still belongs to this tag. FilaMan
@@ -508,7 +560,8 @@ void handleRemoteLinkDeferredActions() {
         // Not a silent exit any more. The spool is bound to this tag now, and
         // leaving the previous one on the display was the reason a failed
         // write looked like nothing had happened at all.
-        if (lc == 200) showLinkedSpool(spool_id, s_is_bambu, s_link_uuid);
+        if (lc == 200)
+          showLinkedSpool(spool_id, s_is_bambu, s_link_uuid);
         return;
       }
     }

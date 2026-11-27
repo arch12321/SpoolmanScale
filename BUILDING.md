@@ -155,13 +155,14 @@ The firmware is built for one board at a time. Everything above describes the WT
 |---|---|---|---|
 | WT32-SC01 Plus | `wt32-sc01-plus` | 480×320, native | the reference board |
 | Waveshare ESP32-S3-Touch-LCD-7 | `waveshare-s3-lcd7` | 800×480, the 480×320 UI enlarged to fill it | new, see the notes below |
+| Waveshare ESP32-S3-Touch-LCD-7B | `waveshare-s3-lcd7b` | 1024×600, the 480×320 UI enlarged to fill it | CH32V003 expander with PWM backlight, see below |
 | Guition JC3248W535C | `guition-jc3248w535c` | 320×480 turned to the UI's own 480×320 | first unit connected 28.10.2026 |
 
 The Waveshare ESP32-S3-Touch-LCD-7 has its own printable enclosure, the [7" Spoolman T-Scale](https://makerworld.com/en/models/3429397-7-spoolman-t-scale-waveshare-esp32-s3-touch-7) on MakerWorld.
 
 ### Waveshare ESP32-S3-Touch-LCD-7
 
-The 7" 800×480 board with the ESP32-S3-WROOM-1-N16R8 module (16 MB flash, 8 MB PSRAM). The 1024×600 "7B" is a different board and is not supported. The 4.3" sibling, the 4.3B, has the same panel pins but different connectors; see the [note at the end of this section](#the-43b-untested).
+The 7" 800×480 board with the ESP32-S3-WROOM-1-N16R8 module (16 MB flash, 8 MB PSRAM). For the 1024×600 **7B** board, use the `waveshare-s3-lcd7b` environment instead (same sensor wiring on `UART2` and `GPIO GP6`, plus real PWM backlight dimming via its CH32V003 expander). The 4.3" sibling, the 4.3B, has the same panel pins but different connectors; see the [note at the end of this section](#the-43b-untested).
 
 **What is different on this board**
 

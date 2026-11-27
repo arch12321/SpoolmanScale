@@ -4,15 +4,15 @@
 #include <lvgl.h>
 #include <string.h>
 
-#include "app_config.h"
 #include "app/app_state.h"
 #include "app/deferred_actions.h"
+#include "app_config.h"
 #include "hardware/sd_logger.h"
 #include "services/ams_weights.h"
 #include "services/backend_api.h"
 #include "services/http_progress.h"
-#include "services/server_reach.h"
 #include "services/prefs_store.h"
+#include "services/server_reach.h"
 #include "ui/ams_board.h"
 #include "ui/ams_detail_popup.h"
 #include "ui/loading_overlay.h"
@@ -27,97 +27,98 @@
 // ---- geometry ------------------------------------------------
 // Everything is derived from the 480x320 panel and the four bays of an AMS,
 // so a change to one number keeps the grid intact.
-#define AMSV_MARGIN       8
+#define AMSV_MARGIN UI_SX(8)
 // The scrollbar is drawn inside the body, so anything aligned to its right
 // edge has to stay clear of it or the last glyph disappears under the bar.
-#define AMSV_MARGIN_R     16
-#define AMSV_TILE_GAP     6
-#define AMSV_TILE_W       ((480 - AMSV_MARGIN - AMSV_MARGIN_R - 3 * AMSV_TILE_GAP) / 4)
-#define AMSV_TILE_H       58
-#define AMSV_UNIT_HDR_H   17
-#define AMSV_UNIT_H       (AMSV_UNIT_HDR_H + AMSV_TILE_H + 9)
-#define AMSV_BODY_TOP     40
-#define AMSV_HEADLINE_H   24
+#define AMSV_MARGIN_R UI_SX(16)
+#define AMSV_TILE_GAP UI_SX(6)
+#define AMSV_TILE_W                                                            \
+  ((DISPLAY_W_PX - AMSV_MARGIN - AMSV_MARGIN_R - 3 * AMSV_TILE_GAP) / 4)
+#define AMSV_TILE_H UI_SY(58)
+#define AMSV_UNIT_HDR_H UI_SY(17)
+#define AMSV_UNIT_H (AMSV_UNIT_HDR_H + AMSV_TILE_H + UI_SY(9))
+#define AMSV_BODY_TOP UI_SY(40)
+#define AMSV_HEADLINE_H UI_SY(24)
 // The status row: the printer's name, as a chip when there is more than one
 // printer to step through, and what the printer is doing beside it. The row
 // has the whole width since the reload chip moved up into the header - it
 // used to share this row, which squeezed the printer into 12 px of text that
 // was hard to read and, with two printers, did not look like the switch it is.
-#define AMSV_STATUS_ROW_H 36
-#define AMSV_CHIP_H       28
-#define AMSV_CHIP_PAD_X   12
+#define AMSV_STATUS_ROW_H UI_SY(36)
+#define AMSV_CHIP_H UI_SY(28)
+#define AMSV_CHIP_PAD_X UI_SX(12)
 // The label inside the chip gets this much more than its text, so the
 // simulator's check does not count a chip sized to its text as tight.
-#define AMSV_CHIP_TXT_SLACK 10
-#define AMSV_CHIP_GAP     10
+#define AMSV_CHIP_TXT_SLACK UI_SX(10)
+#define AMSV_CHIP_GAP UI_SX(10)
 // Room the status keeps beside the widest printer chip, so a long name cuts
 // with dots inside the chip rather than pushing the status off the row.
-#define AMSV_STATUS_MIN_W 120
-#define AMSV_RELOAD_W     88
+#define AMSV_STATUS_MIN_W UI_SX(120)
+#define AMSV_RELOAD_W UI_SX(88)
 // The header's buttons are 44 px tall and 2 px down (addBackButton and
 // addCloseButton in ui_common.cpp), so their middle is at 24; the reload chip
 // sits on that line, centred between the title and the close button.
-#define AMSV_HDR_MID      24
-#define AMSV_HDR_BTN_W    44
-#define AMSV_HDR_BTN_IN   4
+#define AMSV_HDR_MID UI_SY(24)
+#define AMSV_HDR_BTN_W UI_SS(44)
+#define AMSV_HDR_BTN_IN UI_SX(4)
 // Finger room around the printer chip beyond its 28 px. Four, not more:
 // the chip sits under the back button's corner, and a wider halo would take
 // that button's lowest taps.
-#define AMSV_STATUS_EXT_CLICK 4
+#define AMSV_STATUS_EXT_CLICK UI_SS(4)
 // Air between the printer chip and the back button above it. The row and
 // the grid move down by this much, but only with two or more printers -
 // only then is there a chip, and a single printer page should not lose
 // height to a control it does not have.
-#define AMSV_CHIP_AIR     8
+#define AMSV_CHIP_AIR UI_SY(8)
 // What the row offers a line of text: from the left margin to the scrollbar's
 // margin on the right.
-#define AMSV_STATUS_W     (480 - AMSV_MARGIN - AMSV_MARGIN_R)
+#define AMSV_STATUS_W (DISPLAY_W_PX - AMSV_MARGIN - AMSV_MARGIN_R)
 // How the page is pumped before a blocking fetch, so the loading line is
 // drawn and a tap on back is seen: passes and the pause between them.
-#define AMSV_PUMP_PASSES  5
-#define AMSV_PUMP_MS      5
+#define AMSV_PUMP_PASSES 5
+#define AMSV_PUMP_MS 5
 // The PICK headline: the spool name and the question around it. Sized to
 // what amsPickShow() builds, so nothing is cut on the way in.
 #define AMSV_HEADLINE_MAX 80
 // The footer of a PICK or WINDOW page: one strip for the buttons, kept low
 // so it costs less than a row of bays, with the hit area widened instead.
-#define AMSV_FOOT_H       40
-#define AMSV_FOOT_BTN_W   150
-#define AMSV_FOOT_BTN_H   30
-#define AMSV_FOOT_BTN_EXT 6
-#define AMSV_FOOT_GAP     12
+#define AMSV_FOOT_H UI_SY(40)
+#define AMSV_FOOT_BTN_W UI_SX(150)
+#define AMSV_FOOT_BTN_H UI_SY(30)
+#define AMSV_FOOT_BTN_EXT UI_SS(6)
+#define AMSV_FOOT_GAP UI_SX(12)
 
 // Palette, from the one table in theme.h. The local names stay so the
 // drawing code below reads as before; what they mean is decided there.
-#define AMSV_COL_BG       UI_COL_SURFACE
-#define AMSV_COL_LINE     UI_COL_ROW_PRESSED
-#define AMSV_COL_ACCENT   UI_COL_ACCENT
-#define AMSV_COL_MUTED    UI_COL_CAPTION
+#define AMSV_COL_BG UI_COL_SURFACE
+#define AMSV_COL_LINE UI_COL_ROW_PRESSED
+#define AMSV_COL_ACCENT UI_COL_ACCENT
+#define AMSV_COL_MUTED UI_COL_CAPTION
 // A running cycle: amber, because the unit is warm. Green read as a state
 // that is fine rather than as something happening.
-#define AMSV_COL_WARM     UI_COL_WARN
-#define AMSV_COL_EMPTY    UI_COL_EMPTY
+#define AMSV_COL_WARM UI_COL_WARN
+#define AMSV_COL_EMPTY UI_COL_EMPTY
 
 // Above this a filament colour is bright enough to need dark text on it.
 // Weighted the way the eye sees the channels, not a plain average: pure
 // green would otherwise take white text and become unreadable.
-#define AMSV_LUMA_SWITCH  140
+#define AMSV_LUMA_SWITCH 140
 
-static lv_obj_t*    s_scr       = nullptr;
-static lv_obj_t*    s_body      = nullptr;   // scrolling container
-static lv_obj_t*    s_status    = nullptr;   // the line shown while loading
+static lv_obj_t *s_scr = nullptr;
+static lv_obj_t *s_body = nullptr;   // scrolling container
+static lv_obj_t *s_status = nullptr; // the line shown while loading
 // The printer's name as a chip, built once and shown only with two or more
 // printers; the status label moves right to make room for it.
-static lv_obj_t*    s_printer_btn = nullptr;
-static lv_obj_t*    s_printer_lbl = nullptr;
+static lv_obj_t *s_printer_btn = nullptr;
+static lv_obj_t *s_printer_lbl = nullptr;
 // Where the status row and the body were built, so applyRowDrop() can move
 // them by AMSV_CHIP_AIR once the printers are known and there are two.
-static int          s_row_top  = 0;
-static int          s_body_top = 0;
-static int          s_body_h   = 0;
-static AmsViewMode  s_mode      = AMS_VIEW_BROWSE;
-static AmsPickCb    s_cb        = nullptr;
-static char         s_headline[AMSV_HEADLINE_MAX] = "";
+static int s_row_top = 0;
+static int s_body_top = 0;
+static int s_body_h = 0;
+static AmsViewMode s_mode = AMS_VIEW_BROWSE;
+static AmsPickCb s_cb = nullptr;
+static char s_headline[AMSV_HEADLINE_MAX] = "";
 static AmsSlotState s_state;
 
 static bool s_build_pending = false;
@@ -130,57 +131,63 @@ static bool s_close_pending = false;
 // shows, and asking again on every redraw would double the cost of a reload.
 static AmsPrinterList s_printers;
 static uint8_t s_printer_idx = 0;
-static bool s_pick_pending  = false;
-static int  s_pick_ams      = -1;
-static int  s_pick_tray     = -1;
-static int  s_printer_id    = 0;
+static bool s_pick_pending = false;
+static int s_pick_ams = -1;
+static int s_pick_tray = -1;
+static int s_printer_id = 0;
 // A bay was tapped for its detail card. Carried like every other answer:
 // parked here, acted on from the loop, because the fetch behind it blocks.
 static bool s_detail_pending = false;
-static int  s_detail_ams     = -1;
-static int  s_detail_tray    = -1;
+static int s_detail_ams = -1;
+static int s_detail_tray = -1;
 // PICK only. While it is on, a tap opens the card instead of answering the
 // question, so the bays can be read before one of them is chosen.
-static bool s_info_mode      = false;
-static lv_obj_t* s_info_btn  = nullptr;
-static lv_obj_t* s_headline_lbl = nullptr;
+static bool s_info_mode = false;
+static lv_obj_t *s_info_btn = nullptr;
+static lv_obj_t *s_headline_lbl = nullptr;
 // PICK only: the footer's Cancel drains over PICK_COUNTDOWN_MS and the page
 // closes as if it was pressed. The clock restarts on every tap on the page
 // and stands still while a detail card is open, so it only runs out on a
 // question nobody is looking at. Measured like the AMS question's, minus the
 // time a blocking fetch held the loop.
-static lv_obj_t*     s_cancel_fill   = nullptr;
-static lv_coord_t    s_cancel_fill_w = -1;
+static lv_obj_t *s_cancel_fill = nullptr;
+static lv_coord_t s_cancel_fill_w = -1;
 static unsigned long s_pick_start_ms = 0;
-static uint32_t      s_pick_stall    = 0;
+static uint32_t s_pick_stall = 0;
 // Where the page goes back to. Opened from the scale menu it returns there;
 // from the header chip, the zone-4 button or the picker it lands on the main
 // screen, which is where those were pressed.
 static bool s_return_to_scale_menu = false;
 // Opened by the AMS board for one bay's card, see requestAmsViewBay(). The
 // page then goes back to the board, and so does the card once it was up.
-enum BoardCard : uint8_t { BOARD_CARD_NONE, BOARD_CARD_WANTED, BOARD_CARD_ASKED, BOARD_CARD_UP };
-static bool      s_return_to_board = false;
-static BoardCard s_board_card      = BOARD_CARD_NONE;
-static int       s_board_ams       = -1;
-static int       s_board_tray      = -1;
+enum BoardCard : uint8_t {
+  BOARD_CARD_NONE,
+  BOARD_CARD_WANTED,
+  BOARD_CARD_ASKED,
+  BOARD_CARD_UP
+};
+static bool s_return_to_board = false;
+static BoardCard s_board_card = BOARD_CARD_NONE;
+static int s_board_ams = -1;
+static int s_board_tray = -1;
 
 // Packs a bay into user_data. A pointer sized integer holds both, and the
 // pair is what the callback needs - an index into the grid would be wrong
 // the moment a refresh reorders it.
-#define AMSV_KEY(ams, tray)   ((void*)(intptr_t)(((ams) << 8) | (tray)))
-#define AMSV_KEY_AMS(k)       ((int)(((intptr_t)(k) >> 8) & 0xFF))
-#define AMSV_KEY_TRAY(k)      ((int)((intptr_t)(k) & 0xFF))
+#define AMSV_KEY(ams, tray) ((void *)(intptr_t)(((ams) << 8) | (tray)))
+#define AMSV_KEY_AMS(k) ((int)(((intptr_t)(k) >> 8) & 0xFF))
+#define AMSV_KEY_TRAY(k) ((int)((intptr_t)(k) & 0xFF))
 
 // The chosen printer survives a restart. Not through the settings registry:
 // that stores bool and uint8_t, and a database id can exceed 255.
-#define AMSV_NVS_PRINTER  "ams_printer"
+#define AMSV_NVS_PRINTER "ams_printer"
 
-void requestAmsView(AmsViewMode mode, AmsPickCb cb, const char* headline) {
+void requestAmsView(AmsViewMode mode, AmsPickCb cb, const char *headline) {
   s_mode = mode;
-  s_cb   = cb;
+  s_cb = cb;
   s_headline[0] = '\0';
-  if (headline) snprintf(s_headline, sizeof(s_headline), "%s", headline);
+  if (headline)
+    snprintf(s_headline, sizeof(s_headline), "%s", headline);
   // Re-read on every opening. One request more per visit, and in exchange a
   // backend switch, a renamed printer or a removed one can never leave a
   // stale name on the line - this screen is opened rarely enough that the
@@ -189,20 +196,20 @@ void requestAmsView(AmsViewMode mode, AmsPickCb cb, const char* headline) {
   // A fresh question. An answer parked by an earlier page must not be handed
   // to this one's callback.
   s_pick_pending = false;
-  s_pick_ams     = -1;
-  s_pick_tray    = -1;
+  s_pick_ams = -1;
+  s_pick_tray = -1;
   // And a fresh switch. Only the close through showMainScreen() reaches
   // destroyAmsView(); coming back from the scale menu does not, so without
   // this an info mode left on once would still be on the next time a
   // question was asked - and the tap that was meant to choose a bay would
   // open a card instead.
-  s_info_mode      = false;
+  s_info_mode = false;
   s_detail_pending = false;
-  s_detail_ams     = -1;
-  s_detail_tray    = -1;
+  s_detail_ams = -1;
+  s_detail_tray = -1;
   s_return_to_scale_menu = false;
   s_return_to_board = false;
-  s_board_card      = BOARD_CARD_NONE;
+  s_board_card = BOARD_CARD_NONE;
   s_build_pending = true;
 }
 
@@ -214,9 +221,9 @@ void requestAmsViewFromBoard() {
 void requestAmsViewBay(int ams_id, int tray_id) {
   requestAmsView(AMS_VIEW_BROWSE);
   s_return_to_board = true;
-  s_board_card      = BOARD_CARD_WANTED;
-  s_board_ams       = ams_id;
-  s_board_tray      = tray_id;
+  s_board_card = BOARD_CARD_WANTED;
+  s_board_ams = ams_id;
+  s_board_tray = tray_id;
 }
 
 void requestAmsViewFromScaleMenu() {
@@ -226,7 +233,7 @@ void requestAmsViewFromScaleMenu() {
 
 bool isAmsViewOpen() { return s_scr != nullptr; }
 
-int  amsViewPrinterId() { return s_printer_id; }
+int amsViewPrinterId() { return s_printer_id; }
 
 // One place that lets go of the page. The fetch pumps LVGL, so the pointers
 // have to be cleared together with the screen: a stale s_body outliving its
@@ -236,19 +243,20 @@ static void closeAmsView() {
   // would leave it standing over whatever comes next.
   closeAmsDetailPopup();
   releaseScreen(&s_scr);
-  s_body     = nullptr;
-  s_status   = nullptr;
+  s_body = nullptr;
+  s_status = nullptr;
   s_info_btn = nullptr;
   s_headline_lbl = nullptr;
-  s_printer_btn  = nullptr;
-  s_printer_lbl  = nullptr;
-  s_cancel_fill  = nullptr;
+  s_printer_btn = nullptr;
+  s_printer_lbl = nullptr;
+  s_cancel_fill = nullptr;
   s_cancel_fill_w = -1;
 }
 
 void hideAmsViewOverlays() {
   closeAmsDetailPopup();
-  if (s_scr) lv_obj_add_flag(s_scr, LV_OBJ_FLAG_HIDDEN);
+  if (s_scr)
+    lv_obj_add_flag(s_scr, LV_OBJ_FLAG_HIDDEN);
 }
 
 // Hands the callback "no answer" when a PICK page goes away without a tap,
@@ -260,21 +268,23 @@ static bool modeAsks() {
 }
 
 static void signalDismissIfUnanswered() {
-  if (!modeAsks() || !s_cb || s_pick_pending) return;
-  s_pick_ams     = -1;
-  s_pick_tray    = -1;
+  if (!modeAsks() || !s_cb || s_pick_pending)
+    return;
+  s_pick_ams = -1;
+  s_pick_tray = -1;
   s_pick_pending = true;
 }
 
 void destroyAmsView() {
-  if (s_scr) signalDismissIfUnanswered();
+  if (s_scr)
+    signalDismissIfUnanswered();
   closeAmsView();
   s_build_pending = false;
   s_fetch_pending = false;
   s_close_pending = false;
   s_return_to_scale_menu = false;
   s_return_to_board = false;
-  s_board_card      = BOARD_CARD_NONE;
+  s_board_card = BOARD_CARD_NONE;
   // Unlike s_pick_pending below, this one goes: it opens a card over a page
   // that is being torn down, and there is nothing left to open it against.
   s_detail_pending = false;
@@ -295,11 +305,13 @@ void destroyAmsView() {
 static int rowDrop() { return (s_printers.count > 1) ? AMSV_CHIP_AIR : 0; }
 
 static void applyRowDrop() {
-  const int drop   = rowDrop();
+  const int drop = rowDrop();
   const int chip_y = s_row_top + (AMSV_STATUS_ROW_H - AMSV_CHIP_H) / 2 + drop;
   const lv_coord_t lh = lv_font_get_line_height(UI_FONT_BODY);
-  if (s_printer_btn) lv_obj_set_y(s_printer_btn, chip_y);
-  if (s_status)      lv_obj_set_y(s_status, chip_y + (AMSV_CHIP_H - lh) / 2);
+  if (s_printer_btn)
+    lv_obj_set_y(s_printer_btn, chip_y);
+  if (s_status)
+    lv_obj_set_y(s_status, chip_y + (AMSV_CHIP_H - lh) / 2);
   if (s_body) {
     lv_obj_set_y(s_body, s_body_top + drop);
     lv_obj_set_height(s_body, s_body_h - drop);
@@ -308,15 +320,17 @@ static void applyRowDrop() {
 
 static void statusRowPlain() {
   applyRowDrop();
-  if (s_printer_btn) lv_obj_add_flag(s_printer_btn, LV_OBJ_FLAG_HIDDEN);
+  if (s_printer_btn)
+    lv_obj_add_flag(s_printer_btn, LV_OBJ_FLAG_HIDDEN);
   if (s_status) {
     lv_obj_set_x(s_status, AMSV_MARGIN);
     lv_obj_set_width(s_status, AMSV_STATUS_W);
   }
 }
 
-static void setStatus(const char* text) {
-  if (!s_status) return;
+static void setStatus(const char *text) {
+  if (!s_status)
+    return;
   statusRowPlain();
   char buf[64];
   strncpy(buf, text ? text : "", sizeof(buf) - 1);
@@ -326,7 +340,8 @@ static void setStatus(const char* text) {
 }
 
 static void setStatusFmt(int str_id, int value) {
-  if (!s_status) return;
+  if (!s_status)
+    return;
   statusRowPlain();
   char fmt[48], buf[64];
   copyT(fmt, sizeof(fmt), str_id);
@@ -338,14 +353,17 @@ static void setStatusFmt(int str_id, int value) {
 // The bay behind a packed key, or nullptr. Looked up by the pair rather than
 // by a grid index for the same reason the callback carries the pair: a
 // refresh can reorder the grid between the tap and the answer.
-static const AmsSlotTray* findTray(int ams_id, int tray_id,
-                                   const AmsSlotUnit** out_unit) {
+static const AmsSlotTray *findTray(int ams_id, int tray_id,
+                                   const AmsSlotUnit **out_unit) {
   for (uint8_t u = 0; u < s_state.unit_count; u++) {
-    const AmsSlotUnit& unit = s_state.unit[u];
-    if (unit.ams_id != (uint8_t)ams_id) continue;
+    const AmsSlotUnit &unit = s_state.unit[u];
+    if (unit.ams_id != (uint8_t)ams_id)
+      continue;
     for (uint8_t t = 0; t < unit.tray_count; t++) {
-      if (unit.tray[t].tray_id != (uint8_t)tray_id) continue;
-      if (out_unit) *out_unit = &unit;
+      if (unit.tray[t].tray_id != (uint8_t)tray_id)
+        continue;
+      if (out_unit)
+        *out_unit = &unit;
       return &unit.tray[t];
     }
   }
@@ -353,13 +371,14 @@ static const AmsSlotTray* findTray(int ams_id, int tray_id,
 }
 
 static bool trayExists(int ams_id, int tray_id) {
-  const AmsSlotTray* t = findTray(ams_id, tray_id, nullptr);
+  const AmsSlotTray *t = findTray(ams_id, tray_id, nullptr);
   return t && t->exists;
 }
 
 static bool unitIsExt(int ams_id) {
   for (uint8_t u = 0; u < s_state.unit_count; u++) {
-    if (s_state.unit[u].ams_id == (uint8_t)ams_id) return s_state.unit[u].is_ext;
+    if (s_state.unit[u].ams_id == (uint8_t)ams_id)
+      return s_state.unit[u].is_ext;
   }
   return false;
 }
@@ -368,30 +387,30 @@ static bool unitIsExt(int ams_id) {
 // Everywhere except a question, and inside a question while the info switch
 // is on. The future FilaMan picker will be AMS_VIEW_PICK as well, so it
 // inherits this without a line of its own.
-static bool modeShowsDetail() {
-  return s_mode != AMS_VIEW_PICK || s_info_mode;
-}
+static bool modeShowsDetail() { return s_mode != AMS_VIEW_PICK || s_info_mode; }
 
-static void tileClicked(lv_event_t* e) {
-  lv_obj_t* tile = lv_event_get_target(e);
-  void* key = lv_obj_get_user_data(tile);
-  const int ams  = AMSV_KEY_AMS(key);
+static void tileClicked(lv_event_t *e) {
+  lv_obj_t *tile = lv_event_get_target(e);
+  void *key = lv_obj_get_user_data(tile);
+  const int ams = AMSV_KEY_AMS(key);
   const int tray = AMSV_KEY_TRAY(key);
 
   if (modeShowsDetail()) {
     // Only a bay with something in it has anything to tell. An empty one is
     // not clickable outside PICK at all, and inside PICK the info switch
     // makes it inert rather than answering the question by accident.
-    if (!trayExists(ams, tray)) return;
-    s_detail_ams     = ams;
-    s_detail_tray    = tray;
+    if (!trayExists(ams, tray))
+      return;
+    s_detail_ams = ams;
+    s_detail_tray = tray;
     s_detail_pending = true;
     // No close: the card lies over the page, and there is nothing to come
     // back to because it answers nothing.
     return;
   }
 
-  if (!s_cb) return;
+  if (!s_cb)
+    return;
   // The external holder is not a bay a spool can be pinned to - the server
   // refuses it. It used to be built unclickable, which left a tap on it
   // silent; now it says why.
@@ -402,9 +421,9 @@ static void tileClicked(lv_event_t* e) {
   // Nothing but remembering. The callback sends the assignment, and an HTTP
   // request out of an LVGL callback is what this firmware never does: the
   // page it would run from is still on screen and would freeze mid tap.
-  s_pick_ams   = ams;
-  s_pick_tray  = tray;
-  s_pick_pending  = true;
+  s_pick_ams = ams;
+  s_pick_tray = tray;
+  s_pick_pending = true;
   s_close_pending = true;
 }
 
@@ -412,31 +431,35 @@ static void tileClicked(lv_event_t* e) {
 // single label carries material and fill level on two lines. Four objects a
 // tile would be 21 kB of pool for a full AMS setup, which is more than the
 // largest free block after a few minutes of navigating.
-static lv_obj_t* buildTile(lv_obj_t* parent, const AmsSlotUnit& unit,
-                           const AmsSlotTray& tray, int x, int y) {
-  if (!lvPoolHasRoomForRow()) return nullptr;
+static lv_obj_t *buildTile(lv_obj_t *parent, const AmsSlotUnit &unit,
+                           const AmsSlotTray &tray, int x, int y) {
+  if (!lvPoolHasRoomForRow())
+    return nullptr;
 
-  lv_obj_t* tile = lv_obj_create(parent);
-  if (!tile) return nullptr;
+  lv_obj_t *tile = lv_obj_create(parent);
+  if (!tile)
+    return nullptr;
   lv_obj_set_size(tile, AMSV_TILE_W, AMSV_TILE_H);
   lv_obj_set_pos(tile, x, y);
   lv_obj_clear_flag(tile, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_radius(tile, 6, 0);
+  lv_obj_set_style_radius(tile, UI_SS(6), 0);
   lv_obj_set_style_pad_all(tile, 0, 0);
   lv_obj_set_style_shadow_width(tile, 0, 0);
 
   // A see-through filament fades from its hue into the ground, like every
   // other swatch, so a clear spool reads as glass instead of an empty bay.
   const bool filled = tray.exists && tray.color.valid;
-  if (filled) swatchPaint(tile, tray.color);
-  else        lv_obj_set_style_bg_color(tile, lv_color_hex(AMSV_COL_EMPTY), 0);
+  if (filled)
+    swatchPaint(tile, tray.color);
+  else
+    lv_obj_set_style_bg_color(tile, lv_color_hex(AMSV_COL_EMPTY), 0);
 
   // The loaded bay is the one thing on this page that says "this is printing
   // right now", so it gets the accent border rather than a colour change.
   const bool active = tray.active;
-  lv_obj_set_style_border_width(tile, active ? 2 : 1, 0);
-  lv_obj_set_style_border_color(tile,
-    lv_color_hex(active ? AMSV_COL_ACCENT : AMSV_COL_LINE), 0);
+  lv_obj_set_style_border_width(tile, active ? UI_SS(2) : UI_SS(1), 0);
+  lv_obj_set_style_border_color(
+      tile, lv_color_hex(active ? AMSV_COL_ACCENT : AMSV_COL_LINE), 0);
 
   uint32_t text_col;
   if (!filled) {
@@ -449,7 +472,8 @@ static lv_obj_t* buildTile(lv_obj_t* parent, const AmsSlotUnit& unit,
     const uint32_t g = (mid >> 8) & 0xFF;
     const uint32_t b = mid & 0xFF;
     const uint32_t luma = (299 * r + 587 * g + 114 * b) / 1000;
-    text_col = (luma > AMSV_LUMA_SWITCH) ? UI_COL_ON_BRIGHT_FILL : UI_COL_ON_DARK_FILL;
+    text_col =
+        (luma > AMSV_LUMA_SWITCH) ? UI_COL_ON_BRIGHT_FILL : UI_COL_ON_DARK_FILL;
   }
 
   // A filled bay is always three lines, in the same order, with a dash where
@@ -466,7 +490,8 @@ static lv_obj_t* buildTile(lv_obj_t* parent, const AmsSlotUnit& unit,
     copyT(line, sizeof(line), STR_AMSV_EMPTY);
   } else {
     char name[AMS_NAME_MAX];
-    strncpy(name, tray.name[0] ? tray.name : T(STR_AMSV_EMPTY), sizeof(name) - 1);
+    strncpy(name, tray.name[0] ? tray.name : T(STR_AMSV_EMPTY),
+            sizeof(name) - 1);
     name[sizeof(name) - 1] = '\0';
 
     // color_name arrives cleaned - the parser drops a hex code and strips an
@@ -491,17 +516,17 @@ static lv_obj_t* buildTile(lv_obj_t* parent, const AmsSlotUnit& unit,
       strncat(amount, b, sizeof(amount) - strlen(amount) - 1);
     }
 
-    snprintf(line, sizeof(line), "%s\n%s\n%s",
-             name,
+    snprintf(line, sizeof(line), "%s\n%s\n%s", name,
              tray.color_name[0] ? tray.color_name : "-",
-             amount[0]          ? amount          : "-");
+             amount[0] ? amount : "-");
   }
 
-  lv_obj_t* lbl = lv_label_create(tile);
-  if (!lbl) return tile;
+  lv_obj_t *lbl = lv_label_create(tile);
+  if (!lbl)
+    return tile;
   lv_label_set_text(lbl, line);
   lv_obj_set_style_text_color(lbl, lv_color_hex(text_col), 0);
-  lv_obj_set_style_text_font(lbl, &lv_font_montserrat_ext_12, 0);
+  lv_obj_set_style_text_font(lbl, UI_FONT_12, 0);
   lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 0);
 
@@ -522,7 +547,7 @@ static lv_obj_t* buildTile(lv_obj_t* parent, const AmsSlotUnit& unit,
 
 // What a unit's header says on the right, in one line. Also what the board
 // at the panel's own resolution shows, see amsViewClimateLine().
-static void unitClimateLine(const AmsSlotUnit& unit, char* line, size_t n) {
+static void unitClimateLine(const AmsSlotUnit &unit, char *line, size_t n) {
   // The right hand side: how the unit feels, and while a cycle runs what it
   // is doing as well. Drying leads and the climate follows it rather than
   // being replaced - a heated unit is exactly when its own temperature is
@@ -530,7 +555,8 @@ static void unitClimateLine(const AmsSlotUnit& unit, char* line, size_t n) {
   char right[40] = "";
   if (unit.humidity != AMS_HUMIDITY_NA) {
     char fmt[16];
-    copyT(fmt, sizeof(fmt), unit.humidity_is_level ? STR_AMSV_HUM_LEVEL : STR_AMSV_HUM_PCT);
+    copyT(fmt, sizeof(fmt),
+          unit.humidity_is_level ? STR_AMSV_HUM_LEVEL : STR_AMSV_HUM_PCT);
     snprintf(right, sizeof(right), fmt, (int)unit.humidity);
   }
   if (unit.temp_c10 != AMS_TEMP_NA) {
@@ -569,7 +595,7 @@ static void unitClimateLine(const AmsSlotUnit& unit, char* line, size_t n) {
 
 // The line above a unit's bays: what it is called on the left, how it feels
 // on the right.
-static void buildUnitHeader(lv_obj_t* parent, const AmsSlotUnit& unit,
+static void buildUnitHeader(lv_obj_t *parent, const AmsSlotUnit &unit,
                             int index, int y) {
   char title[32];
   if (unit.label[0]) {
@@ -585,44 +611,48 @@ static void buildUnitHeader(lv_obj_t* parent, const AmsSlotUnit& unit,
     snprintf(title, sizeof(title), fmt, shown > 0 ? shown : index + 1);
   }
 
-  lv_obj_t* l = lv_label_create(parent);
-  if (!l) return;
+  lv_obj_t *l = lv_label_create(parent);
+  if (!l)
+    return;
   lv_label_set_text(l, title);
   lv_obj_set_style_text_color(l, lv_color_hex(AMSV_COL_MUTED), 0);
-  lv_obj_set_style_text_font(l, &lv_font_montserrat_ext_12, 0);
+  lv_obj_set_style_text_font(l, UI_FONT_12, 0);
   lv_obj_set_pos(l, AMSV_MARGIN, y);
 
   char line[96] = "";
   unitClimateLine(unit, line, sizeof(line));
 
-  if (!line[0]) return;
+  if (!line[0])
+    return;
 
-  lv_obj_t* r = lv_label_create(parent);
-  if (!r) return;
+  lv_obj_t *r = lv_label_create(parent);
+  if (!r)
+    return;
   lv_label_set_text(r, line);
-  lv_obj_set_style_text_color(r,
-    lv_color_hex(unit.drying ? AMSV_COL_WARM : AMSV_COL_MUTED), 0);
-  lv_obj_set_style_text_font(r, &lv_font_montserrat_ext_12, 0);
+  lv_obj_set_style_text_color(
+      r, lv_color_hex(unit.drying ? AMSV_COL_WARM : AMSV_COL_MUTED), 0);
+  lv_obj_set_style_text_font(r, UI_FONT_12, 0);
   lv_obj_align(r, LV_ALIGN_TOP_RIGHT, -AMSV_MARGIN_R, y);
 }
 
 // The grid. Kept as its own function because the plan keeps a two step
 // fallback in reserve for the case the pool cannot hold a full setup: that
 // would be a second function of this shape, over the same tiles.
-static void layoutGrid(const AmsSlotState& st) {
-  if (!s_body) return;
+static void layoutGrid(const AmsSlotState &st) {
+  if (!s_body)
+    return;
   logLvMem("amsview/pre", 0);
   int tiles = 0;
   int y = 0;
 
   for (uint8_t u = 0; u < st.unit_count; u++) {
-    const AmsSlotUnit& unit = st.unit[u];
+    const AmsSlotUnit &unit = st.unit[u];
     buildUnitHeader(s_body, unit, u, y);
 
     int x = AMSV_MARGIN;
     for (uint8_t t = 0; t < unit.tray_count; t++) {
-      lv_obj_t* tile = buildTile(s_body, unit, unit.tray[t], x,
-                                 y + AMSV_UNIT_HDR_H);
+      lv_obj_t *tile =
+          buildTile(s_body, unit, unit.tray[t], x, y + AMSV_UNIT_HDR_H);
       if (!tile) {
         // Out of pool. Says so instead of leaving a short grid that looks
         // like the printer reported fewer bays than it has.
@@ -639,47 +669,50 @@ static void layoutGrid(const AmsSlotState& st) {
   logLvMem("amsview/post", tiles);
 }
 
-static void backCb(lv_event_t* e) {
-  s_close_pending = true;
-}
+static void backCb(lv_event_t *e) { s_close_pending = true; }
 
 // The footer's Cancel: the same "not now" the X in the header gives, as a
 // word at the bottom where the finger already is.
-static void footCancelCb(lv_event_t* e) {
-  s_close_pending = true;
-}
+static void footCancelCb(lv_event_t *e) { s_close_pending = true; }
 
 // WINDOW: open FilaMan's assignment window. (0, 0) is the answer the
 // callback reads as "open"; the request itself runs one pass later, with
 // the page gone.
-static void footOpenCb(lv_event_t* e) {
-  s_pick_ams      = 0;
-  s_pick_tray     = 0;
-  s_pick_pending  = true;
+static void footOpenCb(lv_event_t *e) {
+  s_pick_ams = 0;
+  s_pick_tray = 0;
+  s_pick_pending = true;
   s_close_pending = true;
 }
 
-static lv_obj_t* footButton(int x, int str_id, bool primary, lv_event_cb_t cb) {
-  lv_obj_t* b = lv_btn_create(s_scr);
-  if (!b) return nullptr;
+static lv_obj_t *footButton(int x, int str_id, bool primary, lv_event_cb_t cb) {
+  lv_obj_t *b = lv_btn_create(s_scr);
+  if (!b)
+    return nullptr;
   lv_obj_set_size(b, AMSV_FOOT_BTN_W, AMSV_FOOT_BTN_H);
-  lv_obj_set_pos(b, x, 320 - AMSV_FOOT_H + (AMSV_FOOT_H - AMSV_FOOT_BTN_H) / 2);
-  lv_obj_set_style_bg_color(b, lv_color_hex(primary ? UI_COL_OK_BG : UI_COL_SURFACE), 0);
-  lv_obj_set_style_bg_color(b, lv_color_hex(primary ? UI_COL_OK_BG_PRESSED : UI_COL_PRESS_FILL), LV_STATE_PRESSED);
-  lv_obj_set_style_border_width(b, 1, 0);
-  lv_obj_set_style_border_color(b, lv_color_hex(primary ? UI_COL_OK_BG_PRESSED : UI_COL_LINE), 0);
+  lv_obj_set_pos(
+      b, x, DISPLAY_H_PX - AMSV_FOOT_H + (AMSV_FOOT_H - AMSV_FOOT_BTN_H) / 2);
+  lv_obj_set_style_bg_color(
+      b, lv_color_hex(primary ? UI_COL_OK_BG : UI_COL_SURFACE), 0);
+  lv_obj_set_style_bg_color(
+      b, lv_color_hex(primary ? UI_COL_OK_BG_PRESSED : UI_COL_PRESS_FILL),
+      LV_STATE_PRESSED);
+  lv_obj_set_style_border_width(b, UI_SS(1), 0);
+  lv_obj_set_style_border_color(
+      b, lv_color_hex(primary ? UI_COL_OK_BG_PRESSED : UI_COL_LINE), 0);
   lv_obj_set_style_radius(b, UI_RADIUS_BTN, 0);
   lv_obj_set_style_shadow_width(b, 0, 0);
   // Under the 44 px touch minimum by design, so the strip stays small; the
   // hit area is widened instead.
   lv_obj_set_ext_click_area(b, AMSV_FOOT_BTN_EXT);
   lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, nullptr);
-  lv_obj_t* l = lv_label_create(b);
+  lv_obj_t *l = lv_label_create(b);
   if (l) {
     char t[24];
     copyT(t, sizeof(t), str_id);
     lv_label_set_text(l, t);
-    lv_obj_set_style_text_color(l, lv_color_hex(primary ? UI_COL_OK_TEXT : UI_COL_INK_2), 0);
+    lv_obj_set_style_text_color(
+        l, lv_color_hex(primary ? UI_COL_OK_TEXT : UI_COL_INK_2), 0);
     lv_obj_set_style_text_font(l, UI_FONT_SMALL, 0);
     lv_obj_align(l, LV_ALIGN_CENTER, 0, 0);
   }
@@ -692,68 +725,78 @@ static lv_obj_t* footButton(int x, int str_id, bool primary, lv_event_cb_t cb) {
 static void applyInfoMode() {
   if (s_info_btn) {
     const bool on = s_info_mode;
-    lv_obj_set_style_border_width(s_info_btn, on ? 2 : 1, 0);
-    lv_obj_set_style_border_color(s_info_btn,
-      lv_color_hex(on ? UI_COL_ACCENT : UI_COL_LINE), 0);
-    lv_obj_set_style_bg_color(s_info_btn,
-      lv_color_hex(on ? UI_COL_GO_BG : UI_COL_SURFACE), 0);
-    lv_obj_t* l = lv_obj_get_child(s_info_btn, 0);
+    lv_obj_set_style_border_width(s_info_btn, on ? UI_SS(2) : UI_SS(1), 0);
+    lv_obj_set_style_border_color(
+        s_info_btn, lv_color_hex(on ? UI_COL_ACCENT : UI_COL_LINE), 0);
+    lv_obj_set_style_bg_color(
+        s_info_btn, lv_color_hex(on ? UI_COL_GO_BG : UI_COL_SURFACE), 0);
+    lv_obj_t *l = lv_obj_get_child(s_info_btn, 0);
     if (l) {
-      lv_obj_set_style_text_color(l,
-        lv_color_hex(on ? UI_COL_ACCENT : UI_COL_INK_2), 0);
+      lv_obj_set_style_text_color(
+          l, lv_color_hex(on ? UI_COL_ACCENT : UI_COL_INK_2), 0);
     }
   }
   if (s_headline_lbl) {
     // The headline is the one line that says what a tap will do, so it is the
     // line that has to change when that changes.
     char buf[AMSV_HEADLINE_MAX];
-    if (s_info_mode) copyT(buf, sizeof(buf), STR_AMSV_INFO_HINT);
-    else             snprintf(buf, sizeof(buf), "%s", s_headline);
+    if (s_info_mode)
+      copyT(buf, sizeof(buf), STR_AMSV_INFO_HINT);
+    else
+      snprintf(buf, sizeof(buf), "%s", s_headline);
     lv_label_set_text(s_headline_lbl, buf);
-    lv_obj_set_style_text_color(s_headline_lbl,
-      lv_color_hex(s_info_mode ? UI_COL_INK_SOFT : AMSV_COL_ACCENT), 0);
+    lv_obj_set_style_text_color(
+        s_headline_lbl,
+        lv_color_hex(s_info_mode ? UI_COL_INK_SOFT : AMSV_COL_ACCENT), 0);
   }
 }
 
 static void restartPickCountdown() {
   s_pick_start_ms = millis();
-  s_pick_stall    = httpStallTotalMs();
+  s_pick_stall = httpStallTotalMs();
 }
 
 static unsigned long pickRemainingMs() {
   unsigned long elapsed = millis() - s_pick_start_ms;
   const uint32_t stalled = httpStallTotalMs() - s_pick_stall;
   elapsed = (stalled >= elapsed) ? 0 : (elapsed - stalled);
-  if (elapsed >= PICK_COUNTDOWN_MS) return 0;
+  if (elapsed >= PICK_COUNTDOWN_MS)
+    return 0;
   return PICK_COUNTDOWN_MS - elapsed;
 }
 
 // Inside the button's 1 px border, behind its label, not clickable.
-#define AMSV_FILL_W  (AMSV_FOOT_BTN_W - 2)
-#define AMSV_FILL_H  (AMSV_FOOT_BTN_H - 2)
+#define AMSV_FILL_W (AMSV_FOOT_BTN_W - 2 * UI_SS(1))
+#define AMSV_FILL_H (AMSV_FOOT_BTN_H - 2 * UI_SS(1))
 
 // Red like every other cancel button (ui/entry_tile.cpp). The 1 px border
 // stays, in the same red: the countdown fill is sized to sit inside it.
-static lv_obj_t* redCancel(lv_obj_t* btn) {
-  if (!btn) return nullptr;
+static lv_obj_t *redCancel(lv_obj_t *btn) {
+  if (!btn)
+    return nullptr;
   lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_BAD_BG), 0);
-  lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_BAD_BG_PRESSED), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COL_BAD_BG_PRESSED),
+                            LV_STATE_PRESSED);
   lv_obj_set_style_border_color(btn, lv_color_hex(UI_COL_BAD_BG), 0);
-  lv_obj_t* l = lv_obj_get_child(btn, 0);
-  if (l) lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_BAD_TEXT), 0);
+  lv_obj_t *l = lv_obj_get_child(btn, 0);
+  if (l)
+    lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_BAD_TEXT), 0);
   return btn;
 }
 
 // The countdown drains in the stronger red over the cancel button.
-static void addCancelFill(lv_obj_t* btn) {
-  if (!btn) return;
+static void addCancelFill(lv_obj_t *btn) {
+  if (!btn)
+    return;
   lv_obj_set_style_pad_all(btn, 0, 0);
   s_cancel_fill = lv_obj_create(btn);
-  if (!s_cancel_fill) return;
+  if (!s_cancel_fill)
+    return;
   lv_obj_remove_style_all(s_cancel_fill);
   lv_obj_set_size(s_cancel_fill, AMSV_FILL_W, AMSV_FILL_H);
   lv_obj_set_pos(s_cancel_fill, 0, 0);
-  lv_obj_set_style_bg_color(s_cancel_fill, lv_color_hex(UI_COL_BAD_BG_PRESSED), 0);
+  lv_obj_set_style_bg_color(s_cancel_fill, lv_color_hex(UI_COL_BAD_BG_PRESSED),
+                            0);
   lv_obj_set_style_bg_opa(s_cancel_fill, LV_OPA_COVER, 0);
   lv_obj_set_style_radius(s_cancel_fill, UI_RADIUS_BTN, 0);
   lv_obj_clear_flag(s_cancel_fill, LV_OBJ_FLAG_CLICKABLE);
@@ -765,24 +808,27 @@ static void addCancelFill(lv_obj_t* btn) {
 // From the loop, every pass the page stands. Returns true when the question
 // ran out and the page was asked to close.
 static bool tickPickCountdown() {
-  if (!s_cancel_fill || !s_scr || s_close_pending || s_pick_pending) return false;
+  if (!s_cancel_fill || !s_scr || s_close_pending || s_pick_pending)
+    return false;
   if (lv_obj_has_flag(s_scr, LV_OBJ_FLAG_HIDDEN) || isAmsDetailPopupOpen()) {
     restartPickCountdown();
   }
   const unsigned long rem = pickRemainingMs();
-  const lv_coord_t w = (lv_coord_t)((uint64_t)AMSV_FILL_W * rem / PICK_COUNTDOWN_MS);
+  const lv_coord_t w =
+      (lv_coord_t)((uint64_t)AMSV_FILL_W * rem / PICK_COUNTDOWN_MS);
   if (w != s_cancel_fill_w) {
     s_cancel_fill_w = w;
     lv_obj_set_width(s_cancel_fill, w);
   }
-  if (rem > 0) return false;
+  if (rem > 0)
+    return false;
   logSDf("AMSV: no bay chosen in %lus, closed as Cancel",
          (unsigned long)(PICK_COUNTDOWN_MS / 1000));
   s_close_pending = true;
   return true;
 }
 
-static void footInfoCb(lv_event_t* e) {
+static void footInfoCb(lv_event_t *e) {
   restartPickCountdown();
   s_info_mode = !s_info_mode;
   // Safe inside the callback: nothing is created or freed here, only styles
@@ -790,16 +836,15 @@ static void footInfoCb(lv_event_t* e) {
   applyInfoMode();
 }
 
-static void reloadCb(lv_event_t* e) {
-  s_fetch_pending = true;
-}
+static void reloadCb(lv_event_t *e) { s_fetch_pending = true; }
 
 // Steps to the next printer. Only reachable when there is more than one, so
 // there is no wrap-around to explain on a single printer setup.
-static void nextPrinterCb(lv_event_t* e) {
-  if (s_printers.count < 2 || s_fetch_pending) return;
+static void nextPrinterCb(lv_event_t *e) {
+  if (s_printers.count < 2 || s_fetch_pending)
+    return;
   s_printer_idx = (uint8_t)((s_printer_idx + 1) % s_printers.count);
-  s_printer_id  = s_printers.p[s_printer_idx].id;
+  s_printer_id = s_printers.p[s_printer_idx].id;
   prefsPutInt(AMSV_NVS_PRINTER, s_printer_id);
   logSDf("AMSVIEW: switched to printer %d \"%s\"", s_printer_id,
          s_printers.p[s_printer_idx].name);
@@ -809,7 +854,8 @@ static void nextPrinterCb(lv_event_t* e) {
 static void buildScreen() {
   closeAmsView();
   s_scr = buildOverlayScreen();
-  if (!s_scr) return;
+  if (!s_scr)
+    return;
 
   char title[32];
   copyT(title, sizeof(title), STR_AMSV_TITLE);
@@ -820,22 +866,22 @@ static void buildScreen() {
   // differs per language, and a chip that is symmetric in one and off by
   // twenty pixels in the other would read as a mistake in the second.
   {
-    lv_obj_t* rl = lv_btn_create(s_scr);
+    lv_obj_t *rl = lv_btn_create(s_scr);
     if (rl) {
       char rlab[20];
       copyT(rlab, sizeof(rlab), STR_AMSV_RELOAD);
-      const lv_coord_t tw = lv_txt_get_width(title, (uint32_t)strlen(title),
-                                             UI_FONT_TITLE, 0, LV_TEXT_FLAG_NONE);
-      const int title_right = 240 + tw / 2;
-      const int close_left  = 480 - AMSV_HDR_BTN_IN - AMSV_HDR_BTN_W;
+      const lv_coord_t tw = lv_txt_get_width(
+          title, (uint32_t)strlen(title), UI_FONT_TITLE, 0, LV_TEXT_FLAG_NONE);
+      const int title_right = DISPLAY_W_PX / 2 + tw / 2;
+      const int close_left = DISPLAY_W_PX - AMSV_HDR_BTN_IN - AMSV_HDR_BTN_W;
       const int x = (title_right + close_left) / 2 - AMSV_RELOAD_W / 2;
       lv_obj_set_size(rl, AMSV_RELOAD_W, AMSV_CHIP_H);
       lv_obj_set_pos(rl, x, AMSV_HDR_MID - AMSV_CHIP_H / 2);
       lv_obj_set_style_bg_color(rl, lv_color_hex(UI_COL_ACCENT_CHIP), 0);
-      lv_obj_set_style_radius(rl, 6, 0);
+      lv_obj_set_style_radius(rl, UI_SS(6), 0);
       lv_obj_set_style_shadow_width(rl, 0, 0);
       lv_obj_add_event_cb(rl, reloadCb, LV_EVENT_CLICKED, nullptr);
-      lv_obj_t* rt = lv_label_create(rl);
+      lv_obj_t *rt = lv_label_create(rl);
       if (rt) {
         lv_label_set_text(rt, rlab);
         lv_obj_set_style_text_color(rt, lv_color_hex(AMSV_COL_ACCENT), 0);
@@ -851,12 +897,12 @@ static void buildScreen() {
   // Only in PICK: in BROWSE there is no spool in hand and the line would
   // take a row of tiles worth of space to say nothing.
   if (modeAsks() && s_headline[0]) {
-    lv_obj_t* h = lv_label_create(s_scr);
+    lv_obj_t *h = lv_label_create(s_scr);
     if (h) {
       lv_label_set_text(h, s_headline);
       lv_obj_set_style_text_color(h, lv_color_hex(AMSV_COL_ACCENT), 0);
-      lv_obj_set_style_text_font(h, &lv_font_montserrat_ext_12, 0);
-      lv_obj_set_pos(h, AMSV_MARGIN, top + 4);
+      lv_obj_set_style_text_font(h, UI_FONT_12, 0);
+      lv_obj_set_pos(h, AMSV_MARGIN, top + UI_SY(4));
       // Kept so the info switch can rewrite it. Cleared in closeAmsView()
       // along with the rest, because the page is rebuilt on every opening.
       s_headline_lbl = h;
@@ -874,8 +920,9 @@ static void buildScreen() {
   if (s_printer_btn) {
     lv_obj_set_size(s_printer_btn, AMSV_RELOAD_W, AMSV_CHIP_H);
     lv_obj_set_pos(s_printer_btn, AMSV_MARGIN, chip_y);
-    lv_obj_set_style_bg_color(s_printer_btn, lv_color_hex(UI_COL_ACCENT_CHIP), 0);
-    lv_obj_set_style_radius(s_printer_btn, 6, 0);
+    lv_obj_set_style_bg_color(s_printer_btn, lv_color_hex(UI_COL_ACCENT_CHIP),
+                              0);
+    lv_obj_set_style_radius(s_printer_btn, UI_SS(6), 0);
     lv_obj_set_style_shadow_width(s_printer_btn, 0, 0);
     lv_obj_set_style_pad_all(s_printer_btn, 0, 0);
     lv_obj_set_ext_click_area(s_printer_btn, AMSV_STATUS_EXT_CLICK);
@@ -883,11 +930,13 @@ static void buildScreen() {
     // Attached once, here, and not where the text is written: a redraw runs
     // that path again, and a second callback on the same object would step
     // two printers per tap.
-    lv_obj_add_event_cb(s_printer_btn, nextPrinterCb, LV_EVENT_CLICKED, nullptr);
+    lv_obj_add_event_cb(s_printer_btn, nextPrinterCb, LV_EVENT_CLICKED,
+                        nullptr);
     s_printer_lbl = lv_label_create(s_printer_btn);
     if (s_printer_lbl) {
       lv_label_set_text(s_printer_lbl, "");
-      lv_obj_set_style_text_color(s_printer_lbl, lv_color_hex(AMSV_COL_ACCENT), 0);
+      lv_obj_set_style_text_color(s_printer_lbl, lv_color_hex(AMSV_COL_ACCENT),
+                                  0);
       lv_obj_set_style_text_font(s_printer_lbl, UI_FONT_BODY, 0);
       lv_obj_set_style_text_align(s_printer_lbl, LV_TEXT_ALIGN_CENTER, 0);
       lv_label_set_long_mode(s_printer_lbl, LV_LABEL_LONG_DOT);
@@ -912,11 +961,11 @@ static void buildScreen() {
   const int foot = modeAsks() ? AMSV_FOOT_H : 0;
 
   s_body_top = top;
-  s_body_h   = 320 - top - foot;
+  s_body_h = DISPLAY_H_PX - top - foot;
   s_body = lv_obj_create(s_scr);
   if (s_body) {
     lv_obj_set_pos(s_body, 0, top);
-    lv_obj_set_size(s_body, 480, 320 - top - foot);
+    lv_obj_set_size(s_body, DISPLAY_W_PX, DISPLAY_H_PX - top - foot);
     lv_obj_set_style_bg_color(s_body, lv_color_hex(AMSV_COL_BG), 0);
     lv_obj_set_style_bg_opa(s_body, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(s_body, 0, 0);
@@ -930,13 +979,17 @@ static void buildScreen() {
   // so the only place the two have to be told apart.
   // WINDOW: the one action this mode exists for, and the way out beside it.
   if (s_mode == AMS_VIEW_PICK) {
-    s_info_btn = footButton(240 - AMSV_FOOT_GAP / 2 - AMSV_FOOT_BTN_W,
-                            STR_AMSV_INFO, false, footInfoCb);
-    addCancelFill(redCancel(footButton(240 + AMSV_FOOT_GAP / 2, STR_CANCEL, false, footCancelCb)));
+    s_info_btn =
+        footButton(DISPLAY_W_PX / 2 - AMSV_FOOT_GAP / 2 - AMSV_FOOT_BTN_W,
+                   STR_AMSV_INFO, false, footInfoCb);
+    addCancelFill(redCancel(footButton(DISPLAY_W_PX / 2 + AMSV_FOOT_GAP / 2,
+                                       STR_CANCEL, false, footCancelCb)));
     applyInfoMode();
   } else if (s_mode == AMS_VIEW_WINDOW) {
-    footButton(240 - AMSV_FOOT_GAP / 2 - AMSV_FOOT_BTN_W, STR_AMSV_BTN_WINDOW, true, footOpenCb);
-    redCancel(footButton(240 + AMSV_FOOT_GAP / 2, STR_CANCEL, false, footCancelCb));
+    footButton(DISPLAY_W_PX / 2 - AMSV_FOOT_GAP / 2 - AMSV_FOOT_BTN_W,
+               STR_AMSV_BTN_WINDOW, true, footOpenCb);
+    redCancel(footButton(DISPLAY_W_PX / 2 + AMSV_FOOT_GAP / 2, STR_CANCEL,
+                         false, footCancelCb));
   }
 }
 
@@ -946,32 +999,41 @@ static void buildScreen() {
 // Matched without case, and anything else is PRINTER_OTHER, which the
 // status line prints as it came.
 enum PrinterActivity {
-  PRINTER_OTHER, PRINTER_PRINTING, PRINTER_PAUSED, PRINTER_FINISHED,
-  PRINTER_FAILED, PRINTER_IDLE, PRINTER_PREPARING
+  PRINTER_OTHER,
+  PRINTER_PRINTING,
+  PRINTER_PAUSED,
+  PRINTER_FINISHED,
+  PRINTER_FAILED,
+  PRINTER_IDLE,
+  PRINTER_PREPARING
 };
 
-static PrinterActivity printerActivity(const char* st) {
-  if (!st || !st[0]) return PRINTER_OTHER;
-  static const struct { const char* word; PrinterActivity act; } WORDS[] = {
-    { "RUNNING",   PRINTER_PRINTING  }, { "PRINTING",  PRINTER_PRINTING  },
-    { "PAUSE",     PRINTER_PAUSED    }, { "PAUSED",    PRINTER_PAUSED    },
-    { "FINISH",    PRINTER_FINISHED  }, { "FINISHED",  PRINTER_FINISHED  },
-    { "COMPLETED", PRINTER_FINISHED  },
-    { "FAILED",    PRINTER_FAILED    }, { "FAILURE",   PRINTER_FAILED    },
-    { "ERROR",     PRINTER_FAILED    },
-    { "IDLE",      PRINTER_IDLE      }, { "READY",     PRINTER_IDLE      },
-    { "PREPARE",   PRINTER_PREPARING }, { "PREPARING", PRINTER_PREPARING },
-    { "SLICING",   PRINTER_PREPARING },
+static PrinterActivity printerActivity(const char *st) {
+  if (!st || !st[0])
+    return PRINTER_OTHER;
+  static const struct {
+    const char *word;
+    PrinterActivity act;
+  } WORDS[] = {
+      {"RUNNING", PRINTER_PRINTING},   {"PRINTING", PRINTER_PRINTING},
+      {"PAUSE", PRINTER_PAUSED},       {"PAUSED", PRINTER_PAUSED},
+      {"FINISH", PRINTER_FINISHED},    {"FINISHED", PRINTER_FINISHED},
+      {"COMPLETED", PRINTER_FINISHED}, {"FAILED", PRINTER_FAILED},
+      {"FAILURE", PRINTER_FAILED},     {"ERROR", PRINTER_FAILED},
+      {"IDLE", PRINTER_IDLE},          {"READY", PRINTER_IDLE},
+      {"PREPARE", PRINTER_PREPARING},  {"PREPARING", PRINTER_PREPARING},
+      {"SLICING", PRINTER_PREPARING},
   };
-  for (const auto& w : WORDS) {
-    if (strcasecmp(st, w.word) == 0) return w.act;
+  for (const auto &w : WORDS) {
+    if (strcasecmp(st, w.word) == 0)
+      return w.act;
   }
   return PRINTER_OTHER;
 }
 
 // What the printer is doing, without its name: offline, a job, a state, or
 // nothing at all.
-static void printerLine(const AmsSlotState& st, char* what, size_t n) {
+static void printerLine(const AmsSlotState &st, char *what, size_t n) {
   what[0] = '\0';
   const PrinterActivity act = printerActivity(st.state);
   if (!st.connected) {
@@ -988,7 +1050,8 @@ static void printerLine(const AmsSlotState& st, char* what, size_t n) {
     // passes that through, so a printer that finished two days ago read
     // "printing 100%" the whole time.
     char fmt[24];
-    copyT(fmt, sizeof(fmt), act == PRINTER_PAUSED ? STR_AMSV_JOB_PAUSED : STR_AMSV_JOB);
+    copyT(fmt, sizeof(fmt),
+          act == PRINTER_PAUSED ? STR_AMSV_JOB_PAUSED : STR_AMSV_JOB);
     snprintf(what, n, fmt, (int)st.job_percent);
   } else if (act == PRINTER_FINISHED) {
     copyT(what, n, STR_AMSV_STATE_FINISH);
@@ -1009,14 +1072,16 @@ static void printerLine(const AmsSlotState& st, char* what, size_t n) {
 // drawn first and pumped, and the screen is checked again afterwards: the
 // user can have tapped back during those milliseconds.
 static void fetchAndDraw() {
-  if (!s_scr) return;
+  if (!s_scr)
+    return;
   setStatus(T(STR_AMSV_LOADING));
 
   for (int i = 0; i < AMSV_PUMP_PASSES; i++) {
     lv_timer_handler();
     delay(AMSV_PUMP_MS);
   }
-  if (!s_scr) return;
+  if (!s_scr)
+    return;
 
   if (!wifi_ok) {
     setStatus(T(STR_AMSV_ERR_NET));
@@ -1025,7 +1090,8 @@ static void fetchAndDraw() {
 
   if (s_printers.count == 0) {
     int code = serverReachNote(backendListPrinters(s_printers, 8000), true);
-    if (!s_scr) return;
+    if (!s_scr)
+      return;
     if (code != 200) {
       setStatusFmt(STR_AMSV_ERR_HTTP, code);
       return;
@@ -1041,13 +1107,18 @@ static void fetchAndDraw() {
     const int stored = prefsGetInt(AMSV_NVS_PRINTER, 0);
     s_printer_idx = 0;
     for (uint8_t i = 0; i < s_printers.count; i++) {
-      if (s_printers.p[i].id == stored) { s_printer_idx = i; break; }
+      if (s_printers.p[i].id == stored) {
+        s_printer_idx = i;
+        break;
+      }
     }
     s_printer_id = s_printers.p[s_printer_idx].id;
   }
 
-  int code = serverReachNote(backendGetAmsState(s_printer_id, s_state, 8000), true);
-  if (!s_scr) return;
+  int code =
+      serverReachNote(backendGetAmsState(s_printer_id, s_state, 8000), true);
+  if (!s_scr)
+    return;
   if (code != 200) {
     setStatusFmt(STR_AMSV_ERR_HTTP, code);
     return;
@@ -1055,7 +1126,8 @@ static void fetchAndDraw() {
 
   // Redraw from scratch: a reload after a spool moved has to lose the old
   // tiles, and clean() is the only way that also frees them.
-  if (s_body) lv_obj_clean(s_body);
+  if (s_body)
+    lv_obj_clean(s_body);
 
   if (s_state.unit_count == 0) {
     setStatus(T(STR_AMSV_NO_AMS));
@@ -1081,30 +1153,37 @@ static void fetchAndDraw() {
       applyRowDrop();
       char fmt[12], n[12], name[48];
       copyT(fmt, sizeof(fmt), STR_AMSV_PRN_OF);
-      snprintf(n, sizeof(n), fmt, (int)s_printer_idx + 1, (int)s_printers.count);
+      snprintf(n, sizeof(n), fmt, (int)s_printer_idx + 1,
+               (int)s_printers.count);
       snprintf(name, sizeof(name), "%s  %s", n, s_state.printer);
       lv_label_set_text(s_printer_lbl, name);
       // Sized to the name. A name of the user's choosing can be long; the chip
       // stops where the status would have no room left, and the label inside
       // cuts with dots.
-      lv_coord_t w = lv_txt_get_width(name, (uint32_t)strlen(name), UI_FONT_BODY,
-                                      0, LV_TEXT_FLAG_NONE) + 2 * AMSV_CHIP_PAD_X;
-      const lv_coord_t w_max = AMSV_STATUS_W - AMSV_CHIP_GAP - AMSV_STATUS_MIN_W;
-      if (w > w_max) w = w_max;
+      lv_coord_t w = lv_txt_get_width(name, (uint32_t)strlen(name),
+                                      UI_FONT_BODY, 0, LV_TEXT_FLAG_NONE) +
+                     2 * AMSV_CHIP_PAD_X;
+      const lv_coord_t w_max =
+          AMSV_STATUS_W - AMSV_CHIP_GAP - AMSV_STATUS_MIN_W;
+      if (w > w_max)
+        w = w_max;
       lv_obj_set_width(s_printer_btn, w);
-      lv_obj_set_size(s_printer_lbl, w - 2 * AMSV_CHIP_PAD_X + AMSV_CHIP_TXT_SLACK,
+      lv_obj_set_size(s_printer_lbl,
+                      w - 2 * AMSV_CHIP_PAD_X + AMSV_CHIP_TXT_SLACK,
                       lv_font_get_line_height(UI_FONT_BODY));
       lv_obj_clear_flag(s_printer_btn, LV_OBJ_FLAG_HIDDEN);
 
       const int x = AMSV_MARGIN + w + AMSV_CHIP_GAP;
       lv_obj_set_x(s_status, x);
-      lv_obj_set_width(s_status, 480 - AMSV_MARGIN_R - x);
+      lv_obj_set_width(s_status, DISPLAY_W_PX - AMSV_MARGIN_R - x);
       lv_label_set_text(s_status, what);
       lv_obj_clear_flag(s_status, LV_OBJ_FLAG_HIDDEN);
     } else {
       char line[80];
-      if (what[0]) snprintf(line, sizeof(line), "%s - %s", s_state.printer, what);
-      else         snprintf(line, sizeof(line), "%s", s_state.printer);
+      if (what[0])
+        snprintf(line, sizeof(line), "%s - %s", s_state.printer, what);
+      else
+        snprintf(line, sizeof(line), "%s", s_state.printer);
       setStatus(line);
     }
   }
@@ -1120,18 +1199,23 @@ static void fetchAndDraw() {
 
 // Takes what the weight fetch found into the state the grid draws from, and
 // says whether anything changed.
-static bool applyWeights(const AmsWeightsResult& r) {
-  if (r.printer_id != s_printer_id) return false;   // the user switched printers
+static bool applyWeights(const AmsWeightsResult &r) {
+  if (r.printer_id != s_printer_id)
+    return false; // the user switched printers
   bool changed = false;
   for (uint8_t i = 0; i < r.count; i++) {
-    if (r.item[i].grams < 0) continue;
+    if (r.item[i].grams < 0)
+      continue;
     for (uint8_t u = 0; u < s_state.unit_count; u++) {
-      AmsSlotUnit& unit = s_state.unit[u];
-      if (unit.ams_id != r.item[i].ams_id) continue;
+      AmsSlotUnit &unit = s_state.unit[u];
+      if (unit.ams_id != r.item[i].ams_id)
+        continue;
       for (uint8_t t = 0; t < unit.tray_count; t++) {
-        AmsSlotTray& tray = unit.tray[t];
-        if (tray.tray_id != r.item[i].tray_id || !tray.exists) continue;
-        if (tray.remain_g == r.item[i].grams) continue;
+        AmsSlotTray &tray = unit.tray[t];
+        if (tray.tray_id != r.item[i].tray_id || !tray.exists)
+          continue;
+        if (tray.remain_g == r.item[i].grams)
+          continue;
         tray.remain_g = r.item[i].grams;
         changed = true;
       }
@@ -1143,7 +1227,7 @@ static bool applyWeights(const AmsWeightsResult& r) {
 // The unit's name, the way the unit header writes it: a name the user gave
 // the unit where there is one, otherwise "AMS 2" or "AMS HT 1" built from the
 // number.
-static void unitName(const AmsSlotUnit& unit, char* out, size_t n) {
+static void unitName(const AmsSlotUnit &unit, char *out, size_t n) {
   if (unit.label[0]) {
     snprintf(out, n, "%s", unit.label);
   } else if (unit.is_ext) {
@@ -1157,8 +1241,8 @@ static void unitName(const AmsSlotUnit& unit, char* out, size_t n) {
 }
 
 // The bay's own name: the unit's, and the bay counted from one.
-static void bayName(const AmsSlotUnit& unit, const AmsSlotTray& tray,
-                    char* out, size_t n) {
+static void bayName(const AmsSlotUnit &unit, const AmsSlotTray &tray, char *out,
+                    size_t n) {
   char unit_name[SD_UNIT_NAME_MAX];
   unitName(unit, unit_name, sizeof(unit_name));
 
@@ -1170,15 +1254,15 @@ static void bayName(const AmsSlotUnit& unit, const AmsSlotTray& tray,
 // Everything the AMS answer already knows about a bay, before anything is
 // asked of the database. What the database then has lays over this; what it
 // has not stays as the printer reported it.
-static void detailFromTray(const AmsSlotUnit& unit, const AmsSlotTray& tray,
-                           AmsSpoolDetail& out) {
+static void detailFromTray(const AmsSlotUnit &unit, const AmsSlotTray &tray,
+                           AmsSpoolDetail &out) {
   out = AmsSpoolDetail{};
   out.remaining_g = SD_WEIGHT_NA;
-  out.total_g     = SD_WEIGHT_NA;
+  out.total_g = SD_WEIGHT_NA;
 
   bayName(unit, tray, out.bay, sizeof(out.bay));
-  out.color      = tray.color;
-  out.spool_id   = tray.spool_id;
+  out.color = tray.color;
+  out.spool_id = tray.spool_id;
   out.remain_pct = tray.remain;
   out.nozzle_min = tray.nozzle_min;
   out.nozzle_max = tray.nozzle_max;
@@ -1189,22 +1273,23 @@ static void detailFromTray(const AmsSlotUnit& unit, const AmsSlotTray& tray,
 
   // The grams the printer reports are a fill level, not a weighing, so they
   // stand in only until the database says otherwise.
-  if (tray.remain_g > 0) out.remaining_g = (float)tray.remain_g;
+  if (tray.remain_g > 0)
+    out.remaining_g = (float)tray.remain_g;
 }
 
 // Reads one bay and shows it. Blocking, so it runs from the loop and never
 // from the tap that asked for it.
 static void openDetail(int ams_id, int tray_id) {
-  const AmsSlotUnit* unit = nullptr;
-  const AmsSlotTray* tray = findTray(ams_id, tray_id, &unit);
+  const AmsSlotUnit *unit = nullptr;
+  const AmsSlotTray *tray = findTray(ams_id, tray_id, &unit);
   if (!tray || !unit) {
     logSDf("AMSVIEW: detail for bay %d/%d, no such bay", ams_id, tray_id);
     return;
   }
 
-  static AmsSpoolDetail det;   // BSS: 200 bytes the loop task's stack is spared
+  static AmsSpoolDetail det; // BSS: 200 bytes the loop task's stack is spared
   detailFromTray(*unit, *tray, det);
-  static AmsUnitSpools us;     // BSS as well
+  static AmsUnitSpools us; // BSS as well
   us = AmsUnitSpools{};
 
   loadingOverlayShow(T(STR_AMSD_LOADING));
@@ -1221,31 +1306,36 @@ static void openDetail(int ams_id, int tray_id) {
     int by_tray[AMS_MAX_TRAYS] = {0};
     bool need = (spool_id <= 0);
     for (uint8_t t = 0; t < unit->tray_count; t++) {
-      if (unit->tray[t].exists && unit->tray[t].spool_id <= 0) need = true;
+      if (unit->tray[t].exists && unit->tray[t].spool_id <= 0)
+        need = true;
     }
     if (need && s_printer_id > 0) {
       backendFindUnitSpools(s_printer_id, ams_id, by_tray, AMS_MAX_TRAYS);
     }
     for (uint8_t t = 0; t < unit->tray_count; t++) {
-      const AmsSlotTray& bay = unit->tray[t];
+      const AmsSlotTray &bay = unit->tray[t];
       int id = bay.spool_id;
-      if (id <= 0 && bay.tray_id < AMS_MAX_TRAYS) id = by_tray[bay.tray_id];
+      if (id <= 0 && bay.tray_id < AMS_MAX_TRAYS)
+        id = by_tray[bay.tray_id];
       if (bay.tray_id == (uint8_t)tray_id && spool_id <= 0 && id > 0) {
         spool_id = id;
         det.spool_id = id;
       }
       // Only bays with filament in them: an assignment can outlive the spool
       // that was taken out, and that spool was not in the dryer.
-      if (!bay.exists || id <= 0) continue;
+      if (!bay.exists || id <= 0)
+        continue;
       bool seen = false;
       for (uint8_t k = 0; k < us.count; k++) {
-        if (us.spool_id[k] == id) seen = true;
+        if (us.spool_id[k] == id)
+          seen = true;
       }
-      if (!seen && us.count < AMS_MAX_TRAYS) us.spool_id[us.count++] = id;
+      if (!seen && us.count < AMS_MAX_TRAYS)
+        us.spool_id[us.count++] = id;
     }
     unitName(*unit, us.name, sizeof(us.name));
     us.printer_id = s_printer_id;
-    us.ams_id     = (uint8_t)ams_id;
+    us.ams_id = (uint8_t)ams_id;
   } else if (spool_id <= 0 && s_printer_id > 0) {
     int found = backendFindBaySpool(s_printer_id, ams_id, tray_id);
     if (found > 0) {
@@ -1254,24 +1344,27 @@ static void openDetail(int ams_id, int tray_id) {
     }
   }
 
-  if (spool_id > 0) backendGetSpoolDetail(spool_id, det);
+  if (spool_id > 0)
+    backendGetSpoolDetail(spool_id, det);
 
   // The printer's word against the database's. The grid above is drawn from
   // the printer and the card from the spool the backend has assigned to the
   // bay, and nothing on the BamBuddy side keeps the two in step once Spoolman
   // owns the assignments: a user swapped PLA for PETG and the card went on
   // showing the PLA spool under a tile that said PETG.
-  det.type_conflict = det.found &&
-                      sdMaterialContradicts(det.printer_type, det.material);
+  det.type_conflict =
+      det.found && sdMaterialContradicts(det.printer_type, det.material);
   if (det.type_conflict) {
-    logSDf("AMSVIEW: bay %d/%d reports %s, spool %d on file is %s - assignment stale?",
+    logSDf("AMSVIEW: bay %d/%d reports %s, spool %d on file is %s - assignment "
+           "stale?",
            ams_id, tray_id, det.printer_type, det.spool_id, det.material);
     // A spool that is most likely not in the bay was not in the dryer either.
     // Out of the unit's list, the card stops offering "all spools in this
     // unit" and asks about this one spool alone - under the warning it shows.
     uint8_t kept = 0;
     for (uint8_t k = 0; k < us.count; k++) {
-      if (us.spool_id[k] != det.spool_id) us.spool_id[kept++] = us.spool_id[k];
+      if (us.spool_id[k] != det.spool_id)
+        us.spool_id[kept++] = us.spool_id[k];
     }
     us.count = kept;
   }
@@ -1280,7 +1373,8 @@ static void openDetail(int ams_id, int tray_id) {
 
   // The page can have gone while the request ran - a tap on back is seen by
   // the loading overlay's own refresh.
-  if (!s_scr) return;
+  if (!s_scr)
+    return;
   // Always set, so a unit from an earlier card cannot survive into this one.
   amsDetailSetUnit(us.count > 0 ? &us : nullptr);
   showAmsDetailPopup(det);
@@ -1291,8 +1385,10 @@ void handleAmsViewDeferredActions() {
     show_ams_view_pending = false;
     // A panel with room for it shows the whole AMS at its own resolution
     // first, and this page is one tap further.
-    if (amsBoardAvailable()) requestAmsBoard();
-    else                     requestAmsView(AMS_VIEW_BROWSE);
+    if (amsBoardAvailable())
+      requestAmsBoard();
+    else
+      requestAmsView(AMS_VIEW_BROWSE);
   }
   if (show_ams_view_scale_pending) {
     show_ams_view_scale_pending = false;
@@ -1313,7 +1409,7 @@ void handleAmsViewDeferredActions() {
     // open - the backend is not FilaMan any more - leaves the main screen.
     if (s_return_to_board) {
       s_return_to_board = false;
-      s_board_card      = BOARD_CARD_NONE;
+      s_board_card = BOARD_CARD_NONE;
       if (amsBoardAvailable()) {
         requestAmsBoard();
         return;
@@ -1325,7 +1421,7 @@ void handleAmsViewDeferredActions() {
       s_return_to_scale_menu = false;
       lv_obj_clear_flag(scr_scale_sub, LV_OBJ_FLAG_HIDDEN);
     } else {
-      showMainScreen();   // calls destroyAmsView(), which leaves the pick alone
+      showMainScreen(); // calls destroyAmsView(), which leaves the pick alone
     }
     return;
   }
@@ -1336,9 +1432,10 @@ void handleAmsViewDeferredActions() {
   if (s_pick_pending) {
     s_pick_pending = false;
     const int ams = s_pick_ams, tray = s_pick_tray;
-    s_pick_ams  = -1;
+    s_pick_ams = -1;
     s_pick_tray = -1;
-    if (s_cb) s_cb(ams, tray);
+    if (s_cb)
+      s_cb(ams, tray);
     return;
   }
 
@@ -1350,9 +1447,9 @@ void handleAmsViewDeferredActions() {
     s_detail_pending = false;
     // Latched before the blocking call, like the pick above: a tap that lands
     // while the fetch runs must not find the pair already cleared.
-    const int ams  = s_detail_ams;
+    const int ams = s_detail_ams;
     const int tray = s_detail_tray;
-    s_detail_ams  = -1;
+    s_detail_ams = -1;
     s_detail_tray = -1;
     openDetail(ams, tray);
     if (s_board_card == BOARD_CARD_ASKED) {
@@ -1382,9 +1479,10 @@ void handleAmsViewDeferredActions() {
     // back a hidden object in the first place.
     buildScreen();
     hideAllOverlays();
-    if (s_scr) lv_obj_clear_flag(s_scr, LV_OBJ_FLAG_HIDDEN);
+    if (s_scr)
+      lv_obj_clear_flag(s_scr, LV_OBJ_FLAG_HIDDEN);
     s_fetch_pending = true;
-    return;      // one pass to draw, the next one to fetch
+    return; // one pass to draw, the next one to fetch
   }
 
   if (s_fetch_pending) {
@@ -1398,41 +1496,45 @@ void handleAmsViewDeferredActions() {
     if (s_board_card == BOARD_CARD_WANTED) {
       s_board_card = BOARD_CARD_NONE;
       if (trayExists(s_board_ams, s_board_tray)) {
-        s_detail_ams     = s_board_ams;
-        s_detail_tray    = s_board_tray;
+        s_detail_ams = s_board_ams;
+        s_detail_tray = s_board_tray;
         s_detail_pending = true;
-        s_board_card     = BOARD_CARD_ASKED;
+        s_board_card = BOARD_CARD_ASKED;
       } else {
-        logSDf("AMSVIEW: the board's bay %d/%d is not among the bays", s_board_ams, s_board_tray);
+        logSDf("AMSVIEW: the board's bay %d/%d is not among the bays",
+               s_board_ams, s_board_tray);
       }
     }
     return;
   }
 
-  if (tickPickCountdown()) return;
+  if (tickPickCountdown())
+    return;
 
   // The weights that came in behind the first frame. Redrawn only with the
   // page really in front: rebuilding the tiles under an open detail card
   // would hold two sets of them in the pool at once for nothing.
   if (amsWeightsState() == AWS_DONE) {
-    if (s_scr && applyWeights(amsWeightsResult())) s_weights_redraw = true;
+    if (s_scr && applyWeights(amsWeightsResult()))
+      s_weights_redraw = true;
     amsWeightsTake();
   }
   if (s_weights_redraw && !isAmsDetailPopupOpen()) {
     s_weights_redraw = false;
-    if (s_scr) layoutGrid(s_state);
+    if (s_scr)
+      layoutGrid(s_state);
   }
 }
 
 // The same words for whoever else draws an AMS, see ams_view.h.
-void amsViewUnitName(const AmsSlotUnit& unit, char* out, size_t n) {
+void amsViewUnitName(const AmsSlotUnit &unit, char *out, size_t n) {
   unitName(unit, out, n);
 }
 
-void amsViewClimateLine(const AmsSlotUnit& unit, char* out, size_t n) {
+void amsViewClimateLine(const AmsSlotUnit &unit, char *out, size_t n) {
   unitClimateLine(unit, out, n);
 }
 
-void amsViewPrinterLine(const AmsSlotState& st, char* out, size_t n) {
+void amsViewPrinterLine(const AmsSlotState &st, char *out, size_t n) {
   printerLine(st, out, n);
 }
