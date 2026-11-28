@@ -144,7 +144,7 @@ void buildOverviewBay(OverviewBay &bay, lv_obj_t *parent, bool withClimate) {
   lv_obj_remove_style_all(bay.bayPill);
   lv_obj_set_size(bay.bayPill, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_style_bg_opa(bay.bayPill, LV_OPA_70, 0);
-  lv_obj_set_style_bg_color(bay.bayPill, lv_color_hex(0x0D1117), 0);
+  lv_obj_set_style_bg_color(bay.bayPill, lv_color_hex(COL_BAY_PILL_BG), 0);
   lv_obj_set_style_radius(bay.bayPill, amsSs(6), 0);
   lv_obj_set_style_pad_hor(bay.bayPill, amsSx(7), 0);
   lv_obj_set_style_pad_ver(bay.bayPill, amsSy(2), 0);
@@ -153,7 +153,7 @@ void buildOverviewBay(OverviewBay &bay, lv_obj_t *parent, bool withClimate) {
 
   bay.bayLabel = lv_label_create(bay.bayPill);
   lv_obj_set_style_text_font(bay.bayLabel, AMSB_FONT_BODY, 0);
-  lv_obj_set_style_text_color(bay.bayLabel, lv_color_hex(0xFFFFFF), 0);
+  lv_obj_set_style_text_color(bay.bayLabel, lv_color_hex(COL_AMS_INK_LIGHT), 0);
   lv_obj_set_width(bay.bayLabel, LV_SIZE_CONTENT);
 
   bay.activePill = lv_obj_create(bay.swatch);

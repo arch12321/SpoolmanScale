@@ -604,7 +604,7 @@ void refreshOverviewBay(OverviewBay &bay, const OverviewUnit &unit, int index, b
                    bay.swatchSig, slot.colors, slot.colorCount, slot.colorStyle, slot.finish,
                    slot.sparkle, slot.fiber, color, false, slot.active);
   setBgOpaIfChanged(bay.bayPill, LV_OPA_70);
-  setTextColorIfChanged(bay.bayLabel, 0xFFFFFF);
+  setTextColorIfChanged(bay.bayLabel, COL_AMS_INK_LIGHT);
   setHiddenIfChanged(bay.activePill, !slot.active);
   if (bay.bayPill) {
     lv_obj_move_foreground(bay.bayPill);

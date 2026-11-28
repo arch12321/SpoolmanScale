@@ -17,7 +17,6 @@
 #include "hardware/pins.h"
 #include "hardware/scale.h"
 #include "hardware/sd_logger.h"
-#include "lang.h"
 #include "services/app_settings.h"
 #include "services/backend.h"
 #include "services/backend_api.h"
@@ -35,6 +34,10 @@
 #include "ui/setup_welcome_screen.h"
 #include "ui/theme.h"
 #include "ui/wifi_setup_screen.h"
+
+// Keep lang.h after ArduinoJson-pulling headers (e.g. backend_api.h) so its
+// T(id) macro does not collide with template<typename T>.
+#include "lang.h"
 
 // ============================================================
 //  WIFI CONNECTED

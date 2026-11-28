@@ -263,6 +263,50 @@ static bool newSpoolDerivesTare(float *out_tare) {
   return true;
 }
 
+struct BtnColors {
+  uint32_t bg;
+  uint32_t bg_pressed;
+  uint32_t fg;
+};
+
+static lv_obj_t *createFullOverlay(uint32_t bg_col, lv_opa_t opa) {
+  lv_obj_t *ov = lv_obj_create(lv_scr_act());
+  lv_obj_set_size(ov, DISPLAY_W_PX, DISPLAY_H_PX);
+  lv_obj_set_pos(ov, 0, 0);
+  lv_obj_set_style_bg_color(ov, lv_color_hex(bg_col), 0);
+  lv_obj_set_style_bg_opa(ov, opa, 0);
+  lv_obj_set_style_border_width(ov, 0, 0);
+  lv_obj_set_style_radius(ov, 0, 0);
+  lv_obj_set_style_pad_all(ov, 0, 0);
+  lv_obj_clear_flag(ov, LV_OBJ_FLAG_SCROLLABLE);
+  return ov;
+}
+
+static lv_obj_t *makeBtn(lv_obj_t *parent, lv_coord_t w, lv_coord_t h,
+                         const BtnColors &c, lv_event_cb_t cb) {
+  lv_obj_t *b = lv_btn_create(parent);
+  lv_obj_set_size(b, w, h);
+  lv_obj_set_style_bg_color(b, lv_color_hex(c.bg), 0);
+  if (c.bg_pressed)
+    lv_obj_set_style_bg_color(b, lv_color_hex(c.bg_pressed), LV_STATE_PRESSED);
+  lv_obj_set_style_radius(b, UI_RADIUS_BTN, 0);
+  lv_obj_set_style_shadow_width(b, 0, 0);
+  if (cb)
+    lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, NULL);
+  return b;
+}
+
+static lv_obj_t *makeBtnLabel(lv_obj_t *btn, const char *text, uint32_t fg,
+                              const lv_font_t *font) {
+  lv_obj_t *l = lv_label_create(btn);
+  lv_label_set_text(l, text);
+  lv_obj_set_style_text_color(l, lv_color_hex(fg), 0);
+  lv_obj_set_style_text_font(l, font, 0);
+  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_center(l);
+  return l;
+}
+
 // measured: the value is a reading off the pad, so a bag on it would be in
 // there too. A typed value knows nothing of the bag.
 static void showSpoolWeightPopup(float grams, bool then_new_spool,
@@ -283,15 +327,8 @@ static void showSpoolWeightPopup(float grams, bool then_new_spool,
   const bool scope_shared = backendCanTareFilamentOrVendor();
 
   releaseScreen(&s_scope_popup);
-  lv_obj_t *popup = lv_obj_create(lv_scr_act());
+  lv_obj_t *popup = createFullOverlay(UI_COL_GROUND, LV_OPA_COVER);
   s_scope_popup = popup;
-  lv_obj_set_size(popup, DISPLAY_W_PX, DISPLAY_H_PX);
-  lv_obj_set_pos(popup, 0, 0);
-  lv_obj_set_style_bg_color(popup, lv_color_hex(UI_COL_GROUND), 0);
-  lv_obj_set_style_bg_opa(popup, LV_OPA_COVER, 0);
-  lv_obj_set_style_border_width(popup, 0, 0);
-  lv_obj_set_style_pad_all(popup, 0, 0);
-  lv_obj_clear_flag(popup, LV_OBJ_FLAG_SCROLLABLE);
 
   // Title
   lv_obj_t *title = lv_label_create(popup);
@@ -309,119 +346,54 @@ static void showSpoolWeightPopup(float grams, bool then_new_spool,
   const int SCOPE_STEP = UI_HD(98, UI_SY(70));
   int row_y = UI_HD(64, UI_SY(36));
 
-  // Button 1: this spool
-  lv_obj_t *b1 = lv_btn_create(popup);
-  lv_obj_set_size(b1, SCOPE_W, SCOPE_H);
-  lv_obj_set_pos(b1, SCOPE_X, row_y);
-  if (!scope_spool)
-    lv_obj_add_flag(b1, LV_OBJ_FLAG_HIDDEN);
-  else
-    row_y += SCOPE_STEP;
-  lv_obj_set_style_bg_color(b1, lv_color_hex(UI_COL_CHIP), 0);
-  lv_obj_set_style_radius(b1, UI_RADIUS_BTN, 0);
-  lv_obj_set_style_shadow_width(b1, 0, 0);
-  {
-    lv_obj_t *l = lv_label_create(b1);
-    lv_label_set_text(
-        l, T(backendIsFilaMan() ? STR_BTN_THIS_SPOOL_FM : STR_BTN_THIS_SPOOL));
-    lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_INK_2), 0);
-    lv_obj_set_style_text_font(l, UI_FONT_16, 0);
-    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l);
-  }
-  lv_obj_add_event_cb(
-      b1,
-      [](lv_event_t *e) {
-        s_job = CJ_TARE_SPOOL;
-        s_job_value = s_tare_prompt_g;
-        s_job_spool_id = s_tare_spool_id;
-        releaseScreen(&s_scope_popup);
-      },
-      LV_EVENT_CLICKED, NULL);
+  auto addScopeRow = [&](bool show, uint32_t bg, const char *txt,
+                         lv_event_cb_t cb) {
+    lv_obj_t *b = makeBtn(popup, SCOPE_W, SCOPE_H, {bg, 0, UI_COL_INK_2}, cb);
+    lv_obj_set_pos(b, SCOPE_X, row_y);
+    if (!show)
+      lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
+    else
+      row_y += SCOPE_STEP;
+    makeBtnLabel(b, txt, UI_COL_INK_2, UI_FONT_16);
+  };
 
-  // Button 2: this filament
-  lv_obj_t *b2 = lv_btn_create(popup);
-  lv_obj_set_size(b2, SCOPE_W, SCOPE_H);
-  lv_obj_set_pos(b2, SCOPE_X, row_y);
-  if (!scope_shared)
-    lv_obj_add_flag(b2, LV_OBJ_FLAG_HIDDEN);
-  else
-    row_y += SCOPE_STEP;
-  lv_obj_set_style_bg_color(b2, lv_color_hex(UI_COL_FILAMENT_BG), 0);
-  lv_obj_set_style_radius(b2, UI_RADIUS_BTN, 0);
-  lv_obj_set_style_shadow_width(b2, 0, 0);
-  {
-    lv_obj_t *l = lv_label_create(b2);
-    lv_label_set_text(l, T(backendIsFilaMan() ? STR_BTN_THIS_FILAMENT_FM
-                                              : STR_BTN_THIS_FILAMENT));
-    lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_INK_2), 0);
-    lv_obj_set_style_text_font(l, UI_FONT_16, 0);
-    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l);
-  }
-  lv_obj_add_event_cb(
-      b2,
-      [](lv_event_t *e) {
-        s_job = CJ_TARE_FILAMENT;
-        s_job_value = s_tare_prompt_g;
-        s_job_spool_id = s_tare_spool_id;
-        releaseScreen(&s_scope_popup);
-      },
-      LV_EVENT_CLICKED, NULL);
-
-  // Button 3: vendor
-  lv_obj_t *b3 = lv_btn_create(popup);
-  lv_obj_set_size(b3, SCOPE_W, SCOPE_H);
-  lv_obj_set_pos(b3, SCOPE_X, row_y);
-  if (!scope_shared)
-    lv_obj_add_flag(b3, LV_OBJ_FLAG_HIDDEN);
-  else
-    row_y += SCOPE_STEP;
-  lv_obj_set_style_bg_color(b3, lv_color_hex(UI_COL_AMBER_BG), 0);
-  lv_obj_set_style_radius(b3, UI_RADIUS_BTN, 0);
-  lv_obj_set_style_shadow_width(b3, 0, 0);
-  {
-    lv_obj_t *l = lv_label_create(b3);
-    // Spoolman's vendor is FilaMan's manufacturer, and the bracketed field
-    // names below the title only hold for Spoolman - see the lang.cpp entries.
-    lv_label_set_text(l, T(backendIsFilaMan() ? STR_BTN_THIS_VENDOR_FM
-                                              : STR_BTN_THIS_VENDOR));
-    lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_INK_2), 0);
-    lv_obj_set_style_text_font(l, UI_FONT_16, 0);
-    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l);
-  }
-  lv_obj_add_event_cb(
-      b3,
-      [](lv_event_t *e) {
-        s_job = CJ_TARE_VENDOR;
-        s_job_value = s_tare_prompt_g;
-        s_job_spool_id = s_tare_spool_id;
-        releaseScreen(&s_scope_popup);
-      },
-      LV_EVENT_CLICKED, NULL);
+  addScopeRow(scope_spool, UI_COL_CHIP,
+              T(backendIsFilaMan() ? STR_BTN_THIS_SPOOL_FM : STR_BTN_THIS_SPOOL),
+              [](lv_event_t *) {
+                s_job = CJ_TARE_SPOOL;
+                s_job_value = s_tare_prompt_g;
+                s_job_spool_id = s_tare_spool_id;
+                releaseScreen(&s_scope_popup);
+              });
+  addScopeRow(scope_shared, UI_COL_FILAMENT_BG,
+              T(backendIsFilaMan() ? STR_BTN_THIS_FILAMENT_FM
+                                   : STR_BTN_THIS_FILAMENT),
+              [](lv_event_t *) {
+                s_job = CJ_TARE_FILAMENT;
+                s_job_value = s_tare_prompt_g;
+                s_job_spool_id = s_tare_spool_id;
+                releaseScreen(&s_scope_popup);
+              });
+  // Spoolman's vendor is FilaMan's manufacturer, and the bracketed field
+  // names below the title only hold for Spoolman - see the lang.cpp entries.
+  addScopeRow(scope_shared, UI_COL_AMBER_BG,
+              T(backendIsFilaMan() ? STR_BTN_THIS_VENDOR_FM : STR_BTN_THIS_VENDOR),
+              [](lv_event_t *) {
+                s_job = CJ_TARE_VENDOR;
+                s_job_value = s_tare_prompt_g;
+                s_job_spool_id = s_tare_spool_id;
+                releaseScreen(&s_scope_popup);
+              });
 
   // Button 4: cancel, right under whatever was built above
-  lv_obj_t *b4 = lv_btn_create(popup);
-  lv_obj_set_size(b4, SCOPE_W, UI_HD(62, UI_SY(40)));
+  lv_obj_t *b4 = makeBtn(popup, SCOPE_W, UI_HD(62, UI_SY(40)),
+                         {UI_COL_BAD_BG, 0, UI_COL_BAD_TEXT},
+                         [](lv_event_t *) {
+                           s_tare_then_new = false;
+                           releaseScreen(&s_scope_popup);
+                         });
   lv_obj_set_pos(b4, SCOPE_X, row_y + UI_HD(16, UI_SY(10)));
-  lv_obj_set_style_bg_color(b4, lv_color_hex(UI_COL_BAD_BG), 0);
-  lv_obj_set_style_radius(b4, UI_RADIUS_BTN, 0);
-  lv_obj_set_style_shadow_width(b4, 0, 0);
-  {
-    lv_obj_t *l = lv_label_create(b4);
-    lv_label_set_text(l, T(STR_CANCEL));
-    lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_BAD_TEXT), 0);
-    lv_obj_set_style_text_font(l, UI_FONT_14, 0);
-    lv_obj_center(l);
-  }
-  lv_obj_add_event_cb(
-      b4,
-      [](lv_event_t *e) {
-        s_tare_then_new = false;
-        releaseScreen(&s_scope_popup);
-      },
-      LV_EVENT_CLICKED, NULL);
+  makeBtnLabel(b4, T(STR_CANCEL), UI_COL_BAD_TEXT, UI_FONT_14);
 
   // A bag on the pad is counted into the reading, and this number may be
   // written to an entire brand. The device cannot tell whether one is
@@ -447,16 +419,7 @@ void showConfirmPopup(const char *msg, int action) {
   closeConfirmPopup();
   confirm_action = action;
 
-  confirm_popup = lv_obj_create(lv_scr_act());
-  lv_obj_set_size(confirm_popup, DISPLAY_W_PX, DISPLAY_H_PX);
-  lv_obj_set_pos(confirm_popup, 0, 0);
-  lv_obj_set_style_bg_color(confirm_popup, lv_color_hex(UI_COL_SCRIM), 0);
-  lv_obj_set_style_bg_opa(confirm_popup, UI_OPA_SCRIM, 0);
-  lv_obj_set_style_border_width(confirm_popup, 0, 0);
-  lv_obj_set_style_radius(confirm_popup, 0, 0);
-  lv_obj_set_style_pad_all(confirm_popup, 0,
-                           0); // KRITISCH: kein Default-Padding!
-  lv_obj_clear_flag(confirm_popup, LV_OBJ_FLAG_SCROLLABLE);
+  confirm_popup = createFullOverlay(UI_COL_SCRIM, UI_OPA_SCRIM);
 
   lv_obj_t *box = lv_obj_create(confirm_popup);
   lv_obj_set_style_bg_color(box, lv_color_hex(UI_COL_SURFACE), 0);
@@ -517,18 +480,10 @@ void showConfirmPopup(const char *msg, int action) {
       netto_plain = 0;
 
     // ── Row 1 left: without bag ──
-    lv_obj_t *btn1 = lv_btn_create(box);
-    // Without a bag this is the only weight button and takes the whole row.
-    lv_obj_set_size(btn1, bagInUse() ? BW2 : BOX_W - 2 * EDGE, H_ROW1);
-    lv_obj_set_pos(btn1, XL, Y1);
-    lv_obj_set_style_bg_color(btn1, lv_color_hex(UI_COL_OK_BG), 0);
-    lv_obj_set_style_bg_color(btn1, lv_color_hex(UI_COL_OK_BG_PRESSED),
-                              LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn1, UI_SS(8), 0);
-    lv_obj_set_style_shadow_width(btn1, 0, 0);
-    lv_obj_add_event_cb(
-        btn1,
-        [](lv_event_t *e) {
+    lv_obj_t *btn1 = makeBtn(
+        box, bagInUse() ? BW2 : BOX_W - 2 * EDGE, H_ROW1,
+        {UI_COL_OK_BG, UI_COL_OK_BG_PRESSED, UI_COL_OK_TEXT},
+        [](lv_event_t *) {
           closeConfirmPopup();
           float r = scale_weight_g - (float)sm_spool_weight;
           if (r < 0)
@@ -537,32 +492,20 @@ void showConfirmPopup(const char *msg, int action) {
           s_job = CJ_WEIGHT;
           s_job_value = r;
           s_job_gross = scale_weight_g;
-        },
-        LV_EVENT_CLICKED, NULL);
-    lv_obj_t *l1 = lv_label_create(btn1);
+        });
+    lv_obj_set_pos(btn1, XL, Y1);
     char buf1[48];
     snprintf(buf1, sizeof(buf1),
              T(bagInUse() ? STR_BTN_NO_BAG_VAL : STR_BTN_WEIGHT_VAL),
              netto_plain);
-    lv_label_set_text(l1, buf1);
-    lv_obj_set_style_text_color(l1, lv_color_hex(UI_COL_OK_TEXT), 0);
-    lv_obj_set_style_text_font(l1, UI_FONT_16, 0);
-    lv_obj_set_style_text_align(l1, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l1);
+    makeBtnLabel(btn1, buf1, UI_COL_OK_TEXT, UI_FONT_16);
 
     if (bagInUse()) {
       // ── Row 1 right: with bag ──
-      lv_obj_t *btn2 = lv_btn_create(box);
-      lv_obj_set_size(btn2, BW2, H_ROW1);
-      lv_obj_set_pos(btn2, XR, Y1);
-      lv_obj_set_style_bg_color(btn2, lv_color_hex(UI_COL_OK_BG), 0);
-      lv_obj_set_style_bg_color(btn2, lv_color_hex(UI_COL_BAG_BG_PRESSED),
-                                LV_STATE_PRESSED);
-      lv_obj_set_style_radius(btn2, UI_SS(8), 0);
-      lv_obj_set_style_shadow_width(btn2, 0, 0);
-      lv_obj_add_event_cb(
-          btn2,
-          [](lv_event_t *e) {
+      lv_obj_t *btn2 = makeBtn(
+          box, BW2, H_ROW1,
+          {UI_COL_OK_BG, UI_COL_BAG_BG_PRESSED, UI_COL_OK_TEXT},
+          [](lv_event_t *) {
             closeConfirmPopup();
             float r = scale_weight_g - (float)sm_spool_weight - bag_weight_g;
             if (r < 0)
@@ -573,31 +516,18 @@ void showConfirmPopup(const char *msg, int action) {
             s_job = CJ_WEIGHT;
             s_job_value = r;
             s_job_gross = scale_weight_g - bag_weight_g;
-          },
-          LV_EVENT_CLICKED, NULL);
-      lv_obj_t *l2 = lv_label_create(btn2);
+          });
+      lv_obj_set_pos(btn2, XR, Y1);
       char buf2[56];
       snprintf(buf2, sizeof(buf2), T(STR_BTN_WITH_BAG_VAL), netto_plain,
                bag_weight_g);
-      lv_label_set_text(l2, buf2);
-      lv_obj_set_style_text_color(l2, lv_color_hex(UI_COL_OK_TEXT), 0);
-      lv_obj_set_style_text_font(l2, UI_FONT_16, 0);
-      lv_obj_set_style_text_align(l2, LV_TEXT_ALIGN_CENTER, 0);
-      lv_obj_center(l2);
+      makeBtnLabel(btn2, buf2, UI_COL_OK_TEXT, UI_FONT_16);
     }
 
     // ── Zeile 2 Links: Neue Spule ──
-    lv_obj_t *btn3 = lv_btn_create(box);
-    lv_obj_set_size(btn3, BW2, H_ROW2);
-    lv_obj_set_pos(btn3, XL, Y2);
-    lv_obj_set_style_bg_color(btn3, lv_color_hex(UI_COL_CHIP), 0);
-    lv_obj_set_style_bg_color(btn3, lv_color_hex(UI_COL_PRESS_FILL),
-                              LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn3, UI_SS(8), 0);
-    lv_obj_set_style_shadow_width(btn3, 0, 0);
-    lv_obj_add_event_cb(
-        btn3,
-        [](lv_event_t *e) {
+    lv_obj_t *btn3 = makeBtn(
+        box, BW2, H_ROW2, {UI_COL_CHIP, UI_COL_PRESS_FILL, UI_COL_ALT_TEXT},
+        [](lv_event_t *) {
           closeConfirmPopup();
           float derived = 0.0f;
           if (newSpoolDerivesTare(&derived)) {
@@ -610,9 +540,8 @@ void showConfirmPopup(const char *msg, int action) {
             initial = 0;
           s_job = CJ_INITIAL;
           s_job_value = initial;
-        },
-        LV_EVENT_CLICKED, NULL);
-    lv_obj_t *l3 = lv_label_create(btn3);
+        });
+    lv_obj_set_pos(btn3, XL, Y2);
     char buf3[56];
     // Name the weight the button will really write. Where the tare is derived
     // that is the nominal filament weight, not the reading minus a tare that
@@ -632,11 +561,7 @@ void showConfirmPopup(const char *msg, int action) {
       const size_t used = strlen(buf3);
       snprintf(buf3 + used, sizeof(buf3) - used, "%s", tare_note);
     }
-    lv_label_set_text(l3, buf3);
-    lv_obj_set_style_text_color(l3, lv_color_hex(UI_COL_ALT_TEXT), 0);
-    lv_obj_set_style_text_font(l3, UI_FONT_14, 0);
-    lv_obj_set_style_text_align(l3, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l3);
+    makeBtnLabel(btn3, buf3, UI_COL_ALT_TEXT, UI_FONT_14);
 
     // ── Row 2 right: empty spool weight, weighed or typed in ──
     // Dropped entirely where no tare scope can be written - which is the case
@@ -644,55 +569,25 @@ void showConfirmPopup(const char *msg, int action) {
     // than letting the neighbour grow into it: a button that changes width
     // depending on the backend reads as a different button.
     if (tare_writable) {
-      lv_obj_t *btn4 = lv_btn_create(box);
-      lv_obj_set_size(btn4, BW2, H_ROW2);
-      lv_obj_set_pos(btn4, XR, Y2);
-      lv_obj_set_style_bg_color(btn4, lv_color_hex(UI_COL_LINE_SOFT), 0);
-      lv_obj_set_style_bg_color(btn4, lv_color_hex(UI_COL_RULE),
-                                LV_STATE_PRESSED);
-      lv_obj_set_style_radius(btn4, UI_SS(8), 0);
-      lv_obj_set_style_shadow_width(btn4, 0, 0);
-      lv_obj_add_event_cb(
-          btn4,
-          [](lv_event_t *e) {
+      lv_obj_t *btn4 = makeBtn(
+          box, BW2, H_ROW2, {UI_COL_LINE_SOFT, UI_COL_RULE, UI_COL_ALT_TEXT},
+          [](lv_event_t *) {
             closeConfirmPopup();
             showTareChoice();
-          },
-          LV_EVENT_CLICKED, NULL);
-      lv_obj_t *l4 = lv_label_create(btn4);
-      lv_label_set_text(l4, T(STR_BTN_EMPTY_SPOOL));
-      lv_obj_set_style_text_color(l4, lv_color_hex(UI_COL_ALT_TEXT), 0);
-      lv_obj_set_style_text_font(l4, UI_FONT_14, 0);
-      lv_obj_set_style_text_align(l4, LV_TEXT_ALIGN_CENTER, 0);
-      lv_obj_center(l4);
+          });
+      lv_obj_set_pos(btn4, XR, Y2);
+      makeBtnLabel(btn4, T(STR_BTN_EMPTY_SPOOL), UI_COL_ALT_TEXT, UI_FONT_14);
     }
 
     // ── Row 3 links: Auto-Speichern Toggle ──
     // AN->AUS: sofort deaktivieren + Popup schliessen
     // AUS->AN: aktivieren + Popup schliessen, Hintergrund laeuft ab jetzt
-    lv_obj_t *btn5 = lv_btn_create(box);
-    lv_obj_set_size(btn5, BW2, H_ROW3);
-    lv_obj_set_pos(btn5, XL, Y3);
-    lv_obj_set_style_bg_color(btn5,
-                              g_auto_weight ? lv_color_hex(UI_COL_GO_BG)
-                                            : lv_color_hex(UI_COL_DISABLED_BG),
-                              0);
-    lv_obj_set_style_bg_color(btn5,
-                              g_auto_weight
-                                  ? lv_color_hex(UI_COL_GO_BG_PRESSED)
-                                  : lv_color_hex(UI_COL_QUIET_BG_PRESSED),
-                              LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(btn5, UI_SS(1), 0);
-    lv_obj_set_style_border_color(btn5,
-                                  g_auto_weight
-                                      ? lv_color_hex(UI_COL_ACCENT)
-                                      : lv_color_hex(UI_COL_LINE_SOFT),
-                                  0);
-    lv_obj_set_style_radius(btn5, UI_SS(8), 0);
-    lv_obj_set_style_shadow_width(btn5, 0, 0);
-    lv_obj_add_event_cb(
-        btn5,
-        [](lv_event_t *e) {
+    lv_obj_t *btn5 = makeBtn(
+        box, BW2, H_ROW3,
+        {g_auto_weight ? UI_COL_GO_BG : UI_COL_DISABLED_BG,
+         g_auto_weight ? UI_COL_GO_BG_PRESSED : UI_COL_QUIET_BG_PRESSED,
+         g_auto_weight ? UI_COL_ACCENT : UI_COL_CAPTION},
+        [](lv_event_t *) {
           if (g_auto_weight) {
             // Deaktivieren: sofort, kein zweites Popup
             g_auto_weight = false;
@@ -718,16 +613,8 @@ void showConfirmPopup(const char *msg, int action) {
               lv_obj_add_flag(confirm_popup, LV_OBJ_FLAG_HIDDEN);
 
             releaseScreen(&s_auto_popup);
-            lv_obj_t *apop = lv_obj_create(lv_scr_act());
+            lv_obj_t *apop = createFullOverlay(UI_COL_SCRIM, UI_OPA_SCRIM);
             s_auto_popup = apop;
-            lv_obj_set_size(apop, DISPLAY_W_PX, DISPLAY_H_PX);
-            lv_obj_set_pos(apop, 0, 0);
-            lv_obj_set_style_bg_color(apop, lv_color_hex(UI_COL_SCRIM), 0);
-            lv_obj_set_style_bg_opa(apop, UI_OPA_SCRIM, 0);
-            lv_obj_set_style_border_width(apop, 0, 0);
-            lv_obj_set_style_radius(apop, 0, 0);
-            lv_obj_set_style_pad_all(apop, 0, 0);
-            lv_obj_clear_flag(apop, LV_OBJ_FLAG_SCROLLABLE);
 
             lv_obj_t *abox = lv_obj_create(apop);
             lv_obj_set_size(abox, UI_HD(620, UI_SX(460)),
@@ -775,19 +662,11 @@ void showConfirmPopup(const char *msg, int action) {
                            UI_HD(112, UI_SY(78)));
 
             // Bestaetigen-Button
-            lv_obj_t *abtn_ok = lv_btn_create(abox);
-            lv_obj_set_size(abtn_ok, UI_HD(UI_POPUP_BTN_W, UI_SX(222)),
-                            UI_HD(UI_POPUP_BTN_H, UI_SY(52)));
-            lv_obj_set_pos(abtn_ok, UI_HD(UI_CARD_ROW_X, UI_SX(8)),
-                           UI_HD(234, UI_SY(156)));
-            lv_obj_set_style_bg_color(abtn_ok, lv_color_hex(UI_COL_GO_BG), 0);
-            lv_obj_set_style_bg_color(
-                abtn_ok, lv_color_hex(UI_COL_GO_BG_PRESSED), LV_STATE_PRESSED);
-            lv_obj_set_style_radius(abtn_ok, UI_RADIUS_BTN, 0);
-            lv_obj_set_style_shadow_width(abtn_ok, 0, 0);
-            lv_obj_add_event_cb(
-                abtn_ok,
-                [](lv_event_t *e) {
+            lv_obj_t *abtn_ok = makeBtn(
+                abox, UI_HD(UI_POPUP_BTN_W, UI_SX(222)),
+                UI_HD(UI_POPUP_BTN_H, UI_SY(52)),
+                {UI_COL_GO_BG, UI_COL_GO_BG_PRESSED, UI_COL_OK_TEXT_2},
+                [](lv_event_t *) {
                   // Aktivieren
                   g_auto_weight = true;
                   auto_weight_stable_ms = 0;
@@ -804,52 +683,39 @@ void showConfirmPopup(const char *msg, int action) {
                   }
                   releaseScreen(&s_auto_popup); // zweites Popup weg
                   closeConfirmPopup();          // erstes Popup weg
-                },
-                LV_EVENT_CLICKED, NULL);
-            lv_obj_t *abtn_ok_lbl = lv_label_create(abtn_ok);
+                });
+            lv_obj_set_pos(abtn_ok, UI_HD(UI_CARD_ROW_X, UI_SX(8)),
+                           UI_HD(234, UI_SY(156)));
             char acbuf[32];
             copyT(acbuf, sizeof(acbuf), STR_CONFIRM);
-            lv_label_set_text(abtn_ok_lbl, acbuf);
-            lv_obj_set_style_text_color(abtn_ok_lbl,
-                                        lv_color_hex(UI_COL_OK_TEXT_2), 0);
-            lv_obj_set_style_text_font(abtn_ok_lbl, UI_FONT_14, 0);
-            lv_obj_align(abtn_ok_lbl, LV_ALIGN_CENTER, 0, 0);
+            makeBtnLabel(abtn_ok, acbuf, UI_COL_OK_TEXT_2, UI_FONT_14);
 
             // Abbrechen-Button
-            lv_obj_t *abtn_cancel = lv_btn_create(abox);
-            lv_obj_set_size(abtn_cancel, UI_HD(UI_POPUP_BTN_W, UI_SX(222)),
-                            UI_HD(UI_POPUP_BTN_H, UI_SY(52)));
-            lv_obj_set_pos(abtn_cancel,
-                           UI_HD(620 - UI_CARD_ROW_X - UI_POPUP_BTN_W, UI_SX(238)),
-                           UI_HD(234, UI_SY(156)));
-            lv_obj_set_style_bg_color(abtn_cancel, lv_color_hex(UI_COL_BAD_BG),
-                                      0);
-            lv_obj_set_style_bg_color(abtn_cancel,
-                                      lv_color_hex(UI_COL_BAD_BG_PRESSED),
-                                      LV_STATE_PRESSED);
-            lv_obj_set_style_radius(abtn_cancel, UI_RADIUS_BTN, 0);
-            lv_obj_set_style_shadow_width(abtn_cancel, 0, 0);
-            lv_obj_add_event_cb(
-                abtn_cancel,
-                [](lv_event_t *e) {
+            lv_obj_t *abtn_cancel = makeBtn(
+                abox, UI_HD(UI_POPUP_BTN_W, UI_SX(222)),
+                UI_HD(UI_POPUP_BTN_H, UI_SY(52)),
+                {UI_COL_BAD_BG, UI_COL_BAD_BG_PRESSED, UI_COL_BAD_TEXT},
+                [](lv_event_t *) {
                   releaseScreen(&s_auto_popup);
                   // Erstes Popup wieder einblenden
                   if (confirm_popup)
                     lv_obj_clear_flag(confirm_popup, LV_OBJ_FLAG_HIDDEN);
-                },
-                LV_EVENT_CLICKED, NULL);
-            lv_obj_t *abtn_cancel_lbl = lv_label_create(abtn_cancel);
+                });
+            lv_obj_set_pos(abtn_cancel,
+                           UI_HD(620 - UI_CARD_ROW_X - UI_POPUP_BTN_W, UI_SX(238)),
+                           UI_HD(234, UI_SY(156)));
             char acancelbuf[32];
             copyT(acancelbuf, sizeof(acancelbuf), STR_CANCEL);
-            lv_label_set_text(abtn_cancel_lbl, acancelbuf);
-            lv_obj_set_style_text_color(abtn_cancel_lbl,
-                                        lv_color_hex(UI_COL_BAD_TEXT), 0);
-            lv_obj_set_style_text_font(abtn_cancel_lbl, UI_FONT_14, 0);
-            lv_obj_align(abtn_cancel_lbl, LV_ALIGN_CENTER, 0, 0);
+            makeBtnLabel(abtn_cancel, acancelbuf, UI_COL_BAD_TEXT, UI_FONT_14);
           }
-        },
-        LV_EVENT_CLICKED, NULL);
-    lbl_auto_weight_btn = lv_label_create(btn5);
+        });
+    lv_obj_set_pos(btn5, XL, Y3);
+    lv_obj_set_style_border_width(btn5, UI_SS(1), 0);
+    lv_obj_set_style_border_color(btn5,
+                                  g_auto_weight
+                                      ? lv_color_hex(UI_COL_ACCENT)
+                                      : lv_color_hex(UI_COL_LINE_SOFT),
+                                  0);
     {
       char abuf[48];
       strncpy(abuf,
@@ -857,23 +723,9 @@ void showConfirmPopup(const char *msg, int action) {
                             : T(STR_AUTO_WEIGHT_ENABLE),
               sizeof(abuf) - 1);
       abuf[sizeof(abuf) - 1] = '\0';
-      lv_label_set_text(lbl_auto_weight_btn, abuf);
+      lbl_auto_weight_btn = makeBtnLabel(
+          btn5, abuf, g_auto_weight ? UI_COL_ACCENT : UI_COL_CAPTION, UI_FONT_16);
     }
-    lv_obj_set_style_text_color(lbl_auto_weight_btn,
-                                g_auto_weight ? lv_color_hex(UI_COL_ACCENT)
-                                              : lv_color_hex(UI_COL_CAPTION),
-                                0);
-    // 16 rather than 14: this row carries the one setting in the popup that is
-    // not about the spool in hand, and at 14 it read as a footnote. The row is
-    // 219 px wide, which the longer German wording still fits at this size.
-    //
-    // The circular arrow names the feature rather than the action, the way the
-    // drop names the drying date. Enabled or disabled is already said twice
-    // over, by the wording and by the colour, and a play/stop pair said it a
-    // third time while leaving nothing to recognise the row by.
-    lv_obj_set_style_text_font(lbl_auto_weight_btn, UI_FONT_16, 0);
-    lv_obj_set_style_text_align(lbl_auto_weight_btn, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(lbl_auto_weight_btn);
 
     // ── Row 3 right: empty / archive, or its opposite ──
     //
@@ -881,21 +733,12 @@ void showConfirmPopup(const char *msg, int action) {
     // same decision seen from the other side, and there is no room for a fifth
     // button anyway. Green rather than orange: archiving takes a spool out of
     // circulation, this puts it back.
-    lv_obj_t *btn6 = lv_btn_create(box);
-    lv_obj_set_size(btn6, BW2, H_ROW3);
-    lv_obj_set_pos(btn6, XR, Y3);
-    lv_obj_set_style_bg_color(
-        btn6, lv_color_hex(sm_archived ? UI_COL_GO_BG : UI_COL_ARCHIVE_BG), 0);
-    lv_obj_set_style_bg_color(btn6,
-                              lv_color_hex(sm_archived
-                                               ? UI_COL_RESTORE_BG_PRESSED
-                                               : UI_COL_ARCHIVE_BG_PRESSED),
-                              LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn6, UI_SS(8), 0);
-    lv_obj_set_style_shadow_width(btn6, 0, 0);
-    lv_obj_add_event_cb(
-        btn6,
-        [](lv_event_t *e) {
+    lv_obj_t *btn6 = makeBtn(
+        box, BW2, H_ROW3,
+        {sm_archived ? UI_COL_GO_BG : UI_COL_ARCHIVE_BG,
+         sm_archived ? UI_COL_RESTORE_BG_PRESSED : UI_COL_ARCHIVE_BG_PRESSED,
+         sm_archived ? UI_COL_ACCENT : UI_COL_ARCHIVE_TEXT},
+        [](lv_event_t *) {
           closeConfirmPopup();
           if (sm_archived) {
             // No confirmation step: the button already named the number it
@@ -907,28 +750,24 @@ void showConfirmPopup(const char *msg, int action) {
           }
           // Separate confirmation popup for archiving
           showConfirmPopup(T(STR_ARCHIVE_CONFIRM), 3);
-        },
-        LV_EVENT_CLICKED, NULL);
-    lv_obj_t *l6 = lv_label_create(btn6);
+        });
+    lv_obj_set_pos(btn6, XR, Y3);
     if (sm_archived) {
       // The subtitle carries the weight this will write, so the button says
       // what it does. Formatted here rather than in the table because the
       // number only exists once the spool is on the pad.
       char rb[64];
       snprintf(rb, sizeof(rb), T(STR_BTN_REACTIVATE), s_reactivate_g);
-      lv_label_set_text(l6, rb);
+      makeBtnLabel(btn6, rb, UI_COL_ACCENT, UI_FONT_14);
     } else {
       // "remaining=0" is Spoolman's field name. FilaMan archives through a
       // status endpoint and calls the field something else, so it says the same
       // thing in words there.
-      lv_label_set_text(l6, T(backendIsFilaMan() ? STR_BTN_ARCHIVE_EMPTY_FM
-                                                 : STR_BTN_ARCHIVE_EMPTY));
+      makeBtnLabel(btn6,
+                   T(backendIsFilaMan() ? STR_BTN_ARCHIVE_EMPTY_FM
+                                        : STR_BTN_ARCHIVE_EMPTY),
+                   UI_COL_ARCHIVE_TEXT, UI_FONT_14);
     }
-    lv_obj_set_style_text_color(
-        l6, lv_color_hex(sm_archived ? UI_COL_ACCENT : UI_COL_ARCHIVE_TEXT), 0);
-    lv_obj_set_style_text_font(l6, UI_FONT_14, 0);
-    lv_obj_set_style_text_align(l6, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l6);
 
     // A spool shown by its id is never weighed on its own, so the switch has
     // nothing to switch here; the right-hand button takes the row.
@@ -939,24 +778,12 @@ void showConfirmPopup(const char *msg, int action) {
     }
 
     // ── Row 4: cancel (full width) ──
-    const int BW_FULL = BOX_W - 2 * EDGE;
-    lv_obj_t *btn7 = lv_btn_create(box);
-    lv_obj_set_size(btn7, BW_FULL, H_ROW4);
+    lv_obj_t *btn7 = makeBtn(
+        box, BOX_W - 2 * EDGE, H_ROW4,
+        {UI_COL_BAD_BG, UI_COL_BAD_BG_PRESSED, UI_COL_BAD_TEXT},
+        [](lv_event_t *) { closeConfirmPopup(); });
     lv_obj_set_pos(btn7, XL, Y4);
-    lv_obj_set_style_bg_color(btn7, lv_color_hex(UI_COL_BAD_BG), 0);
-    lv_obj_set_style_bg_color(btn7, lv_color_hex(UI_COL_BAD_BG_PRESSED),
-                              LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn7, UI_SS(8), 0);
-    lv_obj_set_style_shadow_width(btn7, 0, 0);
-    lv_obj_add_event_cb(
-        btn7, [](lv_event_t *e) { closeConfirmPopup(); }, LV_EVENT_CLICKED,
-        NULL);
-    lv_obj_t *l7 = lv_label_create(btn7);
-    lv_label_set_text(l7, T(STR_CANCEL));
-    lv_obj_set_style_text_color(l7, lv_color_hex(UI_COL_BAD_TEXT), 0);
-    lv_obj_set_style_text_font(l7, UI_FONT_16, 0);
-    lv_obj_set_style_text_align(l7, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l7);
+    makeBtnLabel(btn7, T(STR_CANCEL), UI_COL_BAD_TEXT, UI_FONT_16);
 
   } else {
     // Standard popup: an icon, the question, yes / no.
@@ -1006,17 +833,10 @@ void showConfirmPopup(const char *msg, int action) {
     lv_obj_set_width(lbl_q, BOX_W - UI_CARD_TEXT_PAD);
     lv_obj_align(lbl_q, LV_ALIGN_TOP_MID, 0, UI_HD(76, UI_SY(62)));
 
-    lv_obj_t *btn_ja = lv_btn_create(box);
-    lv_obj_set_size(btn_ja, BTN_W, BTN_H);
-    lv_obj_set_pos(btn_ja, UI_CARD_ROW_X, BTN_Y);
-    lv_obj_set_style_bg_color(btn_ja, lv_color_hex(UI_COL_OK_BG), 0);
-    lv_obj_set_style_bg_color(btn_ja, lv_color_hex(UI_COL_OK_BG_PRESSED),
-                              LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn_ja, UI_RADIUS_BTN, 0);
-    lv_obj_set_style_shadow_width(btn_ja, 0, 0);
-    lv_obj_add_event_cb(
-        btn_ja,
-        [](lv_event_t *e) {
+    lv_obj_t *btn_ja = makeBtn(
+        box, BTN_W, BTN_H,
+        {UI_COL_OK_BG, UI_COL_OK_BG_PRESSED, UI_COL_OK_TEXT},
+        [](lv_event_t *) {
           int act = confirm_action;
           closeConfirmPopup();
           if (act == 1)
@@ -1036,32 +856,19 @@ void showConfirmPopup(const char *msg, int action) {
           // rebuilds the screen this button was opened from.
           if (act == 6)
             cal_reset_pending = true;
-        },
-        LV_EVENT_CLICKED, NULL);
-    lv_obj_t *lbl_ja = lv_label_create(btn_ja);
-    lv_label_set_text(lbl_ja,
-                      T(action == 7 ? STR_BTN_FREE_TAG : STR_BTN_CONFIRMED));
-    lv_obj_set_style_text_font(lbl_ja, UI_FONT_18, 0);
-    lv_obj_set_style_text_color(lbl_ja, lv_color_hex(UI_COL_OK_TEXT), 0);
-    lv_obj_center(lbl_ja);
+        });
+    lv_obj_set_pos(btn_ja, UI_CARD_ROW_X, BTN_Y);
+    makeBtnLabel(btn_ja, T(action == 7 ? STR_BTN_FREE_TAG : STR_BTN_CONFIRMED),
+                 UI_COL_OK_TEXT, UI_FONT_18);
 
-    lv_obj_t *btn_nein = lv_btn_create(box);
-    lv_obj_set_size(btn_nein, BTN_W, BTN_H);
+    lv_obj_t *btn_nein = makeBtn(
+        box, BTN_W, BTN_H,
+        {UI_COL_BAD_BG, UI_COL_BAD_BG_PRESSED, UI_COL_BAD_TEXT},
+        [](lv_event_t *) { closeConfirmPopup(); });
     lv_obj_set_pos(btn_nein, BOX_W - UI_CARD_ROW_X - BTN_W, BTN_Y);
-    lv_obj_set_style_bg_color(btn_nein, lv_color_hex(UI_COL_BAD_BG), 0);
-    lv_obj_set_style_bg_color(btn_nein, lv_color_hex(UI_COL_BAD_BG_PRESSED),
-                              LV_STATE_PRESSED);
-    lv_obj_set_style_radius(btn_nein, UI_RADIUS_BTN, 0);
-    lv_obj_set_style_shadow_width(btn_nein, 0, 0);
-    lv_obj_add_event_cb(
-        btn_nein, [](lv_event_t *e) { closeConfirmPopup(); }, LV_EVENT_CLICKED,
-        NULL);
-    lv_obj_t *lbl_nein = lv_label_create(btn_nein);
     // Keeping the tag is a fine answer after an archive, not a cancel.
-    lv_label_set_text(lbl_nein, T(action == 7 ? STR_TW_BTN_KEEP : STR_CANCEL));
-    lv_obj_set_style_text_font(lbl_nein, UI_FONT_18, 0);
-    lv_obj_set_style_text_color(lbl_nein, lv_color_hex(UI_COL_BAD_TEXT), 0);
-    lv_obj_center(lbl_nein);
+    makeBtnLabel(btn_nein, T(action == 7 ? STR_TW_BTN_KEEP : STR_CANCEL),
+                 UI_COL_BAD_TEXT, UI_FONT_18);
   }
 }
 
@@ -1075,15 +882,8 @@ void showConfirmPopup(const char *msg, int action) {
 // ============================================================
 void showBamBuddyCapPopup(float measured_g, float label_g) {
   releaseScreen(&s_cap_popup);
-  lv_obj_t *popup = lv_obj_create(lv_scr_act());
+  lv_obj_t *popup = createFullOverlay(UI_COL_GROUND, LV_OPA_COVER);
   s_cap_popup = popup;
-  lv_obj_set_size(popup, DISPLAY_W_PX, DISPLAY_H_PX);
-  lv_obj_set_pos(popup, 0, 0);
-  lv_obj_set_style_bg_color(popup, lv_color_hex(UI_COL_GROUND), 0);
-  lv_obj_set_style_border_width(popup, 0, 0);
-  lv_obj_set_style_radius(popup, 0, 0);
-  lv_obj_set_style_pad_all(popup, 0, 0);
-  lv_obj_clear_flag(popup, LV_OBJ_FLAG_SCROLLABLE);
 
   lv_obj_t *title = lv_label_create(popup);
   char title_buf[40];
@@ -1110,51 +910,27 @@ void showBamBuddyCapPopup(float measured_g, float label_g) {
   const int bw = UI_HD(560, UI_SX(440));
   const int bx = (DISPLAY_W_PX - bw) / 2;
 
-  lv_obj_t *b_raise = lv_btn_create(popup);
-  lv_obj_set_size(b_raise, bw, UI_HD(74, UI_SY(56)));
+  lv_obj_t *b_raise = makeBtn(popup, bw, UI_HD(74, UI_SY(56)),
+                              {UI_COL_PICKED_BG, 0, UI_COL_OK_TEXT_2},
+                              [](lv_event_t *) {
+                                s_job = CJ_CAP_RAISE;
+                                s_job_value = s_cap_measured;
+                                releaseScreen(&s_cap_popup);
+                              });
   lv_obj_set_pos(b_raise, bx, UI_HD(270, UI_SY(150)));
-  lv_obj_set_style_bg_color(b_raise, lv_color_hex(UI_COL_PICKED_BG), 0);
-  lv_obj_set_style_radius(b_raise, UI_RADIUS_BTN, 0);
-  lv_obj_set_style_shadow_width(b_raise, 0, 0);
-  {
-    lv_obj_t *l = lv_label_create(b_raise);
-    char buf[48];
-    snprintf(buf, sizeof(buf), T(STR_BB_CAP_RAISE), measured_g);
-    lv_label_set_text(l, buf);
-    lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_OK_TEXT_2), 0);
-    lv_obj_set_style_text_font(l, UI_FONT_16, 0);
-    lv_obj_center(l);
-  }
-  lv_obj_add_event_cb(
-      b_raise,
-      [](lv_event_t *e) {
-        s_job = CJ_CAP_RAISE;
-        s_job_value = s_cap_measured;
-        releaseScreen(&s_cap_popup);
-      },
-      LV_EVENT_CLICKED, NULL);
+  char rbuf[48];
+  snprintf(rbuf, sizeof(rbuf), T(STR_BB_CAP_RAISE), measured_g);
+  makeBtnLabel(b_raise, rbuf, UI_COL_OK_TEXT_2, UI_FONT_16);
 
-  lv_obj_t *b_keep = lv_btn_create(popup);
-  lv_obj_set_size(b_keep, bw, UI_HD(68, UI_SY(48)));
+  lv_obj_t *b_keep = makeBtn(popup, bw, UI_HD(68, UI_SY(48)),
+                             {UI_COL_LINE_SOFT, 0, UI_COL_INK_2},
+                             [](lv_event_t *) {
+                               s_job = CJ_CAP_KEEP;
+                               s_job_value = s_cap_measured;
+                               releaseScreen(&s_cap_popup);
+                             });
   lv_obj_set_pos(b_keep, bx, UI_HD(364, UI_SY(216)));
-  lv_obj_set_style_bg_color(b_keep, lv_color_hex(UI_COL_LINE_SOFT), 0);
-  lv_obj_set_style_radius(b_keep, UI_RADIUS_BTN, 0);
-  lv_obj_set_style_shadow_width(b_keep, 0, 0);
-  {
-    lv_obj_t *l = lv_label_create(b_keep);
-    char buf[40];
-    copyT(buf, sizeof(buf), STR_BB_CAP_KEEP);
-    lv_label_set_text(l, buf);
-    lv_obj_set_style_text_color(l, lv_color_hex(UI_COL_INK_2), 0);
-    lv_obj_set_style_text_font(l, UI_FONT_16, 0);
-    lv_obj_center(l);
-  }
-  lv_obj_add_event_cb(
-      b_keep,
-      [](lv_event_t *e) {
-        s_job = CJ_CAP_KEEP;
-        s_job_value = s_cap_measured;
-        releaseScreen(&s_cap_popup);
-      },
-      LV_EVENT_CLICKED, NULL);
+  char kbuf[40];
+  copyT(kbuf, sizeof(kbuf), STR_BB_CAP_KEEP);
+  makeBtnLabel(b_keep, kbuf, UI_COL_INK_2, UI_FONT_16);
 }

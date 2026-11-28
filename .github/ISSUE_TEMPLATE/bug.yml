@@ -16,7 +16,7 @@ body:
         Setup questions are often answered quicker in the original project's
         [manual](https://niko11111.github.io/SpoolmanScale-Docs/), which describes the WT32-SC01 Plus;
         what is different on the Waveshare board is in
-        [BUILDING.md](https://github.com/wolfrage76/Waveshare-Spoolman-Scale/blob/main/BUILDING.md#other-boards).
+        [BUILDING.md](https://github.com/arch12321/SpoolmanScale/blob/main/BUILDING.md#other-boards).
   - type: input
     id: version
     attributes:

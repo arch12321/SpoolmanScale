@@ -3,7 +3,7 @@
   "stable_sha256": "f97b7face240ab554a276faf4aa236f46d32263c13d34ee1bebf777615912a36",
   "prerelease": "v0.8.3-w1",
   "prerelease_sha256": "f97b7face240ab554a276faf4aa236f46d32263c13d34ee1bebf777615912a36",
-  "url": "https://github.com/wolfrage76/Waveshare-Spoolman-Scale/releases/latest",
+  "url": "https://github.com/arch12321/SpoolmanScale/releases/latest",
   "prerelease_size": 3686256,
   "boards": {
     "waveshare-s3-lcd7": {

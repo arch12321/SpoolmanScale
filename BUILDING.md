@@ -191,7 +191,7 @@ The load cell connects to the NAU7802 as described above.
 
 **Flashing**
 
-In the browser, with nothing to install: open the [Web Flasher](https://wolfrage76.github.io/Waveshare-Spoolman-Scale/#waveshare-s3-lcd7) in Chrome or Edge. Plug a data cable into the connector labelled **UART** and set the switch to **UART1**. Click **Connect** and choose the CH343 / WCH port. Leave any port named **USB JTAG/serial debug unit** alone. Click **Install SpoolmanScale**. On a first flash, tick **Erase device**, then **Next**, then **Install**. A scale that is already running SpoolmanScale keeps its WiFi, calibration and backend access if that box is left unticked. The browser does not offer Wi-Fi on this port: the panel asks on its own screen, or by phone. When the dialog says the installation is complete, press **RESET** if the panel has not restarted. Put the switch back to **UART2** before connecting the sensors.
+In the browser, with nothing to install: open the [Web Flasher](https://arch12321.github.io/SpoolmanScale/#waveshare-s3-lcd7) in Chrome or Edge. Plug a data cable into the connector labelled **UART** and set the switch to **UART1**. Click **Connect** and choose the CH343 / WCH port. Leave any port named **USB JTAG/serial debug unit** alone. Click **Install SpoolmanScale**. On a first flash, tick **Erase device**, then **Next**, then **Install**. A scale that is already running SpoolmanScale keeps its WiFi, calibration and backend access if that box is left unticked. The browser does not offer Wi-Fi on this port: the panel asks on its own screen, or by phone. When the dialog says the installation is complete, press **RESET** if the panel has not restarted. Put the switch back to **UART2** before connecting the sensors.
 
 With PlatformIO, from the repository, cable and switch the same way:
 
@@ -272,7 +272,7 @@ Leave **IO5 (GPIO5)** alone: it is the battery voltage divider. Leave **IO46 (GP
 
 **Flashing**
 
-In the browser, with nothing to install: open the [Web Flasher](https://wolfrage76.github.io/Waveshare-Spoolman-Scale/#guition-jc3248w535c) in Chrome or Edge, with the board on its USB-C port.
+In the browser, with nothing to install: open the [Web Flasher](https://arch12321.github.io/SpoolmanScale/#guition-jc3248w535c) in Chrome or Edge, with the board on its USB-C port.
 
 With PlatformIO, from the repository, board on the USB-C port:
 

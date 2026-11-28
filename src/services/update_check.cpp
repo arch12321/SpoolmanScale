@@ -29,7 +29,7 @@ namespace {
 // grade NAT share, and its answer for the release list is over a hundred
 // kilobytes. This file is a few hundred bytes.
 constexpr const char* VERSION_URL =
-  "https://raw.githubusercontent.com/wolfrage76/Waveshare-Spoolman-Scale/main/version.json";
+  "https://raw.githubusercontent.com/arch12321/SpoolmanScale/main/version.json";
 
 // The first check waits until the boot is long over. Display, NFC, scale and
 // the backend are all up well before this, and the heap has settled.

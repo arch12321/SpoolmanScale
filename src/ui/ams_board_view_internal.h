@@ -77,6 +77,7 @@ inline bool amsIsLargePanel() {
 // On a swatch, fixed: see ui/theme.h.
 #define COL_AMS_INK_DARK UI_COL_ON_ACCENT_DARK
 #define COL_AMS_INK_LIGHT UI_COL_ON_ACCENT_LIGHT
+#define COL_BAY_PILL_BG UI_COL_AMSB_PILL_BG
 #define COL_GLOW_FRAME UI_COL_AMSB_GLOW_FRAME
 
 struct SwatchPaint {

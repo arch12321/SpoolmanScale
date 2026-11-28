@@ -63,9 +63,9 @@ Pin table, flashing and everything else that is different on this board: **[Guit
 
 ## Download and updates
 
-**First flash:** open the [Web Flasher](https://wolfrage76.github.io/Waveshare-Spoolman-Scale/) in Chrome or Edge, pick your board, and follow the steps on that page. Nothing has to be installed. On the Waveshare 7" the cable goes in the connector labelled **UART**, with the switch on **UART1**.
+**First flash:** open the [Web Flasher](https://arch12321.github.io/SpoolmanScale/) in Chrome or Edge, pick your board, and follow the steps on that page. Nothing has to be installed. On the Waveshare 7" the cable goes in the connector labelled **UART**, with the switch on **UART1**.
 
-The same files are on this repository's [Releases page](https://github.com/wolfrage76/Waveshare-Spoolman-Scale/releases). They are pre-releases for now.
+The same files are on this repository's [Releases page](https://github.com/arch12321/SpoolmanScale/releases). They are pre-releases for now.
 
 | File | Board | Use |
 |---|---|---|

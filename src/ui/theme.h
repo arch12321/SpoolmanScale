@@ -239,6 +239,7 @@ UiThemeCustom uiThemeCustomActive();
 #define UI_COL_AMSB_SHINE 0xFFFFFF // frost, the glass corner, a fibre, a speck
 #define UI_COL_AMSB_SHADE 0x000000 // a fibre's shadow, the line inside a glow
 #define UI_COL_AMSB_SPECK_RING 0x080A12 // what a speck stands in
+#define UI_COL_AMSB_PILL_BG 0x0D1117    // bay number pill scrim on a swatch
 #define UI_COL_AMSB_GLOW_FRAME                                                 \
   0xD6FF3A // chartreuse phosphor rim (FilaMan AMS View)
 #define UI_COL_AMSB_NO_COLOUR 0x202020 // a filament whose colour cannot be read
